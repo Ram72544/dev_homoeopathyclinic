@@ -1,0 +1,131 @@
+"use client";
+
+import Image from "next/image";
+import Link from "next/link";
+import { useRouter } from "next/navigation";
+import { LogOut, Database, Shield, ExternalLink, RefreshCw } from "lucide-react";
+import { signOut } from "firebase/auth";
+import { auth } from "@/lib/firebase";
+
+interface AdminHeaderProps {
+  isFirestoreLive: boolean;
+  onOpenFirebaseModal: () => void;
+  onRefresh: () => void;
+  isRefreshing?: boolean;
+}
+
+export function AdminHeader({
+  isFirestoreLive,
+  onOpenFirebaseModal,
+  onRefresh,
+  isRefreshing = false,
+}: AdminHeaderProps) {
+  const router = useRouter();
+
+  async function handleLogout() {
+    try {
+      if (auth) {
+        await signOut(auth).catch(() => {});
+      }
+      await fetch("/api/admin/logout", { method: "POST" });
+      router.push("/admin/login");
+      router.refresh();
+    } catch {
+      router.push("/admin/login");
+    }
+  }
+
+  return (
+    <header className="sticky top-0 z-40 border-b border-[#E8E1D5] dark:border-[#C5A059]/25 bg-white/80 dark:bg-[#090D0B]/85 backdrop-blur-xl transition-colors">
+      <div className="max-w-[1600px] mx-auto px-4 sm:px-6 lg:px-8 h-20 flex items-center justify-between gap-4">
+        {/* Brand & Crest */}
+        <div className="flex items-center gap-3.5">
+          <Link href="/" target="_blank" className="relative group shrink-0" title="Open Public Website">
+            <div className="w-11 h-11 rounded-xl bg-[#0D2820]/5 dark:bg-[#C5A059]/10 border border-[#C5A059]/30 flex items-center justify-center p-1.5 transition-transform group-hover:scale-105">
+              <Image
+                src="/logo-concept-1-transparent.png"
+                alt="Clinic Logo"
+                width={40}
+                height={40}
+                className="w-full h-full object-contain"
+              />
+            </div>
+            <span className="absolute -bottom-1 -right-1 flex h-3.5 w-3.5 items-center justify-center rounded-full bg-[#0E7C7B] text-white">
+              <ExternalLink className="w-2 h-2" />
+            </span>
+          </Link>
+
+          <div>
+            <div className="flex items-center gap-2">
+              <h1 className="font-serif font-bold text-base sm:text-lg text-[#14221B] dark:text-[#FAF8F5] leading-tight">
+                Dr. Sheetal Tiwari&apos;s Clinic
+              </h1>
+              <span className="hidden sm:inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-semibold bg-[#C5A059]/15 text-[#967531] dark:text-[#E5C583] border border-[#C5A059]/30">
+                <Shield className="w-2.5 h-2.5" />
+                Staff Portal
+              </span>
+            </div>
+            <p className="text-xs text-[#5C6B62] dark:text-[#A3ACA7] hidden sm:block">
+              Electronic Health Records • Homoeopathic Case Repository
+            </p>
+          </div>
+        </div>
+
+        {/* Right Tools & Status */}
+        <div className="flex items-center gap-2 sm:gap-3">
+          {/* Refresh Button */}
+          <button
+            type="button"
+            onClick={onRefresh}
+            disabled={isRefreshing}
+            title="Refresh Patient Records"
+            className="p-2 sm:px-3 sm:py-2 rounded-xl border border-[#E8E1D5] dark:border-white/10 bg-white/60 dark:bg-white/5 text-[#14221B] dark:text-[#FAF8F5] hover:bg-white dark:hover:bg-white/10 text-xs font-medium transition-all flex items-center gap-1.5 cursor-pointer"
+          >
+            <RefreshCw className={`w-3.5 h-3.5 ${isRefreshing ? "animate-spin" : ""}`} />
+            <span className="hidden md:inline">Sync Data</span>
+          </button>
+
+          {/* Firebase Connection Pill */}
+          <button
+            type="button"
+            onClick={onOpenFirebaseModal}
+            className={`flex items-center gap-2 px-3 py-1.5 rounded-xl text-xs font-medium border transition-all cursor-pointer ${
+              isFirestoreLive
+                ? "bg-emerald-50 dark:bg-emerald-950/40 border-emerald-300 dark:border-emerald-800 text-emerald-800 dark:text-emerald-300"
+                : "bg-amber-50 dark:bg-amber-950/40 border-amber-300 dark:border-amber-800 text-amber-800 dark:text-amber-300"
+            }`}
+            title="View Firebase Firestore & Spark Plan Info"
+          >
+            <span className="relative flex h-2 w-2">
+              <span
+                className={`animate-ping absolute inline-flex h-full w-full rounded-full opacity-75 ${
+                  isFirestoreLive ? "bg-emerald-400" : "bg-amber-400"
+                }`}
+              />
+              <span
+                className={`relative inline-flex rounded-full h-2 w-2 ${
+                  isFirestoreLive ? "bg-emerald-500" : "bg-amber-500"
+                }`}
+              />
+            </span>
+            <Database className="w-3.5 h-3.5" />
+            <span className="hidden sm:inline">
+              {isFirestoreLive ? "Firestore Live (Spark)" : "Local Mode (Firestore Ready)"}
+            </span>
+          </button>
+
+          {/* Logout Button */}
+          <button
+            type="button"
+            onClick={handleLogout}
+            className="flex items-center gap-1.5 px-3 py-2 rounded-xl border border-red-200 dark:border-red-900/50 bg-red-50/50 dark:bg-red-950/20 text-red-700 dark:text-red-400 hover:bg-red-100 dark:hover:bg-red-950/40 text-xs font-medium transition-colors cursor-pointer"
+            title="Sign out of Admin Dashboard"
+          >
+            <LogOut className="w-3.5 h-3.5" />
+            <span className="hidden sm:inline">Sign Out</span>
+          </button>
+        </div>
+      </div>
+    </header>
+  );
+}

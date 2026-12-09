@@ -142,10 +142,18 @@ vite.config.js.timestamp-*
 vite.config.ts.timestamp-*
 .vite/
 
-# Runtime form data
+# Runtime form data and local-only configuration (Never commit publicly)
 data/
 .env.local
+.env*.local
 **/.env.local
+**/.env*.local
+scratch/
+**/*.local.yaml
+**/*.local.yml
+credentials.yaml
+secrets.yaml
+secrets.json
 
 # OS Metadata
 .DS_Store
@@ -159,4 +167,5 @@ playwright/.cache/
 **/test-results/
 **/playwright-report/
 **/blob-report/
+
 

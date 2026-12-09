@@ -1,0 +1,52 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Default deny-all security baseline
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // Helper function: Checks if request is from an authenticated user
+    function isAuthenticated() {
+      return request.auth != null;
+    }
+
+    // Helper function: Validate patient data types and safe string lengths
+    // Protects against Resource Exhaustion / Denial of Service and data corruption
+    function isValidPatient(data) {
+      return data.fullName is string 
+          && data.fullName.size() >= 2 
+          && data.fullName.size() <= 100
+          && data.phone is string 
+          && data.phone.size() >= 7 
+          && data.phone.size() <= 20
+          && (!('gender' in data) || data.gender is string && data.gender.size() <= 20)
+          && (!('email' in data) || data.email is string && data.email.size() <= 120)
+          && (!('address' in data) || data.address is string && data.address.size() <= 400)
+          && (!('chiefComplaints' in data) || data.chiefComplaints is string && data.chiefComplaints.size() <= 4000)
+          && (!('pastMedicalHistory' in data) || data.pastMedicalHistory is string && data.pastMedicalHistory.size() <= 4000)
+          && (!('allergies' in data) || data.allergies is string && data.allergies.size() <= 1500)
+          && (!('diagnosis' in data) || data.diagnosis is string && data.diagnosis.size() <= 3000)
+          && (!('prescription' in data) || data.prescription is string && data.prescription.size() <= 4000)
+          && (!('visitDate' in data) || data.visitDate is string && data.visitDate.size() <= 50)
+          && (!('nextFollowUpDate' in data) || data.nextFollowUpDate is string && data.nextFollowUpDate.size() <= 50);
+    }
+
+    // Firestore Collection: "patients"
+    // Strictly restricted to authenticated clinical admin staff
+    match /patients/{patientId} {
+      // Read access: Authenticated clinical staff only (free Spark Firebase Auth)
+      allow read: if isAuthenticated();
+
+      // Create access: Authenticated staff with validated patient schema
+      allow create: if isAuthenticated() && isValidPatient(request.resource.data);
+
+      // Update access: Authenticated staff with validated patient schema
+      allow update: if isAuthenticated() && isValidPatient(request.resource.data);
+
+      // Delete access: Authenticated staff only
+      allow delete: if isAuthenticated();
+    }
+  }
+}

@@ -37,19 +37,15 @@ function escapeHtml(value: string): string {
     .replace(/>/g, "&gt;");
 }
 
-const DEFAULT_TELEGRAM_BOT_TOKEN =
-  "8843656104:AAFJ9MxrhZ1Q4PZt6ka479uqlEphWqMiF_s";
-const DEFAULT_TELEGRAM_CHAT_ID = "1319904248";
-
 async function sendTelegramNotification(
   htmlText: string,
   plainText: string,
 ): Promise<boolean> {
-  const token = process.env.TELEGRAM_BOT_TOKEN || DEFAULT_TELEGRAM_BOT_TOKEN;
-  const chatId = process.env.TELEGRAM_CHAT_ID || DEFAULT_TELEGRAM_CHAT_ID;
+  const token = process.env.TELEGRAM_BOT_TOKEN;
+  const chatId = process.env.TELEGRAM_CHAT_ID;
 
   if (!token || !chatId) {
-    logger.warn("Notification credentials not configured in environment", "book-appointment");
+    logger.warn("Telegram notification credentials (TELEGRAM_BOT_TOKEN / TELEGRAM_CHAT_ID) not configured in .env.local", "book-appointment");
     return false;
   }
 
