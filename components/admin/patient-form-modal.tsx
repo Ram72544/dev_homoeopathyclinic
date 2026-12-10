@@ -12,8 +12,17 @@ import {
   Check,
   PenTool,
   FileText,
+  PanelRightOpen,
+  PanelRightClose,
+  Tag,
+  CalendarClock,
+  ClipboardList,
 } from "lucide-react";
-import { PatientRecord, PatientFormData, Gender } from "@/lib/patient-types";
+import {
+  PatientRecord,
+  PatientFormData,
+  Gender,
+} from "@/lib/patient-types";
 import { FreeformPencilPad } from "./freeform-pencil-pad";
 
 interface PatientFormModalProps {
@@ -23,6 +32,19 @@ interface PatientFormModalProps {
   initialData?: PatientRecord | null;
   mode: "create" | "edit" | "revisit";
 }
+
+const QUICK_CASE_TAGS = [
+  "Migraine",
+  "GERD",
+  "PCOS",
+  "Eczema",
+  "Allergic Asthma",
+  "Thyroid",
+  "Arthritis",
+  "Hair Fall",
+  "Pediatric",
+  "Sinusitis",
+] as const;
 
 // Helper to calculate future date string (YYYY-MM-DD)
 function getFutureDate(daysAhead: number): string {
@@ -36,15 +58,15 @@ function PatientFormInner({
   onSubmit,
   initialData,
   mode,
-  isPadExpanded,
-  onToggleExpand,
+  noteMode,
+  onModeChange,
 }: {
   onClose: () => void;
   onSubmit: (formData: PatientFormData, isRevisit?: boolean) => Promise<void>;
   initialData?: PatientRecord | null;
   mode: "create" | "edit" | "revisit";
-  isPadExpanded: boolean;
-  onToggleExpand: () => void;
+  noteMode: "notepad" | "manual";
+  onModeChange: (mode: "notepad" | "manual") => void;
 }) {
   const isRevisit = mode === "revisit";
   const isEdit = mode === "edit";
@@ -53,7 +75,24 @@ function PatientFormInner({
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [showMoreDetails, setShowMoreDetails] = useState(
-    Boolean(initialData?.allergies || initialData?.pastMedicalHistory || initialData?.address)
+    Boolean(
+      initialData?.allergies ||
+        initialData?.pastMedicalHistory ||
+        initialData?.address ||
+        initialData?.email
+    )
+  );
+  const [isSidePanelOpen, setIsSidePanelOpen] = useState(true);
+  const [showKeyboardFields, setShowKeyboardFields] = useState(
+    Boolean(
+      initialData?.fullName ||
+        (initialData?.phone && initialData.phone !== "Not Provided") ||
+        initialData?.age ||
+        initialData?.allergies ||
+        initialData?.pastMedicalHistory ||
+        initialData?.address ||
+        initialData?.email
+    )
   );
 
   // Core Essential Fields
@@ -82,25 +121,35 @@ function PatientFormInner({
   const [address, setAddress] = useState(initialData?.address || "");
   const [email, setEmail] = useState(initialData?.email || "");
 
-  // Freeform Apple Pencil Handwritten Note
+  // Freeform Handwritten Notepad
   const [handwrittenNote, setHandwrittenNote] = useState<string | undefined>(
     isRevisit ? undefined : initialData?.handwrittenNote
   );
-  const [noteMode, setNoteMode] = useState<"freeform" | "both" | "typed">(
-    !isRevisit &&
-      initialData?.handwrittenNote &&
-      initialData?.chiefComplaints === "Handwritten Apple Pencil case note"
-      ? "freeform"
-      : "both"
+  const [handwrittenStrokes, setHandwrittenStrokes] = useState<string | undefined>(
+    isRevisit ? undefined : initialData?.handwrittenStrokes
   );
 
   async function handleSubmit(e?: React.FormEvent) {
     if (e) e.preventDefault();
 
-    if (!fullName.trim()) {
-      setError("Please enter the patient's name.");
+    const hasHandwrittenContent = Boolean(handwrittenNote || handwrittenStrokes);
+    const trimmedName = fullName.trim();
+
+    if (!trimmedName && !(noteMode === "notepad" && hasHandwrittenContent)) {
+      setError(
+        noteMode === "notepad"
+          ? "Please enter a patient name above or write on the notepad."
+          : "Please enter the patient's name."
+      );
       return;
     }
+
+    const resolvedName =
+      trimmedName ||
+      `Notepad Case • ${new Date().toLocaleTimeString("en-IN", {
+        hour: "2-digit",
+        minute: "2-digit",
+      })}`;
 
     setIsSubmitting(true);
     setError(null);
@@ -109,7 +158,7 @@ function PatientFormInner({
       const formData: PatientFormData = {
         id: initialData?.id,
         patientNo: initialData?.patientNo,
-        fullName: fullName.trim(),
+        fullName: resolvedName,
         phone: phone.trim() || "Not Provided",
         age: age ? Number(age) || age : "",
         gender,
@@ -117,8 +166,8 @@ function PatientFormInner({
           chiefComplaints.trim() ||
           (handwrittenNote
             ? isRevisit
-              ? "Revisit handwritten Apple Pencil note"
-              : "Handwritten Apple Pencil case note"
+              ? "Revisit handwritten notepad note"
+              : "Handwritten notepad case note"
             : isRevisit
             ? "Revisit follow-up consultation"
             : "General consultation"),
@@ -129,6 +178,7 @@ function PatientFormInner({
         visitDate: todayIso,
         nextFollowUpDate: nextFollowUpDate || undefined,
         handwrittenNote: handwrittenNote || undefined,
+        handwrittenStrokes: handwrittenStrokes || undefined,
         allergies: allergies.trim(),
         pastMedicalHistory: pastMedicalHistory.trim(),
         address: address.trim(),
@@ -142,6 +192,18 @@ function PatientFormInner({
     } finally {
       setIsSubmitting(false);
     }
+  }
+
+  function toggleCaseTag(tag: string) {
+    const existing = diagnosis
+      .split(",")
+      .map((t) => t.trim())
+      .filter(Boolean);
+    const exists = existing.some((t) => t.toLowerCase() === tag.toLowerCase());
+    const next = exists
+      ? existing.filter((t) => t.toLowerCase() !== tag.toLowerCase())
+      : [...existing, tag];
+    setDiagnosis(next.join(", "));
   }
 
   // Keyboard shortcut: Cmd+Enter or Ctrl+Enter to save immediately
@@ -158,6 +220,477 @@ function PatientFormInner({
     ? `Edit Patient • ${initialData?.fullName}`
     : "Quick Patient Consultation";
 
+  const renderIdentityFields = (autoFocusName = false) => (
+    <div className="grid grid-cols-1 sm:grid-cols-12 gap-2.5 sm:gap-3">
+      {/* Full Name */}
+      <div className="sm:col-span-5">
+        <label className="block text-[10px] sm:text-[11px] font-bold uppercase tracking-wider text-[#5C6B62] dark:text-[#A3ACA7] mb-1">
+          Patient Name {noteMode === "manual" ? "*" : ""}
+        </label>
+        <input
+          type="text"
+          autoFocus={autoFocusName}
+          value={fullName}
+          onChange={(e) => setFullName(e.target.value)}
+          placeholder="Patient Name"
+          required={noteMode === "manual"}
+          className="w-full px-3 sm:px-3.5 py-1.5 sm:py-2 rounded-xl border border-[#E8E1D5] dark:border-white/10 bg-white dark:bg-[#070908] text-sm font-semibold text-[#14221B] dark:text-[#FAF8F5] focus:outline-none focus:ring-2 focus:ring-[#C5A059]"
+        />
+      </div>
+
+      {/* Phone Number */}
+      <div className="sm:col-span-4">
+        <label className="block text-[10px] sm:text-[11px] font-bold uppercase tracking-wider text-[#5C6B62] dark:text-[#A3ACA7] mb-1">
+          Phone Number
+        </label>
+        <input
+          type="tel"
+          value={phone}
+          onChange={(e) => setPhone(e.target.value)}
+          placeholder="10-digit mobile"
+          className="w-full px-3 sm:px-3.5 py-1.5 sm:py-2 rounded-xl border border-[#E8E1D5] dark:border-white/10 bg-white dark:bg-[#070908] text-sm text-[#14221B] dark:text-[#FAF8F5] focus:outline-none focus:ring-2 focus:ring-[#C5A059]"
+        />
+      </div>
+
+      {/* Age & Gender compact */}
+      <div className="sm:col-span-3 flex gap-2">
+        <div className="w-1/2">
+          <label className="block text-[10px] sm:text-[11px] font-bold uppercase tracking-wider text-[#5C6B62] dark:text-[#A3ACA7] mb-1">
+            Age
+          </label>
+          <input
+            type="number"
+            value={age}
+            onChange={(e) => setAge(e.target.value)}
+            placeholder="Age"
+            className="w-full px-2.5 py-1.5 sm:py-2 rounded-xl border border-[#E8E1D5] dark:border-white/10 bg-white dark:bg-[#070908] text-sm text-[#14221B] dark:text-[#FAF8F5] text-center focus:outline-none focus:ring-2 focus:ring-[#C5A059]"
+          />
+        </div>
+        <div className="w-1/2">
+          <label className="block text-[10px] sm:text-[11px] font-bold uppercase tracking-wider text-[#5C6B62] dark:text-[#A3ACA7] mb-1">
+            Gender
+          </label>
+          <select
+            value={gender}
+            onChange={(e) => setGender(e.target.value as Gender)}
+            className="w-full px-1.5 py-1.5 sm:py-2 rounded-xl border border-[#E8E1D5] dark:border-white/10 bg-white dark:bg-[#070908] text-xs font-semibold text-[#14221B] dark:text-[#FAF8F5] focus:outline-none focus:ring-2 focus:ring-[#C5A059]"
+          >
+            <option value="Female">F</option>
+            <option value="Male">M</option>
+            <option value="Child">Child</option>
+          </select>
+        </div>
+      </div>
+    </div>
+  );
+
+  const saveLabel = isSubmitting
+    ? "Saving..."
+    : isRevisit
+    ? "Save Revisit Note"
+    : isEdit
+    ? "Update Patient"
+    : "Save Patient Record";
+
+  // Reusable Case Tag & Follow-up blocks
+  const renderCaseTagControls = (compact = false) => (
+    <div>
+      <label
+        htmlFor={compact ? "notepad-case-tag" : "patient-case-tag"}
+        className="block text-[11px] font-bold uppercase tracking-wider text-[#5C6B62] dark:text-[#A3ACA7] mb-1"
+      >
+        Diagnosis / Case Tag
+      </label>
+      <div className="flex flex-wrap items-center gap-1.5 mb-2">
+        {QUICK_CASE_TAGS.map((tag) => {
+          const active = diagnosis
+            .split(",")
+            .some((t) => t.trim().toLowerCase() === tag.toLowerCase());
+          return (
+            <button
+              key={tag}
+              type="button"
+              onClick={() => toggleCaseTag(tag)}
+              aria-pressed={active}
+              className={`min-h-7 px-2.5 py-1 rounded-lg text-[11px] font-medium border transition-colors cursor-pointer ${
+                active
+                  ? "bg-[#C5A059] text-[#08170F] border-[#C5A059] font-semibold"
+                  : "border-[#E8E1D5] dark:border-white/10 bg-white dark:bg-white/5 text-[#5C6B62] dark:text-[#A3ACA7] hover:border-[#C5A059]"
+              }`}
+            >
+              {tag}
+            </button>
+          );
+        })}
+      </div>
+      <input
+        id={compact ? "notepad-case-tag" : "patient-case-tag"}
+        type="text"
+        enterKeyHint="done"
+        value={diagnosis}
+        onChange={(e) => setDiagnosis(e.target.value)}
+        onFocus={(e) =>
+          e.currentTarget.scrollIntoView({ block: "nearest", behavior: "smooth" })
+        }
+        placeholder={compact ? "Optional custom tag (keyboard)..." : "Tap a tag above or type custom tag..."}
+        className="w-full px-3 py-2 rounded-xl border border-[#E8E1D5] dark:border-white/10 bg-white dark:bg-[#070908] text-xs font-medium text-[#14221B] dark:text-[#FAF8F5] focus:outline-none focus:ring-2 focus:ring-[#C5A059]"
+      />
+    </div>
+  );
+
+  const renderFollowUpControls = () => (
+    <div>
+      <div className="flex items-center justify-between mb-1">
+        <label className="text-[11px] font-bold uppercase tracking-wider text-[#5C6B62] dark:text-[#A3ACA7]">
+          Next Follow-up
+        </label>
+        {nextFollowUpDate && (
+          <span className="text-[10px] text-[#0E7C7B] font-semibold">
+            {nextFollowUpDate}
+          </span>
+        )}
+      </div>
+
+      <div className="flex items-center gap-1.5 flex-wrap">
+        {[
+          { label: "+7 Days", days: 7 },
+          { label: "+15 Days", days: 15 },
+          { label: "+1 Month", days: 30 },
+        ].map((preset) => {
+          const targetDate = getFutureDate(preset.days);
+          return (
+            <button
+              key={preset.label}
+              type="button"
+              onClick={() => setNextFollowUpDate(targetDate)}
+              className={`px-2.5 py-1.5 rounded-lg text-xs font-medium border transition-colors cursor-pointer ${
+                nextFollowUpDate === targetDate
+                  ? "bg-[#0E7C7B] text-white border-[#0E7C7B]"
+                  : "border-[#E8E1D5] dark:border-white/10 bg-white dark:bg-white/5 text-[#5C6B62] dark:text-[#A3ACA7] hover:border-[#0E7C7B]"
+              }`}
+            >
+              {preset.label}
+            </button>
+          );
+        })}
+
+        <div className="relative flex-1 min-w-[125px]">
+          <input
+            type="date"
+            value={nextFollowUpDate}
+            onChange={(e) => setNextFollowUpDate(e.target.value)}
+            className="w-full px-2 py-1.5 rounded-lg border border-[#E8E1D5] dark:border-white/10 bg-white dark:bg-[#070908] text-xs text-[#14221B] dark:text-[#FAF8F5] focus:outline-none"
+          />
+        </div>
+
+        {nextFollowUpDate && (
+          <button
+            type="button"
+            onClick={() => setNextFollowUpDate("")}
+            className="p-1 rounded text-[#5C6B62] hover:text-red-500 cursor-pointer"
+            title="Clear follow-up"
+          >
+            <X className="w-3.5 h-3.5" />
+          </button>
+        )}
+      </div>
+    </div>
+  );
+
+  const renderModeSwitcher = () => (
+    <div
+      role="group"
+      aria-label="Case record input mode"
+      className="inline-flex rounded-xl border border-[#E8E1D5] dark:border-white/10 p-0.5 bg-[#FAF8F5] dark:bg-[#070908]"
+    >
+      <button
+        type="button"
+        onClick={() => onModeChange("manual")}
+        aria-pressed={noteMode === "manual"}
+        className={`min-h-8 px-3 py-1 rounded-lg text-xs font-semibold inline-flex items-center gap-1.5 transition-colors cursor-pointer ${
+          noteMode === "manual"
+            ? "bg-[#0D2820] dark:bg-[#C5A059] text-white dark:text-[#08170F] shadow-sm"
+            : "text-[#5C6B62] dark:text-[#A3ACA7] hover:text-[#14221B] dark:hover:text-[#FAF8F5]"
+        }`}
+      >
+        <FileText className="w-3.5 h-3.5" aria-hidden="true" />
+        <span>Manual Form</span>
+      </button>
+      <button
+        type="button"
+        onClick={() => onModeChange("notepad")}
+        aria-pressed={noteMode === "notepad"}
+        className={`min-h-8 px-3 py-1 rounded-lg text-xs font-semibold inline-flex items-center gap-1.5 transition-colors cursor-pointer ${
+          noteMode === "notepad"
+            ? "bg-[#0D2820] dark:bg-[#C5A059] text-white dark:text-[#08170F] shadow-sm"
+            : "text-[#5C6B62] dark:text-[#A3ACA7] hover:text-[#14221B] dark:hover:text-[#FAF8F5]"
+        }`}
+      >
+        <PenTool className="w-3.5 h-3.5" aria-hidden="true" />
+        <span>Notepad</span>
+      </button>
+    </div>
+  );
+
+  // ============================================================================
+  // FULL-PAGE FREEFORM NOTEPAD WORKSPACE (Header + Blank Dotted Paper + Side Panel)
+  // ============================================================================
+  if (noteMode === "notepad") {
+    return (
+      <div onKeyDown={handleKeyDown} className="flex flex-col h-full">
+        {/* Compact Single-Row Top Header Bar */}
+        <div className="px-4 sm:px-5 py-3 border-b border-[#E8E1D5] dark:border-white/10 bg-[#FAF8F5] dark:bg-[#090D0B] space-y-2">
+          <div className="flex flex-wrap items-center justify-between gap-2.5">
+            <div className="flex items-center gap-2 min-w-0">
+              {isRevisit ? (
+                <History className="w-4 h-4 text-[#0E7C7B] shrink-0" />
+              ) : (
+                <Sparkles className="w-4 h-4 text-[#C5A059] shrink-0" />
+              )}
+              <Dialog.Title className="text-sm sm:text-base font-serif font-bold text-[#14221B] dark:text-[#FAF8F5] truncate">
+                {modalTitle}
+              </Dialog.Title>
+              <span className="hidden md:inline-block text-[11px] text-[#5C6B62] dark:text-[#A3ACA7]">
+                • Write all details on notepad (keyboard optional)
+              </span>
+            </div>
+
+            <div className="flex flex-wrap items-center gap-2">
+              {renderModeSwitcher()}
+
+              <button
+                type="button"
+                onClick={() => setIsSidePanelOpen((v) => !v)}
+                aria-pressed={isSidePanelOpen}
+                aria-label={isSidePanelOpen ? "Hide options side panel" : "Show options side panel"}
+                className={`min-h-8 px-2.5 py-1.5 rounded-xl border text-xs font-semibold inline-flex items-center gap-1.5 transition-colors cursor-pointer ${
+                  isSidePanelOpen
+                    ? "border-[#C5A059]/60 bg-[#C5A059]/15 text-[#967531] dark:text-[#E5C583]"
+                    : "border-[#E8E1D5] dark:border-white/10 bg-white dark:bg-white/5 text-[#5C6B62] dark:text-[#A3ACA7]"
+                }`}
+              >
+                {isSidePanelOpen ? (
+                  <PanelRightClose className="w-3.5 h-3.5" aria-hidden="true" />
+                ) : (
+                  <PanelRightOpen className="w-3.5 h-3.5" aria-hidden="true" />
+                )}
+                <span className="hidden sm:inline">
+                  {isSidePanelOpen ? "Hide Panel" : "Options"}
+                </span>
+              </button>
+
+              <button
+                type="button"
+                onClick={() => handleSubmit()}
+                disabled={isSubmitting}
+                className="min-h-8 inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl bg-gradient-to-r from-[#0D2820] to-[#153E30] dark:from-[#C5A059] dark:to-[#E5C583] text-white dark:text-[#08170F] text-xs font-semibold shadow-sm hover:opacity-95 disabled:opacity-50 cursor-pointer"
+              >
+                <Check className="w-3.5 h-3.5" aria-hidden="true" />
+                <span>{saveLabel}</span>
+              </button>
+
+              <Dialog.Close
+                aria-label="Close modal"
+                className="p-1.5 rounded-lg text-[#5C6B62] hover:text-[#14221B] dark:hover:text-[#FAF8F5] transition-colors cursor-pointer"
+              >
+                <X className="w-5 h-5" />
+              </Dialog.Close>
+            </div>
+          </div>
+
+          {renderIdentityFields(false)}
+
+          {error && (
+            <div className="p-2 rounded-xl bg-red-50 dark:bg-red-950/40 border border-red-200 dark:border-red-800 text-red-700 dark:text-red-300 text-xs font-medium">
+              {error}
+            </div>
+          )}
+        </div>
+
+        {/* Main Workspace: Full-Height Blank Dotted Paper + Collapsible Right Side Panel */}
+        <div className="flex-1 min-h-0 flex relative overflow-hidden">
+          {/* Blank Freeform Sheet */}
+          <div className="flex-1 min-w-0 h-full">
+            <FreeformPencilPad
+              value={handwrittenNote}
+              strokesValue={handwrittenStrokes}
+              onChange={(pngUrl, strokesJson) => {
+                setHandwrittenNote(pngUrl);
+                setHandwrittenStrokes(strokesJson);
+              }}
+              onExtractedFields={(extracted) => {
+                if (extracted.patientName && !fullName.trim()) {
+                  setFullName(extracted.patientName);
+                }
+                if (extracted.phone && !phone.trim()) {
+                  setPhone(extracted.phone);
+                }
+                if (extracted.age && !String(age ?? "").trim()) {
+                  setAge(extracted.age);
+                }
+                if (extracted.diagnosis && !diagnosis.trim()) {
+                  setDiagnosis(extracted.diagnosis);
+                }
+                if (extracted.chiefComplaints && !chiefComplaints.trim()) {
+                  setChiefComplaints(extracted.chiefComplaints);
+                }
+                if (extracted.prescription && !prescription.trim()) {
+                  setPrescription(extracted.prescription);
+                }
+              }}
+              fullHeight
+            />
+          </div>
+
+          {/* Collapsible Options Side Panel */}
+          {isSidePanelOpen && (
+            <aside
+              aria-label="Consultation options panel"
+              className="w-72 sm:w-80 shrink-0 h-full overflow-y-auto border-l border-[#E8E1D5] dark:border-white/10 bg-[#FAF8F5] dark:bg-[#090D0B] p-4 space-y-5 shadow-xl lg:shadow-none absolute right-0 inset-y-0 z-30 lg:static"
+            >
+              <div className="flex items-center justify-between lg:hidden pb-2 border-b border-[#E8E1D5] dark:border-white/10">
+                <span className="text-xs font-bold uppercase tracking-wider text-[#C5A059]">
+                  Case Options
+                </span>
+                <button
+                  type="button"
+                  onClick={() => setIsSidePanelOpen(false)}
+                  className="p-1 rounded-lg text-[#5C6B62] hover:text-[#14221B] dark:hover:text-[#FAF8F5] cursor-pointer"
+                  aria-label="Close options side panel"
+                >
+                  <X className="w-4 h-4" />
+                </button>
+              </div>
+
+              {/* 1-Tap Demographic Selection */}
+              <div className="space-y-2">
+                <span className="block text-[11px] font-bold uppercase tracking-wider text-[#5C6B62] dark:text-[#A3ACA7]">
+                  Demographic
+                </span>
+                <div
+                  role="group"
+                  aria-label="Select patient demographic"
+                  className="grid grid-cols-3 gap-1.5"
+                >
+                  {(["Female", "Male", "Child"] as const).map((g) => (
+                    <button
+                      key={g}
+                      type="button"
+                      onClick={() => setGender(g)}
+                      aria-pressed={gender === g}
+                      className={`min-h-8 px-2 py-1.5 rounded-xl text-xs font-semibold border transition-colors cursor-pointer ${
+                        gender === g
+                          ? "bg-[#0D2820] dark:bg-[#C5A059] text-white dark:text-[#08170F] border-transparent shadow-xs"
+                          : "border-[#E8E1D5] dark:border-white/10 bg-white dark:bg-white/5 text-[#5C6B62] dark:text-[#A3ACA7] hover:border-[#C5A059]/40"
+                      }`}
+                    >
+                      {g === "Child" ? "Pediatric" : g}
+                    </button>
+                  ))}
+                </div>
+              </div>
+
+              <div className="pt-3 border-t border-[#E8E1D5] dark:border-white/10 space-y-2">
+                <div className="flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wider text-[#C5A059]">
+                  <Tag className="w-3.5 h-3.5" aria-hidden="true" />
+                  <span>Case Classification</span>
+                </div>
+                {renderCaseTagControls(true)}
+              </div>
+
+              <div className="pt-3 border-t border-[#E8E1D5] dark:border-white/10 space-y-2">
+                <div className="flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wider text-[#0E7C7B] dark:text-[#2DD4BF]">
+                  <CalendarClock className="w-3.5 h-3.5" aria-hidden="true" />
+                  <span>Follow-up Schedule</span>
+                </div>
+                {renderFollowUpControls()}
+              </div>
+
+              {/* Collapsible Optional Keyboard Fields */}
+              <div className="pt-3 border-t border-[#E8E1D5] dark:border-white/10">
+                <button
+                  type="button"
+                  onClick={() => setShowKeyboardFields((v) => !v)}
+                  aria-expanded={showKeyboardFields}
+                  className="w-full flex items-center justify-between text-[11px] font-bold uppercase tracking-wider text-[#5C6B62] dark:text-[#A3ACA7] hover:text-[#14221B] dark:hover:text-[#FAF8F5] cursor-pointer"
+                >
+                  <span className="flex items-center gap-1.5">
+                    <ClipboardList className="w-3.5 h-3.5 text-[#C5A059]" aria-hidden="true" />
+                    <span>Optional Keyboard Fields</span>
+                  </span>
+                  {showKeyboardFields ? (
+                    <ChevronUp className="w-3.5 h-3.5" />
+                  ) : (
+                    <ChevronDown className="w-3.5 h-3.5" />
+                  )}
+                </button>
+
+                {showKeyboardFields && (
+                  <div className="mt-3 space-y-2.5">
+                    <div>
+                      <label className="block text-[10px] font-bold uppercase tracking-wider text-[#5C6B62] dark:text-[#A3ACA7] mb-1">
+                        Known Allergies
+                      </label>
+                      <input
+                        type="text"
+                        value={allergies}
+                        onChange={(e) => setAllergies(e.target.value)}
+                        placeholder="e.g. Dust, pollens, sulfa drugs"
+                        className="w-full px-3 py-1.5 rounded-xl border border-[#E8E1D5] dark:border-white/10 bg-white dark:bg-[#070908] text-xs text-[#14221B] dark:text-[#FAF8F5]"
+                      />
+                    </div>
+
+                    <div>
+                      <label className="block text-[10px] font-bold uppercase tracking-wider text-[#5C6B62] dark:text-[#A3ACA7] mb-1">
+                        Past Medical History
+                      </label>
+                      <input
+                        type="text"
+                        value={pastMedicalHistory}
+                        onChange={(e) => setPastMedicalHistory(e.target.value)}
+                        placeholder="e.g. Thyroid, Diabetes, Surgery"
+                        className="w-full px-3 py-1.5 rounded-xl border border-[#E8E1D5] dark:border-white/10 bg-white dark:bg-[#070908] text-xs text-[#14221B] dark:text-[#FAF8F5]"
+                      />
+                    </div>
+
+                    <div>
+                      <label className="block text-[10px] font-bold uppercase tracking-wider text-[#5C6B62] dark:text-[#A3ACA7] mb-1">
+                        Address / Locality
+                      </label>
+                      <input
+                        type="text"
+                        value={address}
+                        onChange={(e) => setAddress(e.target.value)}
+                        placeholder="e.g. Badarpur, New Delhi"
+                        className="w-full px-3 py-1.5 rounded-xl border border-[#E8E1D5] dark:border-white/10 bg-white dark:bg-[#070908] text-xs text-[#14221B] dark:text-[#FAF8F5]"
+                      />
+                    </div>
+
+                    <div>
+                      <label className="block text-[10px] font-bold uppercase tracking-wider text-[#5C6B62] dark:text-[#A3ACA7] mb-1">
+                        Email
+                      </label>
+                      <input
+                        type="email"
+                        value={email}
+                        onChange={(e) => setEmail(e.target.value)}
+                        placeholder="patient@gmail.com"
+                        className="w-full px-3 py-1.5 rounded-xl border border-[#E8E1D5] dark:border-white/10 bg-white dark:bg-[#070908] text-xs text-[#14221B] dark:text-[#FAF8F5]"
+                      />
+                    </div>
+                  </div>
+                )}
+              </div>
+            </aside>
+          )}
+        </div>
+      </div>
+    );
+  }
+
+  // ============================================================================
+  // STANDARD MANUAL FORM VIEW (Default)
+  // ============================================================================
   return (
     <div onKeyDown={handleKeyDown} className="flex flex-col max-h-[92vh]">
       {/* Minimal Header */}
@@ -189,145 +722,17 @@ function PatientFormInner({
         )}
 
         {/* 1. Quick Patient Identity Row */}
-        <div className="grid grid-cols-1 sm:grid-cols-12 gap-3">
-          {/* Full Name */}
-          <div className="sm:col-span-5">
-            <label className="block text-[11px] font-bold uppercase tracking-wider text-[#5C6B62] dark:text-[#A3ACA7] mb-1">
-              Patient Name *
-            </label>
-            <input
-              type="text"
-              autoFocus
-              value={fullName}
-              onChange={(e) => setFullName(e.target.value)}
-              placeholder="e.g. Ramesh Kumar"
-              required
-              className="w-full px-3.5 py-2 rounded-xl border border-[#E8E1D5] dark:border-white/10 bg-white dark:bg-[#070908] text-sm font-semibold text-[#14221B] dark:text-[#FAF8F5] focus:outline-none focus:ring-2 focus:ring-[#C5A059]"
-            />
-          </div>
+        {renderIdentityFields(true)}
 
-          {/* Phone Number */}
-          <div className="sm:col-span-4">
-            <label className="block text-[11px] font-bold uppercase tracking-wider text-[#5C6B62] dark:text-[#A3ACA7] mb-1">
-              Phone Number
-            </label>
-            <input
-              type="tel"
-              value={phone}
-              onChange={(e) => setPhone(e.target.value)}
-              placeholder="10-digit mobile"
-              className="w-full px-3.5 py-2 rounded-xl border border-[#E8E1D5] dark:border-white/10 bg-white dark:bg-[#070908] text-sm text-[#14221B] dark:text-[#FAF8F5] focus:outline-none focus:ring-2 focus:ring-[#C5A059]"
-            />
-          </div>
-
-          {/* Age & Gender compact */}
-          <div className="sm:col-span-3 flex gap-2">
-            <div className="w-1/2">
-              <label className="block text-[11px] font-bold uppercase tracking-wider text-[#5C6B62] dark:text-[#A3ACA7] mb-1">
-                Age
-              </label>
-              <input
-                type="number"
-                value={age}
-                onChange={(e) => setAge(e.target.value)}
-                placeholder="Age"
-                className="w-full px-2.5 py-2 rounded-xl border border-[#E8E1D5] dark:border-white/10 bg-white dark:bg-[#070908] text-sm text-[#14221B] dark:text-[#FAF8F5] text-center focus:outline-none focus:ring-2 focus:ring-[#C5A059]"
-              />
-            </div>
-            <div className="w-1/2">
-              <label className="block text-[11px] font-bold uppercase tracking-wider text-[#5C6B62] dark:text-[#A3ACA7] mb-1">
-                Gender
-              </label>
-              <select
-                value={gender}
-                onChange={(e) => setGender(e.target.value as Gender)}
-                className="w-full px-1.5 py-2 rounded-xl border border-[#E8E1D5] dark:border-white/10 bg-white dark:bg-[#070908] text-xs font-semibold text-[#14221B] dark:text-[#FAF8F5] focus:outline-none focus:ring-2 focus:ring-[#C5A059]"
-              >
-                <option value="Female">F</option>
-                <option value="Male">M</option>
-                <option value="Child">Child</option>
-              </select>
-            </div>
-          </div>
-        </div>
-
-        {/* Mode Switcher: Apple Pencil Freeform vs Typed vs Both */}
+        {/* Mode Switcher: Manual Form vs Notepad */}
         <div className="flex flex-wrap items-center justify-between gap-2 pt-1">
           <span className="text-[11px] font-bold uppercase tracking-wider text-[#5C6B62] dark:text-[#A3ACA7]">
             Case Record Mode
           </span>
-          <div
-            role="group"
-            aria-label="Case record input mode"
-            className="inline-flex rounded-xl border border-[#E8E1D5] dark:border-white/10 p-0.5 bg-[#FAF8F5] dark:bg-[#070908]"
-          >
-            <button
-              type="button"
-              onClick={() => setNoteMode("freeform")}
-              aria-pressed={noteMode === "freeform"}
-              className={`min-h-8 px-3 py-1 rounded-lg text-xs font-semibold inline-flex items-center gap-1.5 transition-colors cursor-pointer ${
-                noteMode === "freeform"
-                  ? "bg-[#0D2820] dark:bg-[#C5A059] text-white dark:text-[#08170F] shadow-sm"
-                  : "text-[#5C6B62] dark:text-[#A3ACA7] hover:text-[#14221B] dark:hover:text-[#FAF8F5]"
-              }`}
-            >
-              <PenTool className="w-3.5 h-3.5" aria-hidden="true" />
-              <span>Apple Pencil Freeform</span>
-            </button>
-            <button
-              type="button"
-              onClick={() => setNoteMode("both")}
-              aria-pressed={noteMode === "both"}
-              className={`min-h-8 px-3 py-1 rounded-lg text-xs font-semibold inline-flex items-center gap-1.5 transition-colors cursor-pointer ${
-                noteMode === "both"
-                  ? "bg-[#0D2820] dark:bg-[#C5A059] text-white dark:text-[#08170F] shadow-sm"
-                  : "text-[#5C6B62] dark:text-[#A3ACA7] hover:text-[#14221B] dark:hover:text-[#FAF8F5]"
-              }`}
-            >
-              <span>Both</span>
-            </button>
-            <button
-              type="button"
-              onClick={() => setNoteMode("typed")}
-              aria-pressed={noteMode === "typed"}
-              className={`min-h-8 px-3 py-1 rounded-lg text-xs font-semibold inline-flex items-center gap-1.5 transition-colors cursor-pointer ${
-                noteMode === "typed"
-                  ? "bg-[#0D2820] dark:bg-[#C5A059] text-white dark:text-[#08170F] shadow-sm"
-                  : "text-[#5C6B62] dark:text-[#A3ACA7] hover:text-[#14221B] dark:hover:text-[#FAF8F5]"
-              }`}
-            >
-              <FileText className="w-3.5 h-3.5" aria-hidden="true" />
-              <span>Typed Only</span>
-            </button>
-          </div>
+          {renderModeSwitcher()}
         </div>
 
-        {/* Freeform Apple Pencil Pad */}
-        {noteMode !== "typed" && (
-          <div>
-            <div className="flex items-center justify-between mb-1.5">
-              <label className="text-[11px] font-bold uppercase tracking-wider text-[#967531] dark:text-[#E5C583] flex items-center gap-1.5">
-                <PenTool className="w-3.5 h-3.5 text-[#C5A059]" aria-hidden="true" />
-                <span>Freeform Handwritten Case Pad (Apple Pencil)</span>
-              </label>
-              {noteMode === "freeform" && (
-                <span className="text-[10px] text-[#5C6B62] dark:text-[#A3ACA7]">
-                  Write symptoms, case notes & Rx directly below
-                </span>
-              )}
-            </div>
-            <FreeformPencilPad
-              value={handwrittenNote}
-              onChange={setHandwrittenNote}
-              isExpanded={isPadExpanded}
-              onToggleExpand={onToggleExpand}
-            />
-          </div>
-        )}
-
         {/* 2. Doctor's Consultation Pad: Complaints & Symptoms */}
-        {noteMode !== "freeform" && (
-        <>
         <div>
           <label className="block text-[11px] font-bold uppercase tracking-wider text-[#5C6B62] dark:text-[#A3ACA7] mb-1">
             Complaints, Symptoms & Modalities
@@ -355,97 +760,14 @@ function PatientFormInner({
             className="w-full p-2.5 rounded-xl border border-[#C5A059]/30 bg-white dark:bg-[#070908] font-mono text-xs font-semibold text-[#14221B] dark:text-[#FAF8F5] placeholder-[#5C6B62]/50 focus:outline-none focus:ring-2 focus:ring-[#C5A059]"
           />
         </div>
-        </>
-        )}
 
         {/* 4. Diagnosis & Follow-up Presets Row */}
-        <div className="grid grid-cols-1 sm:grid-cols-12 gap-3 items-end">
-          {/* Quick Diagnosis / Case Note */}
-          <div className={noteMode === "freeform" ? "sm:col-span-5" : "sm:col-span-6"}>
-            <label className="block text-[11px] font-bold uppercase tracking-wider text-[#5C6B62] dark:text-[#A3ACA7] mb-1">
-              Diagnosis / Case Tag
-            </label>
-            <input
-              type="text"
-              value={diagnosis}
-              onChange={(e) => setDiagnosis(e.target.value)}
-              placeholder="e.g. GERD / Migraine / PCOS / Eczema"
-              className="w-full px-3 py-2 rounded-xl border border-[#E8E1D5] dark:border-white/10 bg-white dark:bg-[#070908] text-xs font-medium text-[#14221B] dark:text-[#FAF8F5] focus:outline-none focus:ring-2 focus:ring-[#C5A059]"
-            />
-          </div>
-
-          {/* Follow-up Quick Shortcuts */}
-          <div className={noteMode === "freeform" ? "sm:col-span-7" : "sm:col-span-6"}>
-            <div className="flex items-center justify-between mb-1">
-              <label className="text-[11px] font-bold uppercase tracking-wider text-[#5C6B62] dark:text-[#A3ACA7]">
-                Next Follow-up
-              </label>
-              {nextFollowUpDate && (
-                <span className="text-[10px] text-[#0E7C7B] font-semibold">
-                  Scheduled: {nextFollowUpDate}
-                </span>
-              )}
-            </div>
-
-            <div className="flex items-center gap-1.5 flex-wrap">
-              <button
-                type="button"
-                onClick={() => setNextFollowUpDate(getFutureDate(7))}
-                className={`px-2.5 py-1.5 rounded-lg text-xs font-medium border transition-colors cursor-pointer ${
-                  nextFollowUpDate === getFutureDate(7)
-                    ? "bg-[#0E7C7B] text-white border-[#0E7C7B]"
-                    : "border-[#E8E1D5] dark:border-white/10 bg-white dark:bg-white/5 text-[#5C6B62] dark:text-[#A3ACA7] hover:border-[#0E7C7B]"
-                }`}
-              >
-                +7 Days
-              </button>
-              <button
-                type="button"
-                onClick={() => setNextFollowUpDate(getFutureDate(15))}
-                className={`px-2.5 py-1.5 rounded-lg text-xs font-medium border transition-colors cursor-pointer ${
-                  nextFollowUpDate === getFutureDate(15)
-                    ? "bg-[#0E7C7B] text-white border-[#0E7C7B]"
-                    : "border-[#E8E1D5] dark:border-white/10 bg-white dark:bg-white/5 text-[#5C6B62] dark:text-[#A3ACA7] hover:border-[#0E7C7B]"
-                }`}
-              >
-                +15 Days
-              </button>
-              <button
-                type="button"
-                onClick={() => setNextFollowUpDate(getFutureDate(30))}
-                className={`px-2.5 py-1.5 rounded-lg text-xs font-medium border transition-colors cursor-pointer ${
-                  nextFollowUpDate === getFutureDate(30)
-                    ? "bg-[#0E7C7B] text-white border-[#0E7C7B]"
-                    : "border-[#E8E1D5] dark:border-white/10 bg-white dark:bg-white/5 text-[#5C6B62] dark:text-[#A3ACA7] hover:border-[#0E7C7B]"
-                }`}
-              >
-                +1 Month
-              </button>
-
-              <div className="relative flex-1 min-w-[120px]">
-                <input
-                  type="date"
-                  value={nextFollowUpDate}
-                  onChange={(e) => setNextFollowUpDate(e.target.value)}
-                  className="w-full px-2 py-1.5 rounded-lg border border-[#E8E1D5] dark:border-white/10 bg-white dark:bg-[#070908] text-xs text-[#14221B] dark:text-[#FAF8F5] focus:outline-none"
-                />
-              </div>
-
-              {nextFollowUpDate && (
-                <button
-                  type="button"
-                  onClick={() => setNextFollowUpDate("")}
-                  className="p-1 rounded text-[#5C6B62] hover:text-red-500"
-                  title="Clear follow-up"
-                >
-                  <X className="w-3.5 h-3.5" />
-                </button>
-              )}
-            </div>
-          </div>
+        <div className="grid grid-cols-1 sm:grid-cols-12 gap-3 items-start">
+          <div className="sm:col-span-6">{renderCaseTagControls(false)}</div>
+          <div className="sm:col-span-6">{renderFollowUpControls()}</div>
         </div>
 
-        {/* 5. Collapsible Optional Details (Kept out of the way unless needed) */}
+        {/* 5. Collapsible Optional Details */}
         <div className="pt-2 border-t border-[#E8E1D5]/60 dark:border-white/5">
           <button
             type="button"
@@ -543,20 +865,50 @@ function PatientFormInner({
               className="inline-flex items-center gap-1.5 px-5 py-2.5 rounded-xl bg-gradient-to-r from-[#0D2820] to-[#153E30] dark:from-[#C5A059] dark:to-[#E5C583] text-white dark:text-[#08170F] text-xs font-semibold shadow-md hover:opacity-95 active:scale-[0.99] transition-all disabled:opacity-50 cursor-pointer"
             >
               <Check className="w-3.5 h-3.5" />
-              <span>
-                {isSubmitting
-                  ? "Saving..."
-                  : isRevisit
-                  ? "Save Revisit Note"
-                  : isEdit
-                  ? "Update Patient"
-                  : "Save Patient Record"}
-              </span>
+              <span>{saveLabel}</span>
             </button>
           </div>
         </div>
       </form>
     </div>
+  );
+}
+
+function PatientFormContent({
+  onClose,
+  onSubmit,
+  initialData,
+  mode,
+}: {
+  onClose: () => void;
+  onSubmit: (formData: PatientFormData, isRevisit?: boolean) => Promise<void>;
+  initialData?: PatientRecord | null;
+  mode: "create" | "edit" | "revisit";
+}) {
+  const initialIsNotepad = Boolean(
+    mode !== "revisit" && (initialData?.handwrittenNote || initialData?.handwrittenStrokes)
+  );
+  const [noteMode, setNoteMode] = useState<"notepad" | "manual">(
+    initialIsNotepad ? "notepad" : "manual"
+  );
+
+  return (
+    <Dialog.Content
+      className={`fixed left-1/2 top-1/2 z-[60] -translate-x-1/2 -translate-y-1/2 border border-[#E8E1D5] dark:border-[#C5A059]/30 bg-white dark:bg-[#0D1411] shadow-[0_25px_80px_-15px_rgba(0,0,0,0.5)] overflow-hidden transition-all ${
+        noteMode === "notepad"
+          ? "w-[calc(100%-0.75rem)] sm:w-[calc(100%-2rem)] h-[calc(100vh-0.75rem)] sm:h-[calc(100vh-2rem)] max-w-[1440px] rounded-2xl sm:rounded-3xl"
+          : "w-[calc(100%-1.5rem)] max-w-3xl rounded-3xl"
+      }`}
+    >
+      <PatientFormInner
+        onClose={onClose}
+        onSubmit={onSubmit}
+        initialData={initialData}
+        mode={mode}
+        noteMode={noteMode}
+        onModeChange={setNoteMode}
+      />
+    </Dialog.Content>
   );
 }
 
@@ -567,40 +919,26 @@ export function PatientFormModal({
   initialData,
   mode,
 }: PatientFormModalProps) {
-  const [isPadExpanded, setIsPadExpanded] = useState(false);
+  const instanceKey = `${mode}-${initialData?.id || "new"}`;
 
   return (
     <Dialog.Root
       open={isOpen}
       onOpenChange={(open) => {
-        if (!open) {
-          setIsPadExpanded(false);
-          onClose();
-        }
+        if (!open) onClose();
       }}
     >
       <Dialog.Portal>
         <Dialog.Overlay className="fixed inset-0 z-50 bg-black/60 backdrop-blur-sm transition-opacity" />
-        <Dialog.Content
-          className={`fixed left-1/2 top-1/2 z-50 w-full -translate-x-1/2 -translate-y-1/2 rounded-3xl border border-[#E8E1D5] dark:border-[#C5A059]/30 bg-white dark:bg-[#0D1411] shadow-[0_25px_80px_-15px_rgba(0,0,0,0.5)] overflow-hidden transition-all ${
-            isPadExpanded ? "max-w-4xl" : "max-w-2xl"
-          }`}
-        >
-          {isOpen && (
-            <PatientFormInner
-              key={`${mode}-${initialData?.id || "new"}`}
-              onClose={() => {
-                setIsPadExpanded(false);
-                onClose();
-              }}
-              onSubmit={onSubmit}
-              initialData={initialData}
-              mode={mode}
-              isPadExpanded={isPadExpanded}
-              onToggleExpand={() => setIsPadExpanded((v) => !v)}
-            />
-          )}
-        </Dialog.Content>
+        {isOpen && (
+          <PatientFormContent
+            key={instanceKey}
+            onClose={onClose}
+            onSubmit={onSubmit}
+            initialData={initialData}
+            mode={mode}
+          />
+        )}
       </Dialog.Portal>
     </Dialog.Root>
   );

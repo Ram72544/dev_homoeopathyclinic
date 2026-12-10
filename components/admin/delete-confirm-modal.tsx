@@ -41,7 +41,7 @@ export function DeleteConfirmModal({
     <Dialog.Root open={isOpen} onOpenChange={(open) => !open && onClose()}>
       <Dialog.Portal>
         <Dialog.Overlay className="fixed inset-0 z-50 bg-black/60 backdrop-blur-sm" />
-        <Dialog.Content className="fixed left-1/2 top-1/2 z-50 w-full max-w-md -translate-x-1/2 -translate-y-1/2 rounded-3xl border border-red-200 dark:border-red-900/40 bg-white dark:bg-[#0D1411] p-6 shadow-2xl">
+        <Dialog.Content className="fixed left-1/2 top-1/2 z-[60] w-full max-w-md -translate-x-1/2 -translate-y-1/2 rounded-3xl border border-red-200 dark:border-red-900/40 bg-white dark:bg-[#0D1411] p-6 shadow-2xl">
           <div className="flex items-start gap-3">
             <div className="p-3 rounded-2xl bg-red-100 dark:bg-red-950/60 text-red-600 dark:text-red-400 shrink-0">
               <AlertTriangle className="w-6 h-6" />

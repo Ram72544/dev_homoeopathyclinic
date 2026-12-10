@@ -31,6 +31,30 @@ interface PatientDetailModalProps {
   onAddRevisit: (patient: PatientRecord) => void;
 }
 
+function FreeformFieldPreview({
+  src,
+  alt,
+}: {
+  src: string;
+  alt: string;
+}) {
+  return (
+    <div className="mt-1.5 rounded-lg border border-[#E8E1D5] bg-[#FFFDF9] overflow-hidden">
+      {/* eslint-disable-next-line @next/next/no-img-element */}
+      <img
+        src={src}
+        alt={alt}
+        className="w-full max-h-20 object-contain block"
+        style={{
+          backgroundImage:
+            "radial-gradient(rgba(148, 138, 120, 0.35) 1px, transparent 1px)",
+          backgroundSize: "14px 14px",
+        }}
+      />
+    </div>
+  );
+}
+
 export function PatientDetailModal({
   isOpen,
   onClose,
@@ -51,7 +75,7 @@ export function PatientDetailModal({
     <Dialog.Root open={isOpen} onOpenChange={(open) => !open && onClose()}>
       <Dialog.Portal>
         <Dialog.Overlay className="fixed inset-0 z-50 bg-black/60 backdrop-blur-sm transition-opacity" />
-        <Dialog.Content className="fixed left-1/2 top-1/2 z-50 w-full max-w-4xl -translate-x-1/2 -translate-y-1/2 max-h-[92vh] flex flex-col rounded-3xl border border-[#E8E1D5] dark:border-[#C5A059]/30 bg-white dark:bg-[#0D1411] shadow-[0_25px_80px_-15px_rgba(0,0,0,0.5)] overflow-hidden transition-all">
+        <Dialog.Content className="fixed left-1/2 top-1/2 z-[60] w-full max-w-4xl -translate-x-1/2 -translate-y-1/2 max-h-[92vh] flex flex-col rounded-3xl border border-[#E8E1D5] dark:border-[#C5A059]/30 bg-white dark:bg-[#0D1411] shadow-[0_25px_80px_-15px_rgba(0,0,0,0.5)] overflow-hidden transition-all">
           {/* Header */}
           <div className="flex items-center justify-between px-6 py-5 border-b border-[#E8E1D5] dark:border-white/10 bg-[#FAF8F5] dark:bg-[#090D0B]">
             <div className="flex items-center gap-3">
@@ -70,6 +94,14 @@ export function PatientDetailModal({
                 <Dialog.Description className="text-xs text-[#5C6B62] dark:text-[#A3ACA7]">
                   {patient.gender} • {patient.age ? `${patient.age} yrs` : "Age N/A"} • Registered {patient.createdAt ? new Date(patient.createdAt).toLocaleDateString("en-IN") : "Recently"}
                 </Dialog.Description>
+                {patient.extraFreeformNotes?.patientName && (
+                  <div className="max-w-[240px]">
+                    <FreeformFieldPreview
+                      src={patient.extraFreeformNotes.patientName}
+                      alt={`Handwritten name for ${patient.fullName}`}
+                    />
+                  </div>
+                )}
               </div>
             </div>
 
@@ -112,16 +144,28 @@ export function PatientDetailModal({
                   <a href={`tel:${patient.phone}`} className="font-semibold hover:underline">
                     {patient.phone}
                   </a>
+                  {patient.extraFreeformNotes?.phone && (
+                    <FreeformFieldPreview
+                      src={patient.extraFreeformNotes.phone}
+                      alt="Handwritten phone number"
+                    />
+                  )}
                 </div>
               </div>
 
               <div className="flex items-center gap-2">
                 <Mail className="w-4 h-4 text-[#0E7C7B] shrink-0" />
-                <div>
+                <div className="min-w-0 flex-1">
                   <div className="text-[10px] text-[#5C6B62] dark:text-[#A3ACA7] uppercase tracking-wider">Email</div>
                   <div className="font-semibold truncate max-w-[140px]">
-                    {patient.email || "Not recorded"}
+                    {patient.email || (patient.extraFreeformNotes?.email ? "Handwritten" : "Not recorded")}
                   </div>
+                  {patient.extraFreeformNotes?.email && (
+                    <FreeformFieldPreview
+                      src={patient.extraFreeformNotes.email}
+                      alt="Handwritten email"
+                    />
+                  )}
                 </div>
               </div>
 
@@ -137,11 +181,17 @@ export function PatientDetailModal({
 
               <div className="flex items-center gap-2">
                 <MapPin className="w-4 h-4 text-[#34D399] shrink-0" />
-                <div>
+                <div className="min-w-0 flex-1">
                   <div className="text-[10px] text-[#5C6B62] dark:text-[#A3ACA7] uppercase tracking-wider">Address</div>
                   <div className="font-semibold truncate max-w-[140px]">
-                    {patient.address || "Not recorded"}
+                    {patient.address || (patient.extraFreeformNotes?.address ? "Handwritten" : "Not recorded")}
                   </div>
+                  {patient.extraFreeformNotes?.address && (
+                    <FreeformFieldPreview
+                      src={patient.extraFreeformNotes.address}
+                      alt="Handwritten address"
+                    />
+                  )}
                 </div>
               </div>
             </div>
@@ -168,6 +218,12 @@ export function PatientDetailModal({
                 <p className="text-xs sm:text-sm text-[#14221B] dark:text-[#FAF8F5] font-medium leading-relaxed">
                   {patient.diagnosis}
                 </p>
+                {patient.extraFreeformNotes?.diagnosis && (
+                  <FreeformFieldPreview
+                    src={patient.extraFreeformNotes.diagnosis}
+                    alt="Handwritten diagnosis or case tag"
+                  />
+                )}
               </div>
 
               {/* Latest Prescription */}
@@ -181,13 +237,13 @@ export function PatientDetailModal({
                 </p>
               </div>
 
-              {/* Handwritten Apple Pencil Freeform Note */}
+              {/* Handwritten Notepad */}
               {patient.handwrittenNote && (
                 <div className="p-4 rounded-2xl border border-[#C5A059]/30 bg-white dark:bg-[#090D0B] shadow-sm md:col-span-2">
                   <div className="flex items-center justify-between gap-2 mb-2.5">
                     <div className="flex items-center gap-2 text-xs font-bold text-[#967531] dark:text-[#E5C583] uppercase tracking-wider">
                       <PenTool className="w-4 h-4 text-[#C5A059]" aria-hidden="true" />
-                      <span>Handwritten Freeform Note (Apple Pencil)</span>
+                      <span>Handwritten Notepad</span>
                     </div>
                     <a
                       href={patient.handwrittenNote}
@@ -198,7 +254,7 @@ export function PatientDetailModal({
                       <span>Save PNG</span>
                     </a>
                   </div>
-                  <figure className="rounded-xl border border-[#E8E1D5] overflow-hidden bg-[#FFFDF9]">
+                  <figure className="rounded-xl border border-[#E8E1D5] overflow-auto max-h-[420px] bg-[#FFFDF9]">
                     {/* eslint-disable-next-line @next/next/no-img-element */}
                     <img
                       src={patient.handwrittenNote}
@@ -206,7 +262,8 @@ export function PatientDetailModal({
                       className="w-full h-auto block"
                       style={{
                         backgroundImage:
-                          "repeating-linear-gradient(transparent, transparent 31px, rgba(197, 160, 89, 0.18) 31px, rgba(197, 160, 89, 0.18) 32px)",
+                          "radial-gradient(rgba(148, 138, 120, 0.38) 1.15px, transparent 1.15px)",
+                        backgroundSize: "24px 24px",
                       }}
                     />
                   </figure>
@@ -219,8 +276,17 @@ export function PatientDetailModal({
                   <span>Past Medical History</span>
                 </div>
                 <p className="text-xs text-[#14221B] dark:text-[#FAF8F5]">
-                  {patient.pastMedicalHistory || "No significant medical history reported."}
+                  {patient.pastMedicalHistory ||
+                    (patient.extraFreeformNotes?.pastMedicalHistory
+                      ? "Handwritten medical history:"
+                      : "No significant medical history reported.")}
                 </p>
+                {patient.extraFreeformNotes?.pastMedicalHistory && (
+                  <FreeformFieldPreview
+                    src={patient.extraFreeformNotes.pastMedicalHistory}
+                    alt="Handwritten past medical history"
+                  />
+                )}
               </div>
 
               <div className="p-4 rounded-2xl border border-[#E8E1D5] dark:border-white/10 bg-white dark:bg-[#090D0B]">
@@ -229,8 +295,17 @@ export function PatientDetailModal({
                   <span>Known Allergies</span>
                 </div>
                 <p className="text-xs text-[#14221B] dark:text-[#FAF8F5]">
-                  {patient.allergies || "No drug or environmental allergies known."}
+                  {patient.allergies ||
+                    (patient.extraFreeformNotes?.allergies
+                      ? "Handwritten allergies:"
+                      : "No drug or environmental allergies known.")}
                 </p>
+                {patient.extraFreeformNotes?.allergies && (
+                  <FreeformFieldPreview
+                    src={patient.extraFreeformNotes.allergies}
+                    alt="Handwritten known allergies"
+                  />
+                )}
               </div>
             </div>
 

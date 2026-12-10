@@ -280,23 +280,24 @@ export default function AdminDashboardPage() {
         <PatientStats patients={patients} />
 
         {/* Action & Filter Bar */}
-        <div className="p-4 sm:p-5 rounded-3xl border border-[#E8E1D5] dark:border-white/10 bg-white/80 dark:bg-[#0D1411]/80 backdrop-blur-xl shadow-sm mb-6 space-y-4">
+        <div className="p-4 sm:p-5 rounded-3xl border border-[#E8E1D5] dark:border-white/10 bg-white/85 dark:bg-[#0D1411]/85 backdrop-blur-xl shadow-xs dark:shadow-[inset_0_1px_0_rgba(255,255,255,0.05)] mb-6 space-y-4">
           <div className="flex flex-col md:flex-row items-stretch md:items-center justify-between gap-3">
             {/* Search Input */}
-            <div className="relative flex-1 max-w-md">
-              <Search className="absolute left-3.5 top-3 w-4 h-4 text-[#5C6B62]" />
+            <div className="relative flex-1 max-w-lg">
+              <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-[#C5A059]" aria-hidden="true" />
               <input
                 type="text"
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
-                placeholder="Search by name, phone, symptoms, or ID..."
-                className="w-full pl-10 pr-9 py-2.5 rounded-2xl border border-[#E8E1D5] dark:border-white/10 bg-[#FAF8F5] dark:bg-[#070908] text-xs sm:text-sm text-[#14221B] dark:text-[#FAF8F5] placeholder-[#5C6B62]/70 focus:outline-none focus:ring-2 focus:ring-[#C5A059]"
+                placeholder="Search by name, phone, diagnosis, symptoms, or ID..."
+                className="w-full h-10 pl-10 pr-9 rounded-2xl border border-[#E8E1D5] dark:border-white/10 bg-[#FAF8F5] dark:bg-[#070908] text-xs sm:text-sm text-[#14221B] dark:text-[#FAF8F5] placeholder-[#5C6B62]/70 focus:outline-none focus:ring-2 focus:ring-[#C5A059]/70 focus:border-[#C5A059] transition-all"
               />
               {searchQuery && (
                 <button
                   type="button"
                   onClick={() => setSearchQuery("")}
-                  className="absolute right-3 top-3 text-[#5C6B62] hover:text-[#14221B]"
+                  aria-label="Clear search"
+                  className="absolute right-3 top-1/2 -translate-y-1/2 text-[#5C6B62] hover:text-[#14221B] dark:hover:text-[#FAF8F5] cursor-pointer"
                 >
                   <XCircle className="w-4 h-4" />
                 </button>
@@ -304,15 +305,15 @@ export default function AdminDashboardPage() {
             </div>
 
             {/* Buttons: Export & New Patient */}
-            <div className="flex items-center gap-2 sm:gap-3">
+            <div className="flex items-center gap-2.5">
               <button
                 type="button"
                 onClick={exportToCSV}
                 disabled={patients.length === 0}
-                className="flex items-center gap-1.5 px-3.5 py-2.5 rounded-2xl border border-[#E8E1D5] dark:border-white/10 bg-white dark:bg-white/5 text-xs font-semibold text-[#14221B] dark:text-[#FAF8F5] hover:bg-black/5 dark:hover:bg-white/10 transition-all cursor-pointer shadow-sm disabled:opacity-40"
+                className="h-10 flex items-center gap-1.5 px-3.5 rounded-2xl border border-[#E8E1D5] dark:border-white/10 bg-white dark:bg-white/[0.04] text-xs font-semibold text-[#14221B] dark:text-[#FAF8F5] hover:border-[#C5A059]/40 hover:bg-black/5 dark:hover:bg-white/[0.08] transition-all cursor-pointer shadow-xs disabled:opacity-40"
                 title="Export patient records to CSV/Excel format"
               >
-                <Download className="w-3.5 h-3.5 text-[#0E7C7B]" />
+                <Download className="w-3.5 h-3.5 text-[#0E7C7B] dark:text-[#2DD4BF]" aria-hidden="true" />
                 <span className="hidden sm:inline">Export CSV</span>
               </button>
 
@@ -323,54 +324,89 @@ export default function AdminDashboardPage() {
                   setFormMode("create");
                   setIsFormOpen(true);
                 }}
-                className="flex items-center gap-2 px-4 py-2.5 rounded-2xl bg-gradient-to-r from-[#0D2820] to-[#153E30] dark:from-[#C5A059] dark:to-[#E5C583] text-white dark:text-[#08170F] text-xs sm:text-sm font-semibold shadow-md hover:opacity-95 active:scale-[0.99] transition-all cursor-pointer"
+                className="h-10 flex items-center gap-2 px-4 sm:px-5 rounded-2xl bg-gradient-to-r from-[#0D2820] to-[#153E30] dark:from-[#C5A059] dark:to-[#E5C583] text-white dark:text-[#08170F] text-xs sm:text-sm font-semibold shadow-[0_6px_20px_-6px_rgba(197,160,89,0.5)] hover:opacity-95 active:scale-[0.98] transition-all cursor-pointer"
               >
-                <Plus className="w-4 h-4" />
+                <Plus className="w-4 h-4" aria-hidden="true" />
                 <span>New Patient</span>
               </button>
             </div>
           </div>
 
-          {/* Filters Row */}
-          <div className="flex flex-wrap items-center justify-between gap-3 pt-3 border-t border-[#E8E1D5] dark:border-white/10 text-xs">
+          {/* Tactile Filter Chips & Sort Row */}
+          <div className="flex flex-wrap items-center justify-between gap-3 pt-3.5 border-t border-[#E8E1D5]/80 dark:border-white/10 text-xs">
             <div className="flex flex-wrap items-center gap-2 sm:gap-3">
-              <span className="text-[#5C6B62] dark:text-[#A3ACA7] font-medium flex items-center gap-1">
-                <Filter className="w-3 h-3 text-[#C5A059]" />
-                Filters:
+              <span className="text-[#5C6B62] dark:text-[#A3ACA7] font-semibold text-[11px] uppercase tracking-wider flex items-center gap-1.5">
+                <Filter className="w-3 h-3 text-[#C5A059]" aria-hidden="true" />
+                <span>Filter</span>
               </span>
 
-              {/* Gender Filter */}
-              <select
-                value={genderFilter}
-                onChange={(e) => setGenderFilter(e.target.value)}
-                className="px-2.5 py-1.5 rounded-xl border border-[#E8E1D5] dark:border-white/10 bg-white dark:bg-[#070908] text-xs font-medium text-[#14221B] dark:text-[#FAF8F5] focus:outline-none focus:ring-1 focus:ring-[#C5A059]"
+              {/* Demographic Pills */}
+              <div
+                role="group"
+                aria-label="Demographic filter"
+                className="inline-flex flex-wrap items-center rounded-xl border border-[#E8E1D5] dark:border-white/10 p-0.5 bg-[#FAF8F5] dark:bg-[#070908]"
               >
-                <option value="all">All Demographics</option>
-                <option value="Female">Female</option>
-                <option value="Male">Male</option>
-                <option value="Child">Child (Pediatric)</option>
-              </select>
+                {[
+                  { id: "all", label: "All" },
+                  { id: "Female", label: "Female" },
+                  { id: "Male", label: "Male" },
+                  { id: "Child", label: "Pediatric" },
+                ].map((opt) => (
+                  <button
+                    key={opt.id}
+                    type="button"
+                    onClick={() => setGenderFilter(opt.id)}
+                    aria-pressed={genderFilter === opt.id}
+                    className={`min-h-7 px-2.5 py-1 rounded-lg text-[11px] font-medium transition-all cursor-pointer ${
+                      genderFilter === opt.id
+                        ? "bg-[#0D2820] dark:bg-[#C5A059] text-white dark:text-[#08170F] font-semibold shadow-xs"
+                        : "text-[#5C6B62] dark:text-[#A3ACA7] hover:text-[#14221B] dark:hover:text-[#FAF8F5]"
+                    }`}
+                  >
+                    {opt.label}
+                  </button>
+                ))}
+              </div>
 
-              {/* Follow-up Filter */}
-              <select
-                value={followUpFilter}
-                onChange={(e) => setFollowUpFilter(e.target.value)}
-                className="px-2.5 py-1.5 rounded-xl border border-[#E8E1D5] dark:border-white/10 bg-white dark:bg-[#070908] text-xs font-medium text-[#14221B] dark:text-[#FAF8F5] focus:outline-none focus:ring-1 focus:ring-[#C5A059]"
+              {/* Follow-up Pills */}
+              <div
+                role="group"
+                aria-label="Follow-up status filter"
+                className="inline-flex flex-wrap items-center rounded-xl border border-[#E8E1D5] dark:border-white/10 p-0.5 bg-[#FAF8F5] dark:bg-[#070908]"
               >
-                <option value="all">All Follow-ups</option>
-                <option value="scheduled">Upcoming Scheduled</option>
-                <option value="overdue">Overdue Revisits</option>
-                <option value="none">No Follow-up Set</option>
-              </select>
+                {[
+                  { id: "all", label: "All Follow-ups" },
+                  { id: "scheduled", label: "Upcoming" },
+                  { id: "overdue", label: "Overdue" },
+                  { id: "none", label: "None" },
+                ].map((opt) => (
+                  <button
+                    key={opt.id}
+                    type="button"
+                    onClick={() => setFollowUpFilter(opt.id)}
+                    aria-pressed={followUpFilter === opt.id}
+                    className={`min-h-7 px-2.5 py-1 rounded-lg text-[11px] font-medium transition-all cursor-pointer ${
+                      followUpFilter === opt.id
+                        ? "bg-[#0E7C7B] text-white font-semibold shadow-xs"
+                        : "text-[#5C6B62] dark:text-[#A3ACA7] hover:text-[#14221B] dark:hover:text-[#FAF8F5]"
+                    }`}
+                  >
+                    {opt.label}
+                  </button>
+                ))}
+              </div>
             </div>
 
             {/* Sort Dropdown */}
             <div className="flex items-center gap-2">
-              <span className="text-[#5C6B62] dark:text-[#A3ACA7] text-[11px]">Sort:</span>
+              <label htmlFor="admin-sort-select" className="text-[#5C6B62] dark:text-[#A3ACA7] text-[11px] font-medium">
+                Sort:
+              </label>
               <select
+                id="admin-sort-select"
                 value={sortBy}
                 onChange={(e) => setSortBy(e.target.value)}
-                className="px-2.5 py-1.5 rounded-xl border border-[#E8E1D5] dark:border-white/10 bg-white dark:bg-[#070908] text-xs font-medium text-[#14221B] dark:text-[#FAF8F5] focus:outline-none"
+                className="h-8 px-2.5 rounded-xl border border-[#E8E1D5] dark:border-white/10 bg-[#FAF8F5] dark:bg-[#070908] text-xs font-medium text-[#14221B] dark:text-[#FAF8F5] focus:outline-none focus:ring-1 focus:ring-[#C5A059] cursor-pointer"
               >
                 <option value="newest">Newest Visit Date</option>
                 <option value="oldest">Oldest Visit Date</option>
@@ -382,7 +418,7 @@ export default function AdminDashboardPage() {
         </div>
 
         {/* Patient Table Section */}
-        <div className="rounded-3xl border border-[#E8E1D5] dark:border-white/10 bg-white/90 dark:bg-[#0D1411]/90 backdrop-blur-xl shadow-sm overflow-hidden">
+        <div className="rounded-3xl border border-[#E8E1D5] dark:border-white/10 bg-white/90 dark:bg-[#0D1411]/90 backdrop-blur-xl shadow-xs dark:shadow-[inset_0_1px_0_rgba(255,255,255,0.05)] overflow-hidden">
           {isLoading ? (
             <div className="p-16 text-center space-y-3">
               <RefreshCw className="w-7 h-7 text-[#C5A059] animate-spin mx-auto" />
@@ -391,31 +427,49 @@ export default function AdminDashboardPage() {
               </p>
             </div>
           ) : filteredPatients.length === 0 ? (
-            <div className="p-16 text-center space-y-3">
-              <div className="w-12 h-12 rounded-2xl bg-[#0D2820]/5 dark:bg-[#C5A059]/10 text-[#C5A059] flex items-center justify-center mx-auto">
-                <Stethoscope className="w-6 h-6" />
+            <div className="relative py-16 px-6 text-center overflow-hidden">
+              <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(circle_at_center,rgba(197,160,89,0.07),transparent_60%)]" aria-hidden="true" />
+              <div className="relative mx-auto w-16 h-16 rounded-2xl bg-gradient-to-br from-[#C5A059]/20 to-[#0E7C7B]/15 border border-[#C5A059]/35 flex items-center justify-center mb-4 shadow-sm">
+                <Stethoscope className="w-7 h-7 text-[#C5A059]" aria-hidden="true" />
               </div>
-              <h3 className="font-serif font-bold text-base text-[#14221B] dark:text-[#FAF8F5]">
-                No Patient Records Found
-              </h3>
-              <p className="text-xs text-[#5C6B62] dark:text-[#A3ACA7] max-w-sm mx-auto">
+              <h3 className="font-serif font-bold text-lg text-[#14221B] dark:text-[#FAF8F5]">
                 {searchQuery || genderFilter !== "all" || followUpFilter !== "all"
-                  ? "No matching patients found. Try clearing or relaxing your search query and filters."
-                  : "Your patient database is currently empty. Click 'New Patient' to register your first clinical case."}
+                  ? "No Matching Cases Found"
+                  : "Ready for Today\u2019s Consultations"}
+              </h3>
+              <p className="text-xs sm:text-sm text-[#5C6B62] dark:text-[#A3ACA7] max-w-md mx-auto mt-1.5 leading-relaxed">
+                {searchQuery || genderFilter !== "all" || followUpFilter !== "all"
+                  ? "No matching patients found for the active filters. Reset filters to view all records."
+                  : "Your clinical repository is ready. Start by registering a patient with the Manual Form or freeform Notepad."}
               </p>
-              {(searchQuery || genderFilter !== "all" || followUpFilter !== "all") && (
-                <button
-                  type="button"
-                  onClick={() => {
-                    setSearchQuery("");
-                    setGenderFilter("all");
-                    setFollowUpFilter("all");
-                  }}
-                  className="mt-2 px-3 py-1.5 rounded-xl border border-[#E8E1D5] dark:border-white/10 text-xs font-semibold text-[#14221B] dark:text-[#FAF8F5] hover:bg-black/5"
-                >
-                  Clear Filters
-                </button>
-              )}
+              <div className="mt-5 flex items-center justify-center gap-2.5">
+                {searchQuery || genderFilter !== "all" || followUpFilter !== "all" ? (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setSearchQuery("");
+                      setGenderFilter("all");
+                      setFollowUpFilter("all");
+                    }}
+                    className="h-9 px-4 rounded-xl border border-[#E8E1D5] dark:border-white/15 bg-white dark:bg-white/5 text-xs font-semibold text-[#14221B] dark:text-[#FAF8F5] hover:border-[#C5A059]/50 transition-all cursor-pointer"
+                  >
+                    Reset Filters
+                  </button>
+                ) : (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setSelectedPatient(null);
+                      setFormMode("create");
+                      setIsFormOpen(true);
+                    }}
+                    className="h-10 inline-flex items-center gap-2 px-5 rounded-2xl bg-gradient-to-r from-[#0D2820] to-[#153E30] dark:from-[#C5A059] dark:to-[#E5C583] text-white dark:text-[#08170F] text-xs sm:text-sm font-semibold shadow-md hover:opacity-95 transition-all cursor-pointer"
+                  >
+                    <Plus className="w-4 h-4" aria-hidden="true" />
+                    <span>Register First Patient</span>
+                  </button>
+                )}
+              </div>
             </div>
           ) : (
             <div className="overflow-x-auto">
@@ -495,10 +549,13 @@ export default function AdminDashboardPage() {
                           >
                             {patient.chiefComplaints}
                           </p>
-                          {patient.handwrittenNote && (
+                          {(patient.handwrittenNote ||
+                            patient.handwrittenStrokes ||
+                            (patient.extraFreeformNotes &&
+                              Object.values(patient.extraFreeformNotes).some(Boolean))) && (
                             <span className="inline-flex items-center gap-1 mt-1 px-1.5 py-0.5 rounded-md text-[9px] font-semibold bg-[#C5A059]/15 text-[#967531] dark:text-[#E5C583] border border-[#C5A059]/30">
                               <PenTool className="w-2.5 h-2.5" aria-hidden="true" />
-                              <span>Apple Pencil Note</span>
+                              <span>Notepad</span>
                             </span>
                           )}
                         </td>
@@ -601,13 +658,20 @@ export default function AdminDashboardPage() {
         </div>
 
         {/* Footer Summary Strip */}
-        <div className="mt-4 flex flex-col sm:flex-row items-center justify-between gap-2 text-xs text-[#5C6B62] dark:text-[#A3ACA7]">
-          <span>
-            Showing {filteredPatients.length} of {patients.length} total patient records
+        <div className="mt-4 px-1 flex flex-col sm:flex-row items-center justify-between gap-2 text-[11px] text-[#5C6B62] dark:text-[#A3ACA7]">
+          <span className="font-medium">
+            Showing <span className="text-[#14221B] dark:text-[#FAF8F5] tabular-nums">{filteredPatients.length}</span> of{" "}
+            <span className="text-[#14221B] dark:text-[#FAF8F5] tabular-nums">{patients.length}</span> total patient records
           </span>
           <span className="flex items-center gap-1.5">
-            <span className="w-1.5 h-1.5 rounded-full bg-emerald-500" />
-            Firestore Cloud Sync Active • All data isolated under Free Spark Tier
+            <span
+              className={`w-1.5 h-1.5 rounded-full ${
+                isFirestoreLive ? "bg-emerald-500" : "bg-amber-500"
+              }`}
+            />
+            {isFirestoreLive
+              ? "Firestore Cloud Sync Active • Free Spark Tier"
+              : "Local JSON Storage Active • Firestore Standby"}
           </span>
         </div>
       </main>

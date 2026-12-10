@@ -169,3 +169,5 @@ playwright/.cache/
 **/blob-report/
 
 
+.vercel
+.env*

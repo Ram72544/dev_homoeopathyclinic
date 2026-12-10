@@ -1,5 +1,29 @@
 @import "tailwindcss";
 
+@font-face {
+  font-family: "CursiveModernline";
+  src: url("/fonts/modernline.otf") format("opentype");
+  font-display: swap;
+}
+
+@font-face {
+  font-family: "CursiveCentralwell";
+  src: url("/fonts/centralwell.ttf") format("truetype");
+  font-display: swap;
+}
+
+@font-face {
+  font-family: "CursiveCrustaceans";
+  src: url("/fonts/crustaceans-signature.otf") format("opentype");
+  font-display: swap;
+}
+
+@font-face {
+  font-family: "CursivePalisade";
+  src: url("/fonts/palisade.otf") format("opentype");
+  font-display: swap;
+}
+
 @custom-variant dark (&:where(.dark, .dark *));
 
 :root {

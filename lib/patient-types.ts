@@ -1,5 +1,15 @@
 export type Gender = "Female" | "Male" | "Child";
 
+export interface ExtraFreeformNotes {
+  patientName?: string;
+  phone?: string;
+  diagnosis?: string;
+  allergies?: string;
+  pastMedicalHistory?: string;
+  address?: string;
+  email?: string;
+}
+
 export interface ClinicalVisit {
   visitId: string;
   visitDate: string; // YYYY-MM-DD
@@ -8,6 +18,8 @@ export interface ClinicalVisit {
   prescription: string;
   notes?: string;
   handwrittenNote?: string;
+  handwrittenStrokes?: string;
+  extraFreeformNotes?: ExtraFreeformNotes;
   nextFollowUpDate?: string; // YYYY-MM-DD
   recordedAt: string; // ISO string
 }
@@ -30,6 +42,8 @@ export interface PatientRecord {
   pastMedicalHistory?: string;
   allergies?: string;
   handwrittenNote?: string;
+  handwrittenStrokes?: string;
+  extraFreeformNotes?: ExtraFreeformNotes;
 
   // 3. Visit Details (Initial / Latest)
   visitDate: string; // YYYY-MM-DD

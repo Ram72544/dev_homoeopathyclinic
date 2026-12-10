@@ -112,6 +112,8 @@ export async function POST(request: Request) {
       nextFollowUpDate = "",
       visitNotes = "",
       handwrittenNote = "",
+      handwrittenStrokes = "",
+      extraFreeformNotes,
     } = body;
 
     if (!fullName || typeof fullName !== "string" || !fullName.trim()) {
@@ -142,6 +144,8 @@ export async function POST(request: Request) {
         prescription: patientPrescription,
         notes: visitNotes,
         handwrittenNote: handwrittenNote || undefined,
+        handwrittenStrokes: handwrittenStrokes || undefined,
+        extraFreeformNotes: extraFreeformNotes || undefined,
         nextFollowUpDate: nextFollowUpDate || undefined,
         recordedAt: nowIso,
       };
@@ -160,6 +164,8 @@ export async function POST(request: Request) {
         pastMedicalHistory: pastMedicalHistory ? pastMedicalHistory.trim() : "",
         allergies: allergies ? allergies.trim() : "",
         handwrittenNote: handwrittenNote || undefined,
+        handwrittenStrokes: handwrittenStrokes || undefined,
+        extraFreeformNotes: extraFreeformNotes || undefined,
         visitDate: recordVisitDate,
         diagnosis: patientDiagnosis,
         prescription: patientPrescription,
@@ -218,6 +224,8 @@ export async function PUT(request: Request) {
           prescription: updateData.prescription || existing.prescription,
           notes: updateData.visitNotes || "",
           handwrittenNote: updateData.handwrittenNote || undefined,
+          handwrittenStrokes: updateData.handwrittenStrokes || undefined,
+          extraFreeformNotes: updateData.extraFreeformNotes || undefined,
           nextFollowUpDate: updateData.nextFollowUpDate || undefined,
           recordedAt: nowIso,
         };

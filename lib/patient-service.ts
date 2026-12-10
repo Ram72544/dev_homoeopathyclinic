@@ -42,6 +42,8 @@ export async function getPatients(): Promise<{
           pastMedicalHistory: data.pastMedicalHistory,
           allergies: data.allergies,
           handwrittenNote: data.handwrittenNote || undefined,
+          handwrittenStrokes: data.handwrittenStrokes || undefined,
+          extraFreeformNotes: data.extraFreeformNotes || undefined,
           visitDate: data.visitDate || "",
           diagnosis: data.diagnosis || "",
           prescription: data.prescription || "",
@@ -94,6 +96,8 @@ export async function createPatient(formData: PatientFormData): Promise<{
         prescription: formData.prescription,
         notes: formData.visitNotes || "",
         handwrittenNote: formData.handwrittenNote || "",
+        handwrittenStrokes: formData.handwrittenStrokes || "",
+        extraFreeformNotes: formData.extraFreeformNotes || {},
         nextFollowUpDate: formData.nextFollowUpDate || "",
         recordedAt: nowIso,
       };
@@ -111,6 +115,8 @@ export async function createPatient(formData: PatientFormData): Promise<{
         pastMedicalHistory: formData.pastMedicalHistory ? formData.pastMedicalHistory.trim() : "",
         allergies: formData.allergies ? formData.allergies.trim() : "",
         handwrittenNote: formData.handwrittenNote || "",
+        handwrittenStrokes: formData.handwrittenStrokes || "",
+        extraFreeformNotes: formData.extraFreeformNotes || {},
         visitDate,
         diagnosis: formData.diagnosis.trim(),
         prescription: formData.prescription.trim(),
@@ -172,6 +178,12 @@ export async function updatePatient(
       }
       if ("handwrittenNote" in data && !data.handwrittenNote) {
         updatePayload.handwrittenNote = "";
+      }
+      if ("handwrittenStrokes" in data && !data.handwrittenStrokes) {
+        updatePayload.handwrittenStrokes = "";
+      }
+      if ("extraFreeformNotes" in data && !data.extraFreeformNotes) {
+        updatePayload.extraFreeformNotes = {};
       }
 
       await updateDoc(docRef, updatePayload);
