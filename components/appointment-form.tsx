@@ -113,7 +113,7 @@ function getSlotStartMinutes(slot: string): number {
 
 type SlotResult = {
   slots: string[];
-  reason?: "tuesday" | "all_passed";
+  reason?: "all_passed";
 };
 
 function getSlotsForDate(dateStr: string): SlotResult {
@@ -122,12 +122,6 @@ function getSlotsForDate(dateStr: string): SlotResult {
   if (!dateObj) return { slots: [...MORNING_SLOTS, ...EVENING_SLOTS] };
 
   const day = dateObj.getDay();
-  // 0: Sunday, 1: Monday, 2: Tuesday, 3: Wednesday, 4: Thursday, 5: Friday, 6: Saturday
-  if (day === 2) {
-    // Tuesday is Clinic Off
-    return { slots: [], reason: "tuesday" };
-  }
-
   const baseSlots =
     day === 0
       ? [...MORNING_SLOTS, ...SUNDAY_EVENING_SLOTS]
@@ -243,7 +237,6 @@ export function AppointmentForm() {
 
   const slotData = useMemo(() => getSlotsForDate(selectedDate), [selectedDate]);
   const availableSlots = slotData.slots;
-  const isTuesday = slotData.reason === "tuesday";
   const allSlotsPassedToday = slotData.reason === "all_passed";
 
   const selectedTime = watch("time");
@@ -441,8 +434,6 @@ export function AppointmentForm() {
                   <option value="" disabled>
                     {!selectedDate
                       ? "Pick date first"
-                      : isTuesday
-                      ? "Tuesday is Weekly Off (Clinic Closed)"
                       : allSlotsPassedToday
                       ? "All slots for today have ended (Pick upcoming date)"
                       : "Select convenient slot"}

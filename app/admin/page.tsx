@@ -18,6 +18,7 @@ import {
   PenTool,
 } from "lucide-react";
 import { PatientRecord, PatientFormData } from "@/lib/patient-types";
+import { isPlaceholderPrescription } from "@/lib/patient-history";
 import {
   getPatients,
   createPatient,
@@ -31,6 +32,13 @@ import { PatientDetailModal } from "@/components/admin/patient-detail-modal";
 import { DeleteConfirmModal } from "@/components/admin/delete-confirm-modal";
 import { FirebaseStatusModal } from "@/components/admin/firebase-status-modal";
 
+const SEEN_FOLLOWUP_STORAGE_KEY = "dsh_seen_followup_badges_v1";
+
+type SeenFollowUpKeys = {
+  scheduled: string[];
+  overdue: string[];
+};
+
 export default function AdminDashboardPage() {
   const [patients, setPatients] = useState<PatientRecord[]>([]);
   const [isLoading, setIsLoading] = useState(true);
@@ -43,6 +51,35 @@ export default function AdminDashboardPage() {
   const [genderFilter, setGenderFilter] = useState<string>("all");
   const [followUpFilter, setFollowUpFilter] = useState<string>("all");
   const [sortBy, setSortBy] = useState<string>("newest");
+  const [seenFollowUps, setSeenFollowUps] = useState<SeenFollowUpKeys>({
+    scheduled: [],
+    overdue: [],
+  });
+
+  function readSeenFollowUpsFromStorage(): SeenFollowUpKeys {
+    try {
+      const raw = window.localStorage.getItem(SEEN_FOLLOWUP_STORAGE_KEY);
+      if (raw) {
+        const parsed = JSON.parse(raw) as Partial<SeenFollowUpKeys>;
+        return {
+          scheduled: Array.isArray(parsed.scheduled) ? parsed.scheduled : [],
+          overdue: Array.isArray(parsed.overdue) ? parsed.overdue : [],
+        };
+      }
+    } catch {
+      // Ignore storage read errors
+    }
+    return { scheduled: [], overdue: [] };
+  }
+
+  function persistSeenFollowUps(next: SeenFollowUpKeys) {
+    setSeenFollowUps(next);
+    try {
+      window.localStorage.setItem(SEEN_FOLLOWUP_STORAGE_KEY, JSON.stringify(next));
+    } catch {
+      // Ignore storage write errors
+    }
+  }
 
   // Modals State
   const [isFormOpen, setIsFormOpen] = useState(false);
@@ -77,6 +114,7 @@ export default function AdminDashboardPage() {
       try {
         const result = await getPatients();
         if (!ignore) {
+          setSeenFollowUps(readSeenFollowUpsFromStorage());
           setPatients(result.patients);
           setIsFirestoreLive(result.source === "firestore");
           setFirestoreError(result.firestoreError || null);
@@ -94,6 +132,60 @@ export default function AdminDashboardPage() {
       ignore = true;
     };
   }, []);
+
+  const followUpKeys = useMemo(() => {
+    const todayStr = new Date().toISOString().slice(0, 10);
+    const scheduled: string[] = [];
+    const overdue: string[] = [];
+    for (const p of patients) {
+      if (!p.nextFollowUpDate) continue;
+      const key = `${p.id}:${p.nextFollowUpDate}`;
+      if (p.nextFollowUpDate >= todayStr) scheduled.push(key);
+      else overdue.push(key);
+    }
+    return { scheduled, overdue };
+  }, [patients]);
+
+  const unreadUpcomingCount = useMemo(() => {
+    const seen = new Set(seenFollowUps.scheduled);
+    return followUpKeys.scheduled.filter((k) => !seen.has(k)).length;
+  }, [followUpKeys.scheduled, seenFollowUps.scheduled]);
+
+  const unreadOverdueCount = useMemo(() => {
+    const seen = new Set(seenFollowUps.overdue);
+    return followUpKeys.overdue.filter((k) => !seen.has(k)).length;
+  }, [followUpKeys.overdue, seenFollowUps.overdue]);
+
+  function handleFollowUpFilterSelect(nextFilter: string) {
+    setFollowUpFilter(nextFilter);
+    if (nextFilter === "scheduled" && followUpKeys.scheduled.length > 0) {
+      const merged = Array.from(new Set([...seenFollowUps.scheduled, ...followUpKeys.scheduled]));
+      persistSeenFollowUps({ ...seenFollowUps, scheduled: merged });
+    } else if (nextFilter === "overdue" && followUpKeys.overdue.length > 0) {
+      const merged = Array.from(new Set([...seenFollowUps.overdue, ...followUpKeys.overdue]));
+      persistSeenFollowUps({ ...seenFollowUps, overdue: merged });
+    }
+  }
+
+  function openPatientDetail(patient: PatientRecord) {
+    setSelectedPatient(patient);
+    setIsDetailOpen(true);
+    if (patient.nextFollowUpDate) {
+      const todayStr = new Date().toISOString().slice(0, 10);
+      const key = `${patient.id}:${patient.nextFollowUpDate}`;
+      if (patient.nextFollowUpDate >= todayStr && !seenFollowUps.scheduled.includes(key)) {
+        persistSeenFollowUps({
+          ...seenFollowUps,
+          scheduled: [...seenFollowUps.scheduled, key],
+        });
+      } else if (patient.nextFollowUpDate < todayStr && !seenFollowUps.overdue.includes(key)) {
+        persistSeenFollowUps({
+          ...seenFollowUps,
+          overdue: [...seenFollowUps.overdue, key],
+        });
+      }
+    }
+  }
 
   // Filtered & Sorted Patients
   const filteredPatients = useMemo(() => {
@@ -132,10 +224,26 @@ export default function AdminDashboardPage() {
       })
       .sort((a, b) => {
         if (sortBy === "newest") {
-          return new Date(b.visitDate || b.createdAt).getTime() - new Date(a.visitDate || a.createdAt).getTime();
+          const visitDiff =
+            new Date(b.visitDate || b.createdAt).getTime() -
+            new Date(a.visitDate || a.createdAt).getTime();
+          if (visitDiff !== 0) return visitDiff;
+          const createdDiff =
+            new Date(b.createdAt || 0).getTime() -
+            new Date(a.createdAt || 0).getTime();
+          if (createdDiff !== 0) return createdDiff;
+          return (b.patientNo || "").localeCompare(a.patientNo || "");
         }
         if (sortBy === "oldest") {
-          return new Date(a.visitDate || a.createdAt).getTime() - new Date(b.visitDate || b.createdAt).getTime();
+          const visitDiff =
+            new Date(a.visitDate || a.createdAt).getTime() -
+            new Date(b.visitDate || b.createdAt).getTime();
+          if (visitDiff !== 0) return visitDiff;
+          const createdDiff =
+            new Date(a.createdAt || 0).getTime() -
+            new Date(b.createdAt || 0).getTime();
+          if (createdDiff !== 0) return createdDiff;
+          return (a.patientNo || "").localeCompare(b.patientNo || "");
         }
         if (sortBy === "name_asc") {
           return a.fullName.localeCompare(b.fullName);
@@ -275,22 +383,22 @@ export default function AdminDashboardPage() {
       />
 
       {/* Main Content Area */}
-      <main className="flex-1 max-w-[1600px] w-full mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-8">
+      <main className="flex-1 max-w-[1440px] w-full mx-auto px-4 sm:px-6 lg:px-10 py-7 sm:py-9 space-y-6 sm:space-y-7">
         {/* KPI Stats Strip */}
         <PatientStats patients={patients} />
 
         {/* Action & Filter Bar */}
-        <div className="p-4 sm:p-5 rounded-3xl border border-[#E8E1D5] dark:border-white/10 bg-white/85 dark:bg-[#0D1411]/85 backdrop-blur-xl shadow-xs dark:shadow-[inset_0_1px_0_rgba(255,255,255,0.05)] mb-6 space-y-4">
-          <div className="flex flex-col md:flex-row items-stretch md:items-center justify-between gap-3">
+        <div className="p-5 sm:p-6 rounded-3xl border border-[#E8E1D5]/90 dark:border-white/10 bg-white/90 dark:bg-[#0D1411]/90 backdrop-blur-xl shadow-[0_8px_28px_-16px_rgba(20,34,27,0.08)] dark:shadow-[inset_0_1px_0_rgba(255,255,255,0.05)] space-y-4">
+          <div className="flex flex-col md:flex-row items-stretch md:items-center justify-between gap-3.5">
             {/* Search Input */}
-            <div className="relative flex-1 max-w-lg">
+            <div className="relative flex-1 max-w-xl">
               <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-[#C5A059]" aria-hidden="true" />
               <input
                 type="text"
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
                 placeholder="Search by name, phone, diagnosis, symptoms, or ID..."
-                className="w-full h-10 pl-10 pr-9 rounded-2xl border border-[#E8E1D5] dark:border-white/10 bg-[#FAF8F5] dark:bg-[#070908] text-xs sm:text-sm text-[#14221B] dark:text-[#FAF8F5] placeholder-[#5C6B62]/70 focus:outline-none focus:ring-2 focus:ring-[#C5A059]/70 focus:border-[#C5A059] transition-all"
+                className="w-full h-11 pl-10 pr-9 rounded-2xl border border-[#E8E1D5] dark:border-white/10 bg-[#FAF8F5] dark:bg-[#070908] text-xs sm:text-sm text-[#14221B] dark:text-[#FAF8F5] placeholder-[#6B766F]/75 focus:outline-none focus:ring-2 focus:ring-[#C5A059]/60 focus:border-[#C5A059] transition-all"
               />
               {searchQuery && (
                 <button
@@ -305,12 +413,12 @@ export default function AdminDashboardPage() {
             </div>
 
             {/* Buttons: Export & New Patient */}
-            <div className="flex items-center gap-2.5">
+            <div className="flex items-center gap-3 shrink-0">
               <button
                 type="button"
                 onClick={exportToCSV}
                 disabled={patients.length === 0}
-                className="h-10 flex items-center gap-1.5 px-3.5 rounded-2xl border border-[#E8E1D5] dark:border-white/10 bg-white dark:bg-white/[0.04] text-xs font-semibold text-[#14221B] dark:text-[#FAF8F5] hover:border-[#C5A059]/40 hover:bg-black/5 dark:hover:bg-white/[0.08] transition-all cursor-pointer shadow-xs disabled:opacity-40"
+                className="h-11 flex items-center gap-2 px-4 rounded-2xl border border-[#E8E1D5] dark:border-white/10 bg-white dark:bg-white/[0.04] text-xs font-semibold text-[#14221B] dark:text-[#FAF8F5] hover:border-[#C5A059]/45 hover:bg-[#FAF8F5] dark:hover:bg-white/[0.08] transition-all cursor-pointer disabled:opacity-40"
                 title="Export patient records to CSV/Excel format"
               >
                 <Download className="w-3.5 h-3.5 text-[#0E7C7B] dark:text-[#2DD4BF]" aria-hidden="true" />
@@ -324,7 +432,7 @@ export default function AdminDashboardPage() {
                   setFormMode("create");
                   setIsFormOpen(true);
                 }}
-                className="h-10 flex items-center gap-2 px-4 sm:px-5 rounded-2xl bg-gradient-to-r from-[#0D2820] to-[#153E30] dark:from-[#C5A059] dark:to-[#E5C583] text-white dark:text-[#08170F] text-xs sm:text-sm font-semibold shadow-[0_6px_20px_-6px_rgba(197,160,89,0.5)] hover:opacity-95 active:scale-[0.98] transition-all cursor-pointer"
+                className="h-11 flex items-center gap-2 px-5 rounded-2xl bg-gradient-to-r from-[#0D2820] to-[#153E30] dark:from-[#C5A059] dark:to-[#E5C583] text-white dark:text-[#08170F] text-xs sm:text-sm font-semibold shadow-[0_6px_18px_-6px_rgba(13,40,32,0.45)] hover:opacity-95 active:scale-[0.98] transition-all cursor-pointer"
               >
                 <Plus className="w-4 h-4" aria-hidden="true" />
                 <span>New Patient</span>
@@ -333,10 +441,10 @@ export default function AdminDashboardPage() {
           </div>
 
           {/* Tactile Filter Chips & Sort Row */}
-          <div className="flex flex-wrap items-center justify-between gap-3 pt-3.5 border-t border-[#E8E1D5]/80 dark:border-white/10 text-xs">
-            <div className="flex flex-wrap items-center gap-2 sm:gap-3">
-              <span className="text-[#5C6B62] dark:text-[#A3ACA7] font-semibold text-[11px] uppercase tracking-wider flex items-center gap-1.5">
-                <Filter className="w-3 h-3 text-[#C5A059]" aria-hidden="true" />
+          <div className="flex flex-wrap items-center justify-between gap-3.5 pt-4 border-t border-[#E8E1D5]/80 dark:border-white/10 text-xs">
+            <div className="flex flex-wrap items-center gap-2.5 sm:gap-3.5">
+              <span className="text-[#6B766F] dark:text-[#A3ACA7] font-semibold text-[11px] uppercase tracking-wider flex items-center gap-1.5">
+                <Filter className="w-3.5 h-3.5 text-[#C5A059]" aria-hidden="true" />
                 <span>Filter</span>
               </span>
 
@@ -344,7 +452,7 @@ export default function AdminDashboardPage() {
               <div
                 role="group"
                 aria-label="Demographic filter"
-                className="inline-flex flex-wrap items-center rounded-xl border border-[#E8E1D5] dark:border-white/10 p-0.5 bg-[#FAF8F5] dark:bg-[#070908]"
+                className="inline-flex flex-wrap items-center gap-0.5 rounded-xl border border-[#E8E1D5] dark:border-white/10 p-1 bg-[#FAF8F5] dark:bg-[#070908]"
               >
                 {[
                   { id: "all", label: "All" },
@@ -357,7 +465,7 @@ export default function AdminDashboardPage() {
                     type="button"
                     onClick={() => setGenderFilter(opt.id)}
                     aria-pressed={genderFilter === opt.id}
-                    className={`min-h-7 px-2.5 py-1 rounded-lg text-[11px] font-medium transition-all cursor-pointer ${
+                    className={`min-h-7 px-3 py-1 rounded-lg text-[11px] font-medium transition-all cursor-pointer ${
                       genderFilter === opt.id
                         ? "bg-[#0D2820] dark:bg-[#C5A059] text-white dark:text-[#08170F] font-semibold shadow-xs"
                         : "text-[#5C6B62] dark:text-[#A3ACA7] hover:text-[#14221B] dark:hover:text-[#FAF8F5]"
@@ -372,41 +480,57 @@ export default function AdminDashboardPage() {
               <div
                 role="group"
                 aria-label="Follow-up status filter"
-                className="inline-flex flex-wrap items-center rounded-xl border border-[#E8E1D5] dark:border-white/10 p-0.5 bg-[#FAF8F5] dark:bg-[#070908]"
+                className="inline-flex flex-wrap items-center gap-0.5 rounded-xl border border-[#E8E1D5] dark:border-white/10 p-1 bg-[#FAF8F5] dark:bg-[#070908]"
               >
                 {[
-                  { id: "all", label: "All Follow-ups" },
-                  { id: "scheduled", label: "Upcoming" },
-                  { id: "overdue", label: "Overdue" },
-                  { id: "none", label: "None" },
-                ].map((opt) => (
-                  <button
-                    key={opt.id}
-                    type="button"
-                    onClick={() => setFollowUpFilter(opt.id)}
-                    aria-pressed={followUpFilter === opt.id}
-                    className={`min-h-7 px-2.5 py-1 rounded-lg text-[11px] font-medium transition-all cursor-pointer ${
-                      followUpFilter === opt.id
-                        ? "bg-[#0E7C7B] text-white font-semibold shadow-xs"
-                        : "text-[#5C6B62] dark:text-[#A3ACA7] hover:text-[#14221B] dark:hover:text-[#FAF8F5]"
-                    }`}
-                  >
-                    {opt.label}
-                  </button>
-                ))}
+                  { id: "all", label: "All Follow-ups", count: 0 },
+                  { id: "scheduled", label: "Upcoming", count: unreadUpcomingCount },
+                  { id: "overdue", label: "Overdue", count: unreadOverdueCount },
+                  { id: "none", label: "Unscheduled", count: 0 },
+                ].map((opt) => {
+                  const isActive = followUpFilter === opt.id;
+                  return (
+                    <button
+                      key={opt.id}
+                      type="button"
+                      onClick={() => handleFollowUpFilterSelect(opt.id)}
+                      aria-pressed={isActive}
+                      className={`min-h-7 px-3 py-1 rounded-lg text-[11px] font-medium transition-all cursor-pointer inline-flex items-center gap-1.5 ${
+                        isActive
+                          ? "bg-[#0E7C7B] text-white font-semibold shadow-xs"
+                          : "text-[#5C6B62] dark:text-[#A3ACA7] hover:text-[#14221B] dark:hover:text-[#FAF8F5]"
+                      }`}
+                    >
+                      <span>{opt.label}</span>
+                      {opt.count > 0 && (
+                        <span
+                          className={`inline-flex items-center justify-center min-w-[18px] h-[18px] px-1.5 rounded-full text-[10px] font-bold tabular-nums ${
+                            isActive
+                              ? "bg-white/25 text-white"
+                              : opt.id === "overdue"
+                                ? "bg-red-100 dark:bg-red-950/60 text-red-700 dark:text-red-300"
+                                : "bg-[#0E7C7B]/15 text-[#0E7C7B] dark:text-[#2DD4BF]"
+                          }`}
+                        >
+                          {opt.count}
+                        </span>
+                      )}
+                    </button>
+                  );
+                })}
               </div>
             </div>
 
             {/* Sort Dropdown */}
-            <div className="flex items-center gap-2">
-              <label htmlFor="admin-sort-select" className="text-[#5C6B62] dark:text-[#A3ACA7] text-[11px] font-medium">
-                Sort:
+            <div className="flex items-center gap-2.5">
+              <label htmlFor="admin-sort-select" className="text-[#6B766F] dark:text-[#A3ACA7] text-[11px] font-medium">
+                Sort by:
               </label>
               <select
                 id="admin-sort-select"
                 value={sortBy}
                 onChange={(e) => setSortBy(e.target.value)}
-                className="h-8 px-2.5 rounded-xl border border-[#E8E1D5] dark:border-white/10 bg-[#FAF8F5] dark:bg-[#070908] text-xs font-medium text-[#14221B] dark:text-[#FAF8F5] focus:outline-none focus:ring-1 focus:ring-[#C5A059] cursor-pointer"
+                className="h-9 px-3 rounded-xl border border-[#E8E1D5] dark:border-white/10 bg-[#FAF8F5] dark:bg-[#070908] text-xs font-medium text-[#14221B] dark:text-[#FAF8F5] focus:outline-none focus:ring-1 focus:ring-[#C5A059] cursor-pointer"
               >
                 <option value="newest">Newest Visit Date</option>
                 <option value="oldest">Oldest Visit Date</option>
@@ -418,7 +542,17 @@ export default function AdminDashboardPage() {
         </div>
 
         {/* Patient Table Section */}
-        <div className="rounded-3xl border border-[#E8E1D5] dark:border-white/10 bg-white/90 dark:bg-[#0D1411]/90 backdrop-blur-xl shadow-xs dark:shadow-[inset_0_1px_0_rgba(255,255,255,0.05)] overflow-hidden">
+        <div className="rounded-3xl border border-[#E8E1D5]/90 dark:border-white/10 bg-white/95 dark:bg-[#0D1411]/95 backdrop-blur-xl shadow-[0_8px_28px_-16px_rgba(20,34,27,0.08)] dark:shadow-[inset_0_1px_0_rgba(255,255,255,0.05)] overflow-hidden">
+          <div className="px-5 sm:px-6 py-4 border-b border-[#E8E1D5]/70 dark:border-white/10 flex flex-wrap items-center justify-between gap-2 bg-[#FAF8F5]/65 dark:bg-[#090D0B]/70">
+            <div className="flex items-center gap-2.5">
+              <h2 className="font-serif text-base font-bold text-[#14221B] dark:text-[#FAF8F5]">
+                Consultation Log
+              </h2>
+              <span className="px-2.5 py-0.5 rounded-full text-[11px] font-semibold tabular-nums bg-[#0D2820]/6 dark:bg-white/10 text-[#5C6B62] dark:text-[#A3ACA7]">
+                {filteredPatients.length} {filteredPatients.length === 1 ? "case" : "cases"}
+              </span>
+            </div>
+          </div>
           {isLoading ? (
             <div className="p-16 text-center space-y-3">
               <RefreshCw className="w-7 h-7 text-[#C5A059] animate-spin mx-auto" />
@@ -475,44 +609,44 @@ export default function AdminDashboardPage() {
             <div className="overflow-x-auto">
               <table className="w-full text-left border-collapse text-xs">
                 <thead>
-                  <tr className="border-b border-[#E8E1D5] dark:border-white/10 bg-[#FAF8F5] dark:bg-[#090D0B] text-[#5C6B62] dark:text-[#A3ACA7] font-semibold uppercase tracking-wider text-[10px]">
-                    <th className="py-3.5 px-4">Patient Info</th>
-                    <th className="py-3.5 px-4">Contact</th>
-                    <th className="py-3.5 px-4 hidden md:table-cell">Complaints & Diagnosis</th>
-                    <th className="py-3.5 px-4 hidden lg:table-cell">Prescription (Rx)</th>
-                    <th className="py-3.5 px-4">Visit / Consultations</th>
-                    <th className="py-3.5 px-4">Follow-up</th>
-                    <th className="py-3.5 px-4 text-right">Actions</th>
+                  <tr className="border-b border-[#E8E1D5]/80 dark:border-white/10 bg-[#FAF8F5]/90 dark:bg-[#090D0B] text-[#6B766F] dark:text-[#A3ACA7] font-semibold uppercase tracking-wider text-[10px]">
+                    <th className="py-4 px-5">Patient Info</th>
+                    <th className="py-4 px-5">Contact</th>
+                    <th className="py-4 px-5 hidden md:table-cell">Complaints & Diagnosis</th>
+                    <th className="py-4 px-5 hidden lg:table-cell">Prescription (Rx)</th>
+                    <th className="py-4 px-5">Visit / Consultations</th>
+                    <th className="py-4 px-5">Follow-up</th>
+                    <th className="py-4 px-5 text-right">Actions</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-[#E8E1D5]/60 dark:divide-white/5">
                   {filteredPatients.map((patient) => {
                     const totalVisits =
                       patient.visitHistory?.length || patient.totalVisits || 1;
+                    const hasPhone =
+                      Boolean(patient.phone) &&
+                      patient.phone.toLowerCase() !== "not provided";
 
                     return (
                       <tr
                         key={patient.id}
-                        className="hover:bg-[#FAF8F5]/80 dark:hover:bg-white/[0.02] transition-colors group"
+                        className="hover:bg-[#FAF8F5]/85 dark:hover:bg-white/[0.025] transition-colors group"
                       >
                         {/* Patient Info */}
-                        <td className="py-3.5 px-4">
-                          <div className="flex items-center gap-2.5">
-                            <div className="w-8 h-8 rounded-xl bg-[#0D2820]/10 dark:bg-[#C5A059]/15 flex items-center justify-center font-serif font-bold text-xs text-[#14221B] dark:text-[#FAF8F5] shrink-0 border border-[#C5A059]/20">
+                        <td className="py-5 px-5">
+                          <div className="flex items-center gap-3">
+                            <div className="w-9 h-9 rounded-xl bg-[#0D2820]/8 dark:bg-[#C5A059]/15 flex items-center justify-center font-serif font-bold text-sm text-[#14221B] dark:text-[#FAF8F5] shrink-0 border border-[#C5A059]/25">
                               {patient.fullName.charAt(0)}
                             </div>
-                            <div>
+                            <div className="space-y-0.5">
                               <button
                                 type="button"
-                                onClick={() => {
-                                  setSelectedPatient(patient);
-                                  setIsDetailOpen(true);
-                                }}
-                                className="font-bold text-xs sm:text-sm text-[#14221B] dark:text-[#FAF8F5] hover:text-[#C5A059] dark:hover:text-[#E5C583] transition-colors text-left block"
+                                onClick={() => openPatientDetail(patient)}
+                                className="font-bold text-sm text-[#14221B] dark:text-[#FAF8F5] hover:text-[#0E7C7B] dark:hover:text-[#E5C583] transition-colors text-left block cursor-pointer"
                               >
                                 {patient.fullName}
                               </button>
-                              <div className="flex items-center gap-1.5 text-[10px] text-[#5C6B62] dark:text-[#A3ACA7] font-mono">
+                              <div className="flex items-center gap-1.5 text-[11px] text-[#6B766F] dark:text-[#A3ACA7] font-mono">
                                 <span>{patient.patientNo}</span>
                                 <span>•</span>
                                 <span>{patient.gender}</span>
@@ -523,84 +657,107 @@ export default function AdminDashboardPage() {
                         </td>
 
                         {/* Contact */}
-                        <td className="py-3.5 px-4">
-                          <a
-                            href={`tel:${patient.phone}`}
-                            className="font-medium text-[#14221B] dark:text-[#FAF8F5] hover:text-[#0E7C7B] flex items-center gap-1"
-                          >
-                            <Phone className="w-3 h-3 text-[#0E7C7B] shrink-0" />
-                            <span>{patient.phone}</span>
-                          </a>
+                        <td className="py-5 px-5">
+                          {hasPhone ? (
+                            <a
+                              href={`tel:${patient.phone}`}
+                              className="font-medium text-[#14221B] dark:text-[#FAF8F5] hover:text-[#0E7C7B] flex items-center gap-1.5"
+                            >
+                              <Phone className="w-3.5 h-3.5 text-[#0E7C7B] shrink-0" />
+                              <span>{patient.phone}</span>
+                            </a>
+                          ) : (
+                            <span className="inline-flex items-center gap-1.5 text-[#8A948E] dark:text-[#7B8580]">
+                              <Phone className="w-3.5 h-3.5 opacity-60 shrink-0" />
+                              <span>Not Provided</span>
+                            </span>
+                          )}
                           {patient.address && (
-                            <p className="text-[10px] text-[#5C6B62] dark:text-[#A3ACA7] truncate max-w-[130px]">
+                            <p className="text-[11px] text-[#6B766F] dark:text-[#A3ACA7] truncate max-w-[160px] mt-1">
                               {patient.address}
                             </p>
                           )}
                         </td>
 
                         {/* Complaints & Diagnosis */}
-                        <td className="py-3.5 px-4 hidden md:table-cell max-w-xs">
-                          <p className="font-medium text-[#14221B] dark:text-[#FAF8F5] truncate text-xs" title={patient.diagnosis}>
-                            {patient.diagnosis}
-                          </p>
-                          <p
-                            className="text-[10px] text-[#5C6B62] dark:text-[#A3ACA7] line-clamp-1 mt-0.5"
-                            title={patient.chiefComplaints}
-                          >
-                            {patient.chiefComplaints}
-                          </p>
-                          {(patient.handwrittenNote ||
+                        <td className="py-5 px-5 hidden md:table-cell max-w-xs">
+                          <div className="space-y-1">
+                            <p className="font-semibold text-[#14221B] dark:text-[#FAF8F5] truncate text-xs" title={patient.diagnosis}>
+                              {patient.diagnosis}
+                            </p>
+                            <p
+                              className="text-[11px] text-[#6B766F] dark:text-[#A3ACA7] line-clamp-1"
+                              title={patient.chiefComplaints}
+                            >
+                              {patient.chiefComplaints}
+                            </p>
+                            {(patient.handwrittenNote ||
+                              patient.handwrittenStrokes ||
+                              (patient.extraFreeformNotes &&
+                                Object.values(patient.extraFreeformNotes).some(Boolean))) && (
+                              <span className="inline-flex items-center gap-1 mt-0.5 px-2 py-0.5 rounded-md text-[10px] font-semibold bg-[#C5A059]/12 text-[#8C6A28] dark:text-[#E5C583] border border-[#C5A059]/25">
+                                <PenTool className="w-2.5 h-2.5" aria-hidden="true" />
+                                <span>Notepad</span>
+                              </span>
+                            )}
+                          </div>
+                        </td>
+
+                        {/* Prescription */}
+                        <td className="py-5 px-5 hidden lg:table-cell max-w-[200px]">
+                          {!isPlaceholderPrescription(patient.prescription) ? (
+                            <p
+                              className="font-mono text-[11px] font-semibold text-[#967531] dark:text-[#E5C583] truncate"
+                              title={patient.prescription}
+                            >
+                              {patient.prescription}
+                            </p>
+                          ) : patient.handwrittenNote ||
                             patient.handwrittenStrokes ||
-                            (patient.extraFreeformNotes &&
-                              Object.values(patient.extraFreeformNotes).some(Boolean))) && (
-                            <span className="inline-flex items-center gap-1 mt-1 px-1.5 py-0.5 rounded-md text-[9px] font-semibold bg-[#C5A059]/15 text-[#967531] dark:text-[#E5C583] border border-[#C5A059]/30">
-                              <PenTool className="w-2.5 h-2.5" aria-hidden="true" />
-                              <span>Notepad</span>
+                            patient.noteHistory?.some((n) => n.handwrittenNote) ? (
+                            <button
+                              type="button"
+                              onClick={() => openPatientDetail(patient)}
+                              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-[#0E7C7B]/10 hover:bg-[#0E7C7B]/18 text-[#0E7C7B] dark:text-[#2DD4BF] border border-[#0E7C7B]/25 text-[11px] font-semibold transition-colors cursor-pointer"
+                            >
+                              <PenTool className="w-3 h-3" aria-hidden="true" />
+                              <span>View Note</span>
+                            </button>
+                          ) : (
+                            <span className="text-[11px] text-[#5C6B62]/60 dark:text-[#A3ACA7]/60">
+                              —
                             </span>
                           )}
                         </td>
 
-                        {/* Prescription */}
-                        <td className="py-3.5 px-4 hidden lg:table-cell max-w-[200px]">
-                          <p
-                            className="font-mono text-[11px] font-semibold text-[#967531] dark:text-[#E5C583] truncate"
-                            title={patient.prescription}
-                          >
-                            {patient.prescription}
-                          </p>
-                        </td>
-
                         {/* Visit Date & Revisit Count */}
-                        <td className="py-3.5 px-4 whitespace-nowrap">
+                        <td className="py-5 px-5 whitespace-nowrap">
                           <div className="flex items-center gap-1.5">
-                            <Calendar className="w-3 h-3 text-[#5C6B62]" />
-                            <span className="text-xs font-medium text-[#14221B] dark:text-[#FAF8F5]">
+                            <Calendar className="w-3.5 h-3.5 text-[#6B766F]" />
+                            <span className="text-xs font-medium tabular-nums text-[#14221B] dark:text-[#FAF8F5]">
                               {patient.visitDate}
                             </span>
                           </div>
-                          <div className="mt-1">
-                            <span className="inline-flex items-center px-1.5 py-0.5 rounded-md text-[9px] font-bold bg-[#0D2820]/5 dark:bg-white/10 text-[#5C6B62] dark:text-[#A3ACA7]">
+                          <div className="mt-1.5">
+                            <span className="inline-flex items-center px-2 py-0.5 rounded-md text-[10px] font-semibold bg-[#0D2820]/5 dark:bg-white/10 text-[#5C6B62] dark:text-[#A3ACA7]">
                               {totalVisits} {totalVisits === 1 ? "visit" : "visits"}
                             </span>
                           </div>
                         </td>
 
                         {/* Follow-up */}
-                        <td className="py-3.5 px-4 whitespace-nowrap">
+                        <td className="py-5 px-5 whitespace-nowrap">
                           {getFollowUpBadge(patient.nextFollowUpDate)}
                         </td>
 
                         {/* Actions */}
-                        <td className="py-3.5 px-4 text-right whitespace-nowrap">
-                          <div className="flex items-center justify-end gap-1">
+                        <td className="py-5 px-5 text-right whitespace-nowrap">
+                          <div className="flex items-center justify-end gap-1.5">
                             {/* View Patient File */}
                             <button
                               type="button"
-                              onClick={() => {
-                                setSelectedPatient(patient);
-                                setIsDetailOpen(true);
-                              }}
-                              className="p-1.5 rounded-lg text-[#5C6B62] hover:text-[#14221B] dark:hover:text-[#FAF8F5] hover:bg-black/5 dark:hover:bg-white/5 transition-colors cursor-pointer"
+                              onClick={() => openPatientDetail(patient)}
+                              className="p-2 rounded-xl text-[#5C6B62] hover:text-[#14221B] dark:hover:text-[#FAF8F5] hover:bg-black/5 dark:hover:bg-white/8 transition-colors cursor-pointer"
                               title="View Complete Medical Chart"
                             >
                               <Eye className="w-4 h-4" />
@@ -614,7 +771,7 @@ export default function AdminDashboardPage() {
                                 setFormMode("revisit");
                                 setIsFormOpen(true);
                               }}
-                              className="p-1.5 rounded-lg text-[#0E7C7B] hover:bg-[#0E7C7B]/10 transition-colors cursor-pointer"
+                              className="p-2 rounded-xl text-[#0E7C7B] hover:bg-[#0E7C7B]/10 transition-colors cursor-pointer"
                               title="Record Revisit Consultation"
                             >
                               <PlusCircle className="w-4 h-4" />
@@ -628,7 +785,7 @@ export default function AdminDashboardPage() {
                                 setFormMode("edit");
                                 setIsFormOpen(true);
                               }}
-                              className="p-1.5 rounded-lg text-[#C5A059] hover:bg-[#C5A059]/10 transition-colors cursor-pointer"
+                              className="p-2 rounded-xl text-[#9A7833] dark:text-[#C5A059] hover:bg-[#C5A059]/12 transition-colors cursor-pointer"
                               title="Edit Patient Details"
                             >
                               <Edit className="w-4 h-4" />
@@ -641,7 +798,7 @@ export default function AdminDashboardPage() {
                                 setSelectedPatient(patient);
                                 setIsDeleteOpen(true);
                               }}
-                              className="p-1.5 rounded-lg text-red-500 hover:text-red-700 hover:bg-red-50 dark:hover:bg-red-950/30 transition-colors cursor-pointer"
+                              className="p-2 rounded-xl text-[#9C5C5C] dark:text-red-400 hover:text-red-600 dark:hover:text-red-300 hover:bg-red-50 dark:hover:bg-red-950/30 transition-colors cursor-pointer"
                               title="Delete Patient Record"
                             >
                               <Trash2 className="w-4 h-4" />

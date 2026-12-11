@@ -1,0 +1,14 @@
+import type { Metadata } from "next";
+import { RepertoryStudio } from "@/components/admin/repertory-studio";
+
+export const metadata: Metadata = {
+  title: "Vitalis — Homoeopathic Repertory & Case Analysis | Dr. Sheetal's Clinic",
+  robots: {
+    index: false,
+    follow: false,
+  },
+};
+
+export default function RepertoryPage() {
+  return <RepertoryStudio />;
+}

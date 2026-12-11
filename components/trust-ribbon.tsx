@@ -6,7 +6,7 @@ import { motion } from "framer-motion";
 const TRUST_PILLARS = [
   {
     icon: Award,
-    metric: "4+ Years",
+    metric: "6+ Years",
     label: "Clinical Experience",
   },
   {

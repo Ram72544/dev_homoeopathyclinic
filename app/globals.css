@@ -1,24 +1,6 @@
 @import "tailwindcss";
 
 @font-face {
-  font-family: "CursiveModernline";
-  src: url("/fonts/modernline.otf") format("opentype");
-  font-display: swap;
-}
-
-@font-face {
-  font-family: "CursiveCentralwell";
-  src: url("/fonts/centralwell.ttf") format("truetype");
-  font-display: swap;
-}
-
-@font-face {
-  font-family: "CursiveCrustaceans";
-  src: url("/fonts/crustaceans-signature.otf") format("opentype");
-  font-display: swap;
-}
-
-@font-face {
   font-family: "CursivePalisade";
   src: url("/fonts/palisade.otf") format("opentype");
   font-display: swap;
@@ -138,12 +120,23 @@ body {
   min-height: 100vh;
 }
 
-h1,
-h2,
-h3,
+@layer base {
+  h1,
+  h2,
+  h3 {
+    font-family: var(--font-heading), "Playfair Display", Georgia, serif;
+    letter-spacing: -0.022em;
+  }
+}
+
 .font-serif {
   font-family: var(--font-heading), "Playfair Display", Georgia, serif;
   letter-spacing: -0.022em;
+}
+
+.font-sans {
+  font-family: var(--font-body), system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  letter-spacing: normal;
 }
 
 section,
@@ -152,6 +145,7 @@ section,
 }
 
 @media (min-width: 640px) {
+
   section,
   [id] {
     scroll-margin-top: 7.5rem;
@@ -322,4 +316,117 @@ section,
   .breathing-warm-glow {
     animation: none;
   }
+}
+
+
+/* Study Material Kindle PDF Reader TextLayer alignment */
+.study-text-layer {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  line-height: 1;
+  text-align: initial;
+  letter-spacing: normal;
+  word-spacing: normal;
+  transform-origin: 0 0;
+  --min-font-size: 1;
+  --text-scale-factor: calc(var(--total-scale-factor, 1) * var(--min-font-size));
+  --min-font-size-inv: calc(1 / var(--min-font-size));
+}
+
+.study-text-layer :is(span, br) {
+  color: transparent;
+  position: absolute;
+  white-space: pre;
+  cursor: text;
+  transform-origin: 0% 0%;
+  user-select: text;
+  -webkit-user-select: text;
+}
+
+.study-text-layer> :not(.markedContent),
+.study-text-layer .markedContent span:not(.markedContent) {
+  z-index: 1;
+  --font-height: 0;
+  font-size: calc(var(--text-scale-factor) * var(--font-height));
+  --scale-x: 1;
+  --rotate: 0deg;
+  transform: rotate(var(--rotate)) scaleX(var(--scale-x)) scale(var(--min-font-size-inv));
+}
+
+.study-text-layer .markedContent {
+  display: contents;
+}
+
+.study-text-layer ::selection {
+  background: rgba(197, 160, 89, 0.38);
+}
+
+
+/* Kindle-style smooth 120fps 2-sided 3D book page turn */
+.study-book-stage {
+  overscroll-behavior-x: contain;
+}
+
+.study-viewport-scroll {
+  overscroll-behavior-x: contain;
+  touch-action: pan-y;
+}
+
+.study-turn-leaf {
+  transform-style: preserve-3d;
+  -webkit-transform-style: preserve-3d;
+  backface-visibility: visible;
+  -webkit-backface-visibility: visible;
+  will-change: transform, opacity;
+}
+
+.study-turn-face-front {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  border-radius: 2px;
+  backface-visibility: hidden;
+  -webkit-backface-visibility: hidden;
+  transform: rotateY(0deg);
+  box-shadow: 0 18px 42px rgba(0, 0, 0, 0.24);
+}
+
+.study-turn-face-back {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  border-radius: 2px;
+  backface-visibility: hidden;
+  -webkit-backface-visibility: hidden;
+  transform: rotateY(180deg);
+  box-shadow: 0 18px 42px rgba(0, 0, 0, 0.2);
+}
+
+.study-turn-gloss-next {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: linear-gradient(to left,
+      rgba(255, 255, 255, 0.28) 0%,
+      rgba(0, 0, 0, 0.05) 30%,
+      rgba(0, 0, 0, 0.14) 100%);
+}
+
+.study-turn-gloss-prev {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: linear-gradient(to right,
+      rgba(255, 255, 255, 0.28) 0%,
+      rgba(0, 0, 0, 0.05) 30%,
+      rgba(0, 0, 0, 0.14) 100%);
+}
+
+.study-underneath-veil {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: rgba(0, 0, 0, 0.14);
+  will-change: opacity;
 }

@@ -21,9 +21,9 @@ import {
   Move,
   LocateFixed,
   Feather,
+  Loader2,
+  Sparkles,
 } from "lucide-react";
-
-import { Loader2, Wand2 } from "lucide-react";
 
 export interface ExtractedHandwritingFields {
   patientName?: string;
@@ -102,46 +102,13 @@ const STROKE_SIZES = [
   { id: "bold", label: "Bold", width: 11 },
 ] as const;
 
-const CURSIVE_FONT_STYLES = [
-  {
-    id: "modernline",
-    label: "1. Modernline",
-    family: "CursiveModernline",
-    fontSize: 72,
-    lineHeight: 112,
-    padX: 110,
-    padY: 72,
-  },
-  {
-    id: "centralwell",
-    label: "2. Centralwell",
-    family: "CursiveCentralwell",
-    fontSize: 76,
-    lineHeight: 110,
-    padX: 90,
-    padY: 72,
-  },
-  {
-    id: "crustaceans",
-    label: "3. Crustaceans",
-    family: "CursiveCrustaceans",
-    fontSize: 64,
-    lineHeight: 96,
-    padX: 74,
-    padY: 64,
-  },
-  {
-    id: "palisade",
-    label: "4. Palisade",
-    family: "CursivePalisade",
-    fontSize: 70,
-    lineHeight: 102,
-    padX: 74,
-    padY: 64,
-  },
-] as const;
-
-type CursiveFontId = (typeof CURSIVE_FONT_STYLES)[number]["id"];
+const PALISADE_FONT_STYLE = {
+  family: "CursivePalisade",
+  fontSize: 70,
+  lineHeight: 102,
+  padX: 74,
+  padY: 64,
+} as const;
 
 function clampZoom(z: number): number {
   return Math.min(MAX_ZOOM, Math.max(MIN_ZOOM, z));
@@ -360,7 +327,6 @@ export function FreeformPencilPad({
   const pencilOnlyRef = useRef(false);
   const userOverrodeTouchModeRef = useRef(false);
   const cursiveModeRef = useRef(true);
-  const lastCleanLinesRef = useRef<string[] | null>(null);
 
   const [tool, setTool] = useState<"pen" | "eraser" | "pan">("pen");
   const [inkColor, setInkColor] = useState<string>(INK_COLORS[0].hex);
@@ -372,8 +338,6 @@ export function FreeformPencilPad({
   const [canUndo, setCanUndo] = useState(false);
   const [hasContent, setHasContent] = useState(Boolean(value || strokesValue));
   const [isCleaningWriting, setIsCleaningWriting] = useState(false);
-  const [cleanFontId, setCleanFontId] = useState<CursiveFontId>("modernline");
-  const [hasCleanLines, setHasCleanLines] = useState(false);
   const [cleanError, setCleanError] = useState<string | null>(null);
   const [detectedPen, setDetectedPen] = useState(false);
   const [scrollMetrics, setScrollMetrics] = useState<ScrollThumbMetrics>({
@@ -972,8 +936,6 @@ export function FreeformPencilPad({
     if (!prev) return;
     strokesRef.current = prev.strokes;
     legacyImageRef.current = prev.legacyImage;
-    lastCleanLinesRef.current = null;
-    setHasCleanLines(false);
     setCanUndo(undoStackRef.current.length > 0);
     scheduleRender(true);
     exportNote();
@@ -985,8 +947,6 @@ export function FreeformPencilPad({
     }
     strokesRef.current = [];
     legacyImageRef.current = null;
-    lastCleanLinesRef.current = null;
-    setHasCleanLines(false);
     setCleanError(null);
     setHasContent(false);
     lastEmittedPngRef.current = undefined;
@@ -997,11 +957,9 @@ export function FreeformPencilPad({
 
   async function renderCleanCursiveImage(
     lines: string[],
-    inkHex: string,
-    fontId: CursiveFontId
+    inkHex: string
   ): Promise<HTMLImageElement> {
-    const style =
-      CURSIVE_FONT_STYLES.find((f) => f.id === fontId) ?? CURSIVE_FONT_STYLES[0];
+    const style = PALISADE_FONT_STYLE;
 
     if (typeof document !== "undefined" && document.fonts) {
       try {
@@ -1070,105 +1028,224 @@ export function FreeformPencilPad({
     });
   }
 
-  async function handleSelectCleanFont(nextFontId: CursiveFontId) {
-    setCleanFontId(nextFontId);
-    if (!lastCleanLinesRef.current || isCleaningWriting) return;
+  function findBlankCutRow(
+    ctx: CanvasRenderingContext2D,
+    width: number,
+    height: number,
+    minY: number,
+    idealY: number,
+    maxY: number
+  ): number {
+    const low = Math.max(0, Math.floor(minY));
+    const high = Math.min(height - 1, Math.floor(maxY));
+    if (low >= high) return Math.min(height, Math.round(idealY));
 
-    setIsCleaningWriting(true);
-    setCleanError(null);
-    try {
-      const cursiveImg = await renderCleanCursiveImage(
-        lastCleanLinesRef.current,
-        inkColor,
-        nextFontId
-      );
-      legacyImageRef.current = cursiveImg;
-      strokesRef.current = [];
-      cameraRef.current = { x: 0, y: 0, zoom: 1 };
-      scheduleRender(true);
-      exportNote();
-    } catch (err) {
-      setCleanError(
-        err instanceof Error ? err.message : "Failed to switch cursive style"
-      );
-    } finally {
-      setIsCleaningWriting(false);
+    const span = high - low + 1;
+    const imgData = ctx.getImageData(0, low, width, span).data;
+    const stride = width * 4;
+    const sampleStep = Math.max(1, Math.floor(width / 320));
+
+    let bestY = Math.round(idealY);
+    let bestScore = Number.POSITIVE_INFINITY;
+
+    for (let offset = 0; offset < span; offset++) {
+      const y = low + offset;
+      const rowOffset = offset * stride;
+      let inkCount = 0;
+      for (let x = 0; x < width; x += sampleStep) {
+        const i = rowOffset + x * 4;
+        // Sheet background is #FFFDF9 (255, 253, 249)
+        if (imgData[i] < 236 || imgData[i + 1] < 233 || imgData[i + 2] < 226) {
+          inkCount++;
+        }
+      }
+      // Bias slightly toward rows closer to idealY when inkCount ties (e.g. 0)
+      const score = inkCount * 10000 + Math.abs(y - idealY);
+      if (score < bestScore) {
+        bestScore = score;
+        bestY = y;
+      }
     }
+    return bestY;
+  }
+
+  function encodeCanvasRegion(
+    sourceCanvas: HTMLCanvasElement,
+    startY: number,
+    endY: number
+  ): string | null {
+    const sliceH = Math.max(1, endY - startY);
+    const maxDim = 1920;
+    const downScale = Math.min(1, maxDim / Math.max(sourceCanvas.width, sliceH));
+    const out = document.createElement("canvas");
+    out.width = Math.max(1, Math.round(sourceCanvas.width * downScale));
+    out.height = Math.max(1, Math.round(sliceH * downScale));
+    const ctx = out.getContext("2d");
+    if (!ctx) return null;
+
+    ctx.fillStyle = "#FFFDF9";
+    ctx.fillRect(0, 0, out.width, out.height);
+    ctx.drawImage(
+      sourceCanvas,
+      0,
+      startY,
+      sourceCanvas.width,
+      sliceH,
+      0,
+      0,
+      out.width,
+      out.height
+    );
+    return out.toDataURL("image/jpeg", 0.92);
   }
 
   async function handleCleanWriting() {
     if (isCleaningWriting) return;
-    const bounds = computeContentBounds(strokesRef.current, legacyImageRef.current);
+    const existingImg = legacyImageRef.current;
+    const newStrokes = strokesRef.current;
+
+    // Always capture and format the ENTIRE page seamlessly (older + new writing together)
+    const bounds = computeContentBounds(newStrokes, existingImg);
     if (!bounds) return;
 
     setCleanError(null);
     setIsCleaningWriting(true);
 
     try {
-      // Composite onto warm cream paper so Vision AI clearly sees dark/colored ink
       const pad = 48;
       const cropX = bounds.minX - pad;
       const cropY = bounds.minY - pad;
       const rawW = Math.max(420, bounds.maxX - bounds.minX + pad * 2);
       const rawH = Math.max(260, bounds.maxY - bounds.minY + pad * 2);
-      const scale = Math.min(2, 1600 / Math.max(rawW, rawH));
+      const scale = Math.min(1.5, 1600 / rawW, 12000 / rawH);
 
-      const ocrCanvas = document.createElement("canvas");
-      ocrCanvas.width = Math.max(1, Math.round(rawW * scale));
-      ocrCanvas.height = Math.max(1, Math.round(rawH * scale));
-      const ctx = ocrCanvas.getContext("2d");
+      const fullCanvas = document.createElement("canvas");
+      fullCanvas.width = Math.max(1, Math.round(rawW * scale));
+      fullCanvas.height = Math.max(1, Math.round(rawH * scale));
+      const ctx = fullCanvas.getContext("2d");
       if (!ctx) throw new Error("Unable to prepare image for transcription");
 
       ctx.fillStyle = "#FFFDF9";
-      ctx.fillRect(0, 0, ocrCanvas.width, ocrCanvas.height);
+      ctx.fillRect(0, 0, fullCanvas.width, fullCanvas.height);
+      ctx.save();
       ctx.scale(scale, scale);
       ctx.translate(-cropX, -cropY);
-      if (legacyImageRef.current) {
-        ctx.drawImage(legacyImageRef.current, 0, 0);
+      if (existingImg) {
+        ctx.drawImage(existingImg, 0, 0);
       }
-      for (const stroke of strokesRef.current) {
+      for (const stroke of newStrokes) {
         drawVectorStroke(ctx, stroke);
       }
+      ctx.restore();
 
-      const response = await fetch("/api/admin/clean-writing", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          imageDataUrl: ocrCanvas.toDataURL("image/png"),
-        }),
-      });
+      const sliceImages: string[] = [];
+      if (fullCanvas.height <= 1650) {
+        const single = encodeCanvasRegion(fullCanvas, 0, fullCanvas.height);
+        if (single) sliceImages.push(single);
+      } else {
+        let curY = 0;
+        while (curY < fullCanvas.height) {
+          if (fullCanvas.height - curY <= 1650) {
+            const tail = encodeCanvasRegion(fullCanvas, curY, fullCanvas.height);
+            if (tail) sliceImages.push(tail);
+            break;
+          }
+          const cutY = findBlankCutRow(
+            ctx,
+            fullCanvas.width,
+            fullCanvas.height,
+            curY + 900,
+            curY + 1300,
+            curY + 1580
+          );
+          const nextY = Math.max(curY + 400, Math.min(fullCanvas.height, cutY));
+          const band = encodeCanvasRegion(fullCanvas, curY, nextY);
+          if (band) sliceImages.push(band);
+          curY = nextY;
+        }
+      }
 
-      const payload = (await response.json().catch(() => ({}))) as {
-        ok?: boolean;
-        lines?: string[];
-        extracted?: ExtractedHandwritingFields;
-        error?: string;
-      };
+      const allLines: string[] = [];
+      const mergedExtracted: ExtractedHandwritingFields = {};
 
-      if (!response.ok || !payload.ok || !Array.isArray(payload.lines)) {
+      for (const imageDataUrl of sliceImages) {
+        const response = await fetch("/api/admin/clean-writing", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ imageDataUrl }),
+        });
+
+        const payload = (await response.json().catch(() => ({}))) as {
+          ok?: boolean;
+          lines?: string[];
+          extracted?: ExtractedHandwritingFields;
+          error?: string;
+        };
+
+        if (!response.ok || !payload.ok || !Array.isArray(payload.lines)) {
+          throw new Error(
+            payload.error || "Could not clean handwritten notes right now."
+          );
+        }
+
+        allLines.push(...payload.lines);
+        const ext = payload.extracted;
+        if (ext) {
+          if (ext.patientName && !mergedExtracted.patientName) {
+            mergedExtracted.patientName = ext.patientName;
+          }
+          if (ext.phone && !mergedExtracted.phone) {
+            mergedExtracted.phone = ext.phone;
+          }
+          if (ext.age && !mergedExtracted.age) {
+            mergedExtracted.age = ext.age;
+          }
+          if (ext.diagnosis && !mergedExtracted.diagnosis) {
+            mergedExtracted.diagnosis = ext.diagnosis;
+          }
+          if (ext.chiefComplaints) {
+            mergedExtracted.chiefComplaints = mergedExtracted.chiefComplaints
+              ? mergedExtracted.chiefComplaints.includes(ext.chiefComplaints)
+                ? mergedExtracted.chiefComplaints
+                : `${mergedExtracted.chiefComplaints}\n${ext.chiefComplaints}`
+              : ext.chiefComplaints;
+          }
+          if (ext.prescription) {
+            mergedExtracted.prescription = mergedExtracted.prescription
+              ? mergedExtracted.prescription.includes(ext.prescription)
+                ? mergedExtracted.prescription
+                : `${mergedExtracted.prescription}\n${ext.prescription}`
+              : ext.prescription;
+          }
+        }
+      }
+
+      if (allLines.length === 0) {
         throw new Error(
-          payload.error || "Could not clean handwritten notes right now."
+          "Could not recognize clear handwriting in the note. Try writing slightly larger and click Refine again."
         );
       }
 
-      const cursiveImg = await renderCleanCursiveImage(
-        payload.lines,
-        inkColor,
-        cleanFontId
-      );
+      const finalImg = await renderCleanCursiveImage(allLines, inkColor);
+      const { height: viewH } = viewportSizeRef.current;
 
-      lastCleanLinesRef.current = payload.lines;
-      setHasCleanLines(true);
       pushUndo();
       strokesRef.current = [];
-      legacyImageRef.current = cursiveImg;
-      cameraRef.current = { x: 0, y: 0, zoom: 1 };
+      legacyImageRef.current = finalImg;
+      cameraRef.current = {
+        x: 0,
+        y:
+          existingImg && finalImg.height > viewH
+            ? Math.max(0, finalImg.height - viewH + 40)
+            : 0,
+        zoom: 1,
+      };
 
       scheduleRender(true);
       exportNote();
 
-      if (onExtractedFields && payload.extracted) {
-        onExtractedFields(payload.extracted);
+      if (onExtractedFields) {
+        onExtractedFields(mergedExtracted);
       }
     } catch (err) {
       setCleanError(
@@ -1442,6 +1519,7 @@ export function FreeformPencilPad({
             <button
               type="button"
               onClick={handleResetOrFit}
+              title="Fit all notes on screen"
               aria-label="Fit all notes or recenter"
               className="min-h-8 min-w-8 px-1.5 border-l border-[#E8E1D5] dark:border-white/10 text-[#0E7C7B] hover:bg-black/5 dark:hover:bg-white/5 cursor-pointer flex items-center justify-center"
             >
@@ -1506,47 +1584,17 @@ export function FreeformPencilPad({
             type="button"
             onClick={handleCleanWriting}
             disabled={!hasContent || isCleaningWriting}
-            aria-label="Convert handwritten notes into clean cursive writing"
+            title="Refine the entire sheet into neat cursive handwriting"
+            aria-label="Refine handwritten notes into neat cursive writing"
             className="min-h-8 px-2.5 py-1 rounded-lg bg-[#0E7C7B] hover:bg-[#0B6665] text-white border border-[#0E7C7B] disabled:opacity-35 transition-colors cursor-pointer inline-flex items-center gap-1.5 text-[11px] font-semibold shadow-sm"
           >
             {isCleaningWriting ? (
-              <Loader2 className="w-3.5 h-3.5 animate-spin" aria-hidden="true" />
+              <Loader2 className="w-3.5 h-3.5 shrink-0 animate-spin" aria-hidden="true" />
             ) : (
-              <Wand2 className="w-3.5 h-3.5" aria-hidden="true" />
+              <Sparkles className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
             )}
-            <span>{isCleaningWriting ? "Cleaning..." : "Clean Writing"}</span>
+            <span>{isCleaningWriting ? "Refining..." : "Refine"}</span>
           </button>
-
-          <div
-            className="inline-flex items-center gap-0.5 rounded-lg border border-[#E8E1D5] dark:border-white/10 bg-[#FAF8F5] dark:bg-[#0D1411] p-0.5"
-            role="group"
-            aria-label="Handwriting font style"
-          >
-            {CURSIVE_FONT_STYLES.map((font) => {
-              const selected = cleanFontId === font.id;
-              return (
-                <button
-                  key={font.id}
-                  type="button"
-                  onClick={() => handleSelectCleanFont(font.id)}
-                  disabled={isCleaningWriting}
-                  aria-pressed={selected}
-                  title={
-                    hasCleanLines
-                      ? `Preview cleaned note in ${font.label}`
-                      : `Use ${font.label} for Clean Writing`
-                  }
-                  className={`min-h-7 px-2 py-0.5 rounded-md text-[11px] transition-colors cursor-pointer whitespace-nowrap ${
-                    selected
-                      ? "bg-[#C5A059] text-[#08170F] font-semibold shadow-xs"
-                      : "text-[#5C6B62] dark:text-[#A3ACA7] hover:text-[#14221B] dark:hover:text-[#FAF8F5]"
-                  }`}
-                >
-                  {font.label}
-                </button>
-              );
-            })}
-          </div>
 
           <button
             type="button"

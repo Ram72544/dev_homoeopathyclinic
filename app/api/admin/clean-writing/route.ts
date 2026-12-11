@@ -1,6 +1,10 @@
 import { NextRequest, NextResponse } from "next/server";
 import { cookies } from "next/headers";
 import { SESSION_COOKIE_NAME, verifySessionToken } from "@/lib/admin-auth";
+import {
+  correctClinicalLinesWithRepertory,
+  correctClinicalTextWithRepertory,
+} from "@/lib/clinical-spellcheck";
 
 export interface ExtractedHandwritingFields {
   patientName?: string;
@@ -17,7 +21,7 @@ interface CleanWritingResult {
 }
 
 const TRANSCRIPTION_PROMPT = `You are a medical handwriting transcription assistant for a homeopathy clinic notepad.
-Read all handwritten English/Hinglish clinical notes from the image carefully and return STRICT valid JSON (no markdown fences) with this exact shape:
+Read ALL handwritten and formatted cursive English/Hinglish clinical notes from top to bottom across the ENTIRE image carefully and return STRICT valid JSON (no markdown fences) with this exact shape:
 {
   "lines": ["line 1 of transcribed text", "line 2 ..."],
   "extracted": {
@@ -31,10 +35,14 @@ Read all handwritten English/Hinglish clinical notes from the image carefully an
 }
 
 Rules:
-- Preserve the doctor's handwritten notes line-by-line in "lines" with clean spelling and capitalization (for example, if only "Rahul" or "ram" is written, "lines" is ["Rahul"] or ["Ram"] and "extracted.patientName" is that name).
-- Look carefully at every handwritten stroke, even loose cursive or single words, and never return empty lines when handwriting is visible.
-- Keep lines concise and natural (do not invent symptoms or fields that are not written).
-- Leave any field in "extracted" as "" if not clearly present in the handwriting.
+- Transcribe EVERY single line visible anywhere on the page in exact top-to-bottom reading order — NEVER skip, summarize, or omit older lines above or newer notes written below.
+- If part of the image already uses clean cursive script and another part is rough stylus/handwritten notes, combine and transcribe BOTH parts seamlessly as one continuous page in "lines".
+- Auto-correct obvious spelling mistakes, dropped letters, and handwriting typos across English medical/clinical words (e.g., "thrist" -> "Thirst", "sleap" -> "Sleep", "headech" -> "Headache", "desier" -> "Desire", "aggravaton" -> "Aggravation", "constipaton" -> "Constipation") and homoeopathic remedy names/potencies (e.g., "Pulsatila" -> "Pulsatilla", "Sulpher" -> "Sulphur", "Lycopodum" -> "Lycopodium", "Nux Vomca" -> "Nux Vomica", "Calc Carb" -> "Calc. Carb.").
+- NEVER alter or "correct" patient proper names (e.g., Rahul, Harsh), Indian/Hinglish diet or local terms (e.g., Kaju, Nariyal, Roti, Dahi), numbers/ages/weights/phones, or valid clinical shorthand (N/S, C/O, H/O, O/E, K/C/O, Rx, OD, BD, TDS, 30C, 200C, 1M) — keep those authentic as written.
+- Preserve the doctor's clinical notes line-by-line in "lines" with clean spelling, punctuation, and capitalization (for example, if only "Rahul" or "ram" is written, "lines" is ["Rahul"] or ["Ram"] and "extracted.patientName" is that name).
+- Look carefully at every handwritten stroke, even loose cursive or single words, and never return empty lines when writing is visible.
+- Do not invent symptoms or fields that are not written.
+- Leave any field in "extracted" as "" if not clearly present in the writing.
 - Return ONLY JSON.`;
 
 function extractJsonObject(raw: string): CleanWritingResult | null {
@@ -101,6 +109,7 @@ async function callOpenAiCompatibleVision(
     body: JSON.stringify({
       model,
       temperature: 0.1,
+      max_tokens: 4096,
       messages: [
         {
           role: "user",
@@ -155,6 +164,7 @@ async function callDirectGeminiVision(
         ],
         generationConfig: {
           temperature: 0.1,
+          maxOutputTokens: 4096,
           responseMimeType: "application/json",
         },
       }),
@@ -200,6 +210,13 @@ export async function POST(req: NextRequest) {
       );
     }
 
+    if (imageDataUrl.length > 6_000_000) {
+      return NextResponse.json(
+        { ok: false, error: "Handwriting snapshot is too large (max ~4.5 MB)." },
+        { status: 413 }
+      );
+    }
+
     const explicitGatewayKey = process.env.AI_GATEWAY_API_KEY;
     const groqKey = process.env.GROQ_API_KEY;
     const oidcToken = process.env.VERCEL_OIDC_TOKEN;
@@ -219,16 +236,31 @@ export async function POST(req: NextRequest) {
       );
     }
     if (groqKey) {
-      attempts.push(() =>
-        callOpenAiCompatibleVision(
-          "https://api.groq.com/openai/v1/chat/completions",
-          groqKey,
-          "qwen/qwen3.8-27b",
-          imageDataUrl
-        )
-      );
+      const runGroq = async () => {
+        try {
+          return await callOpenAiCompatibleVision(
+            "https://api.groq.com/openai/v1/chat/completions",
+            groqKey,
+            "qwen/qwen3.8-27b",
+            imageDataUrl
+          );
+        } catch (err) {
+          const msg = err instanceof Error ? err.message : "";
+          if (/429|rate.?limit|timeout|fetch/i.test(msg)) {
+            await new Promise((r) => setTimeout(r, 1200));
+            return callOpenAiCompatibleVision(
+              "https://api.groq.com/openai/v1/chat/completions",
+              groqKey,
+              "qwen/qwen3.8-27b",
+              imageDataUrl
+            );
+          }
+          throw err;
+        }
+      };
+      attempts.push(runGroq);
     }
-    if (geminiKey) {
+    if (!groqKey && geminiKey) {
       attempts.push(() => callDirectGeminiVision(geminiKey, imageDataUrl));
     }
     if (openAiKey) {
@@ -241,7 +273,7 @@ export async function POST(req: NextRequest) {
         )
       );
     }
-    if (oidcToken) {
+    if (!groqKey && !explicitGatewayKey && oidcToken) {
       attempts.push(() =>
         callOpenAiCompatibleVision(
           "https://ai-gateway.vercel.sh/v1/chat/completions",
@@ -257,27 +289,29 @@ export async function POST(req: NextRequest) {
         {
           ok: false,
           error:
-            "Configure GROQ_API_KEY, AI_GATEWAY_API_KEY, or GEMINI_API_KEY to enable AI Clean Writing.",
+            "Configure GROQ_API_KEY, AI_GATEWAY_API_KEY, or GEMINI_API_KEY to enable AI Refine.",
         },
         { status: 503 }
       );
     }
 
     let rawText = "";
-    let lastError: Error | null = null;
+    let firstError: Error | null = null;
     for (const runAttempt of attempts) {
       try {
         rawText = await runAttempt();
-        lastError = null;
+        firstError = null;
         break;
       } catch (err) {
-        lastError =
-          err instanceof Error ? err : new Error("Vision request failed");
+        if (!firstError) {
+          firstError =
+            err instanceof Error ? err : new Error("Vision request failed");
+        }
       }
     }
 
-    if (lastError) {
-      throw lastError;
+    if (firstError) {
+      throw firstError;
     }
 
     const parsed = extractJsonObject(rawText);
@@ -286,16 +320,42 @@ export async function POST(req: NextRequest) {
         {
           ok: false,
           error:
-            "Could not recognize clear handwriting in the note. Try writing slightly larger and click Clean Writing again.",
+            "Could not recognize clear handwriting in the note. Try writing slightly larger and click Refine again.",
         },
         { status: 422 }
       );
     }
 
+    let verifiedLines = parsed.lines;
+    const verifiedExtracted: ExtractedHandwritingFields = {
+      ...parsed.extracted,
+    };
+
+    try {
+      verifiedLines = correctClinicalLinesWithRepertory(parsed.lines);
+      if (verifiedExtracted.diagnosis) {
+        verifiedExtracted.diagnosis = correctClinicalTextWithRepertory(
+          verifiedExtracted.diagnosis
+        );
+      }
+      if (verifiedExtracted.chiefComplaints) {
+        verifiedExtracted.chiefComplaints = correctClinicalTextWithRepertory(
+          verifiedExtracted.chiefComplaints
+        );
+      }
+      if (verifiedExtracted.prescription) {
+        verifiedExtracted.prescription = correctClinicalTextWithRepertory(
+          verifiedExtracted.prescription
+        );
+      }
+    } catch (spellErr) {
+      console.warn("[clean-writing] repertory spellcheck skipped:", spellErr);
+    }
+
     return NextResponse.json({
       ok: true,
-      lines: parsed.lines,
-      extracted: parsed.extracted,
+      lines: verifiedLines,
+      extracted: verifiedExtracted,
     });
   } catch (error) {
     console.error("[clean-writing] error:", error);

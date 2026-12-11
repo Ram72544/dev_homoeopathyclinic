@@ -5,6 +5,12 @@ import path from "path";
 import { verifySessionToken, SESSION_COOKIE_NAME } from "@/lib/admin-auth";
 import { PatientRecord, ClinicalVisit } from "@/lib/patient-types";
 import { INITIAL_SAMPLE_PATIENTS } from "@/lib/sample-patients";
+import {
+  buildInitialNoteHistory,
+  mergePatientUpdateWithHistory,
+  generateNextPatientNo,
+  findOutOfSequencePatientUpdates,
+} from "@/lib/patient-history";
 
 const DATA_DIR = path.join(process.cwd(), "data");
 const PATIENTS_FILE = path.join(DATA_DIR, "patients.json");
@@ -52,12 +58,7 @@ async function writePatients(records: PatientRecord[]): Promise<void> {
   await fs.writeFile(PATIENTS_FILE, JSON.stringify(records, null, 2));
 }
 
-// Generate sequential clinical patient number: DSH-2025-0001
-function generateNextPatientNo(existing: PatientRecord[]): string {
-  const year = new Date().getFullYear();
-  const count = existing.length + 1;
-  return `DSH-${year}-${String(count).padStart(4, "0")}`;
-}
+// Sequential clinical patient numbers use shared generateNextPatientNo() helper
 
 async function checkAuth(): Promise<boolean> {
   const cookieStore = await cookies();
@@ -75,9 +76,25 @@ export async function GET() {
       return NextResponse.json({ ok: false, error: "Unauthorized" }, { status: 401 });
     }
 
-    const patients = await readPatients();
-    // Sort newest first
-    patients.sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime());
+    const patients = await withLock(async () => {
+      const list = await readPatients();
+      const sequenceFixes = findOutOfSequencePatientUpdates(list);
+      if (sequenceFixes.length > 0) {
+        const fixMap = new Map(sequenceFixes.map((u) => [u.id, u.patientNo]));
+        for (const p of list) {
+          const nextNo = fixMap.get(p.id);
+          if (nextNo) p.patientNo = nextNo;
+        }
+        await writePatients(list);
+      }
+      return list;
+    });
+    // Sort newest first (breaking same-day ties by createdAt then patientNo)
+    patients.sort((a, b) => {
+      const timeDiff = new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime();
+      if (timeDiff !== 0) return timeDiff;
+      return (b.patientNo || "").localeCompare(a.patientNo || "");
+    });
 
     return NextResponse.json({ ok: true, patients });
   } catch (error) {
@@ -166,6 +183,15 @@ export async function POST(request: Request) {
         handwrittenNote: handwrittenNote || undefined,
         handwrittenStrokes: handwrittenStrokes || undefined,
         extraFreeformNotes: extraFreeformNotes || undefined,
+        noteHistory: buildInitialNoteHistory({
+          visitDate: recordVisitDate,
+          createdAt: nowIso,
+          chiefComplaints: patientComplaints,
+          diagnosis: patientDiagnosis,
+          prescription: patientPrescription,
+          handwrittenNote: handwrittenNote || undefined,
+          handwrittenStrokes: handwrittenStrokes || undefined,
+        }),
         visitDate: recordVisitDate,
         diagnosis: patientDiagnosis,
         prescription: patientPrescription,
@@ -214,39 +240,12 @@ export async function PUT(request: Request) {
       const existing = records[index];
       const nowIso = new Date().toISOString();
 
-      if (isRevisit) {
-        // Appending a new revisit to clinical history
-        const newVisit: ClinicalVisit = {
-          visitId: `v_${Date.now()}`,
-          visitDate: updateData.visitDate || nowIso.slice(0, 10),
-          chiefComplaints: updateData.chiefComplaints || existing.chiefComplaints,
-          diagnosis: updateData.diagnosis || existing.diagnosis,
-          prescription: updateData.prescription || existing.prescription,
-          notes: updateData.visitNotes || "",
-          handwrittenNote: updateData.handwrittenNote || undefined,
-          handwrittenStrokes: updateData.handwrittenStrokes || undefined,
-          extraFreeformNotes: updateData.extraFreeformNotes || undefined,
-          nextFollowUpDate: updateData.nextFollowUpDate || undefined,
-          recordedAt: nowIso,
-        };
-
-        const updatedHistory = existing.visitHistory ? [...existing.visitHistory, newVisit] : [newVisit];
-
-        records[index] = {
-          ...existing,
-          ...updateData,
-          totalVisits: (existing.totalVisits || 1) + 1,
-          visitHistory: updatedHistory,
-          updatedAt: nowIso,
-        };
-      } else {
-        // Updating general details
-        records[index] = {
-          ...existing,
-          ...updateData,
-          updatedAt: nowIso,
-        };
-      }
+      records[index] = mergePatientUpdateWithHistory(
+        existing,
+        updateData,
+        Boolean(isRevisit),
+        nowIso
+      );
 
       await writePatients(records);
       return records[index];

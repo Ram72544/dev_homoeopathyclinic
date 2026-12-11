@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import * as Dialog from "@radix-ui/react-dialog";
 import {
   X,
@@ -24,6 +24,7 @@ import {
   Gender,
 } from "@/lib/patient-types";
 import { FreeformPencilPad } from "./freeform-pencil-pad";
+import { ModernDatePicker } from "@/components/ui/modern-date-picker";
 
 interface PatientFormModalProps {
   isOpen: boolean;
@@ -34,16 +35,46 @@ interface PatientFormModalProps {
 }
 
 const QUICK_CASE_TAGS = [
-  "Migraine",
-  "GERD",
-  "PCOS",
-  "Eczema",
-  "Allergic Asthma",
-  "Thyroid",
-  "Arthritis",
-  "Hair Fall",
-  "Pediatric",
-  "Sinusitis",
+  {
+    label: "Migraine",
+    detail: "Migraine — recurring headaches / migraine cases",
+  },
+  {
+    label: "GERD",
+    detail: "GERD — acidity, acid reflux, gas, or indigestion",
+  },
+  {
+    label: "PCOS",
+    detail: "PCOS — hormonal / polycystic ovary syndrome cases",
+  },
+  {
+    label: "Eczema",
+    detail: "Eczema — chronic skin rashes, itching, or dermatitis",
+  },
+  {
+    label: "Allergic Asthma",
+    detail: "Allergic Asthma — allergies, wheezing, or breathing issues",
+  },
+  {
+    label: "Thyroid",
+    detail: "Thyroid — hypo/hyperthyroidism or hormonal imbalance",
+  },
+  {
+    label: "Arthritis",
+    detail: "Arthritis — joint pain, stiffness, or inflammation",
+  },
+  {
+    label: "Hair Fall",
+    detail: "Hair Fall — alopecia, thinning, or scalp issues",
+  },
+  {
+    label: "Pediatric",
+    detail: "Pediatric — children's health cases",
+  },
+  {
+    label: "Sinusitis",
+    detail: "Sinusitis — sinus congestion, cold, or nasal allergy",
+  },
 ] as const;
 
 // Helper to calculate future date string (YYYY-MM-DD)
@@ -60,6 +91,7 @@ function PatientFormInner({
   mode,
   noteMode,
   onModeChange,
+  registerCloseHandler,
 }: {
   onClose: () => void;
   onSubmit: (formData: PatientFormData, isRevisit?: boolean) => Promise<void>;
@@ -67,6 +99,7 @@ function PatientFormInner({
   mode: "create" | "edit" | "revisit";
   noteMode: "notepad" | "manual";
   onModeChange: (mode: "notepad" | "manual") => void;
+  registerCloseHandler: (handler: () => void) => void;
 }) {
   const isRevisit = mode === "revisit";
   const isEdit = mode === "edit";
@@ -77,21 +110,21 @@ function PatientFormInner({
   const [showMoreDetails, setShowMoreDetails] = useState(
     Boolean(
       initialData?.allergies ||
-        initialData?.pastMedicalHistory ||
-        initialData?.address ||
-        initialData?.email
+      initialData?.pastMedicalHistory ||
+      initialData?.address ||
+      initialData?.email
     )
   );
   const [isSidePanelOpen, setIsSidePanelOpen] = useState(true);
   const [showKeyboardFields, setShowKeyboardFields] = useState(
     Boolean(
       initialData?.fullName ||
-        (initialData?.phone && initialData.phone !== "Not Provided") ||
-        initialData?.age ||
-        initialData?.allergies ||
-        initialData?.pastMedicalHistory ||
-        initialData?.address ||
-        initialData?.email
+      (initialData?.phone && initialData.phone !== "Not Provided") ||
+      initialData?.age ||
+      initialData?.allergies ||
+      initialData?.pastMedicalHistory ||
+      initialData?.address ||
+      initialData?.email
     )
   );
 
@@ -128,6 +161,99 @@ function PatientFormInner({
   const [handwrittenStrokes, setHandwrittenStrokes] = useState<string | undefined>(
     isRevisit ? undefined : initialData?.handwrittenStrokes
   );
+  const [hoveredCaseTagDetail, setHoveredCaseTagDetail] = useState<string | null>(
+    null
+  );
+  const [showCloseConfirm, setShowCloseConfirm] = useState(false);
+
+  const hasUnsavedChanges =
+    fullName !== (initialData?.fullName || "") ||
+    phone !== (initialData?.phone || "") ||
+    String(age ?? "") !== String(initialData?.age ?? "") ||
+    gender !== (initialData?.gender || "Female") ||
+    chiefComplaints !== (isRevisit ? "" : initialData?.chiefComplaints || "") ||
+    prescription !== (isRevisit ? "" : initialData?.prescription || "") ||
+    diagnosis !== (initialData?.diagnosis || "") ||
+    nextFollowUpDate !== (isEdit ? initialData?.nextFollowUpDate || "" : "") ||
+    allergies !== (initialData?.allergies || "") ||
+    pastMedicalHistory !== (initialData?.pastMedicalHistory || "") ||
+    address !== (initialData?.address || "") ||
+    email !== (initialData?.email || "") ||
+    handwrittenNote !== (isRevisit ? undefined : initialData?.handwrittenNote) ||
+    handwrittenStrokes !==
+      (isRevisit ? undefined : initialData?.handwrittenStrokes);
+
+  function requestClose() {
+    if (isSubmitting) return;
+    if (showCloseConfirm) {
+      setShowCloseConfirm(false);
+      return;
+    }
+    if (hasUnsavedChanges) {
+      setShowCloseConfirm(true);
+      return;
+    }
+    onClose();
+  }
+
+  useEffect(() => {
+    registerCloseHandler(requestClose);
+  });
+
+  async function handleSaveAndClose() {
+    setShowCloseConfirm(false);
+    await handleSubmit();
+  }
+
+  const closeConfirmDialog = showCloseConfirm ? (
+    <div
+      role="alertdialog"
+      aria-modal="true"
+      aria-labelledby="unsaved-patient-title"
+      className="fixed inset-0 z-[75] flex items-center justify-center bg-black/55 backdrop-blur-xs p-4"
+      onClick={(e) => {
+        if (e.target === e.currentTarget && !isSubmitting) {
+          setShowCloseConfirm(false);
+        }
+      }}
+    >
+      <div className="w-full max-w-sm rounded-2xl border border-[#C5A059]/40 bg-white dark:bg-[#0D1411] p-5 shadow-2xl space-y-4">
+        <div className="space-y-1.5">
+          <h3
+            id="unsaved-patient-title"
+            className="text-base font-serif font-bold text-[#14221B] dark:text-[#FAF8F5]"
+          >
+            Save Patient Details?
+          </h3>
+          <p className="text-xs text-[#5C6B62] dark:text-[#A3ACA7] leading-relaxed">
+            You have unsaved changes. Would you like to save this patient record before closing or discard your changes?
+          </p>
+        </div>
+        <div className="flex flex-col-reverse sm:flex-row sm:items-center sm:justify-end gap-2 pt-1">
+          <button
+            type="button"
+            onClick={() => {
+              setShowCloseConfirm(false);
+              onClose();
+            }}
+            disabled={isSubmitting}
+            className="px-4 py-2 rounded-xl border border-red-200 dark:border-red-900/60 bg-red-50 dark:bg-red-950/30 text-xs font-semibold text-red-600 dark:text-red-400 hover:bg-red-100 dark:hover:bg-red-950/50 cursor-pointer"
+          >
+            Discard
+          </button>
+          <button
+            type="button"
+            onClick={handleSaveAndClose}
+            disabled={isSubmitting}
+            className="inline-flex items-center justify-center gap-1.5 px-4 py-2 rounded-xl bg-gradient-to-r from-[#0D2820] to-[#153E30] dark:from-[#C5A059] dark:to-[#E5C583] text-white dark:text-[#08170F] text-xs font-semibold shadow-sm hover:opacity-95 disabled:opacity-50 cursor-pointer"
+          >
+            <Check className="w-3.5 h-3.5" aria-hidden="true" />
+            <span>Save</span>
+          </button>
+        </div>
+      </div>
+    </div>
+  ) : null;
 
   async function handleSubmit(e?: React.FormEvent) {
     if (e) e.preventDefault();
@@ -169,8 +295,8 @@ function PatientFormInner({
               ? "Revisit handwritten notepad note"
               : "Handwritten notepad case note"
             : isRevisit
-            ? "Revisit follow-up consultation"
-            : "General consultation"),
+              ? "Revisit follow-up consultation"
+              : "General consultation"),
         prescription:
           prescription.trim() ||
           (handwrittenNote ? "See handwritten note" : "Under observation"),
@@ -217,8 +343,8 @@ function PatientFormInner({
   const modalTitle = isRevisit
     ? `Follow-up Visit • ${initialData?.fullName}`
     : isEdit
-    ? `Edit Patient • ${initialData?.fullName}`
-    : "Quick Patient Consultation";
+      ? `Edit Patient • ${initialData?.fullName}`
+      : "Quick Patient Consultation";
 
   const renderIdentityFields = (autoFocusName = false) => (
     <div className="grid grid-cols-1 sm:grid-cols-12 gap-2.5 sm:gap-3">
@@ -287,10 +413,10 @@ function PatientFormInner({
   const saveLabel = isSubmitting
     ? "Saving..."
     : isRevisit
-    ? "Save Revisit Note"
-    : isEdit
-    ? "Update Patient"
-    : "Save Patient Record";
+      ? "Save Revisit Note"
+      : isEdit
+        ? "Update Patient"
+        : "Save Patient Record";
 
   // Reusable Case Tag & Follow-up blocks
   const renderCaseTagControls = (compact = false) => (
@@ -301,27 +427,46 @@ function PatientFormInner({
       >
         Diagnosis / Case Tag
       </label>
-      <div className="flex flex-wrap items-center gap-1.5 mb-2">
+      <div className="flex flex-wrap items-center gap-1.5 mb-1.5">
         {QUICK_CASE_TAGS.map((tag) => {
           const active = diagnosis
             .split(",")
-            .some((t) => t.trim().toLowerCase() === tag.toLowerCase());
+            .some((t) => t.trim().toLowerCase() === tag.label.toLowerCase());
           return (
             <button
-              key={tag}
+              key={tag.label}
               type="button"
-              onClick={() => toggleCaseTag(tag)}
+              onClick={() => toggleCaseTag(tag.label)}
+              onMouseEnter={() => setHoveredCaseTagDetail(tag.detail)}
+              onMouseLeave={() => setHoveredCaseTagDetail(null)}
+              onFocus={() => setHoveredCaseTagDetail(tag.detail)}
+              onBlur={() => setHoveredCaseTagDetail(null)}
+              title={tag.detail}
+              aria-label={tag.detail}
               aria-pressed={active}
-              className={`min-h-7 px-2.5 py-1 rounded-lg text-[11px] font-medium border transition-colors cursor-pointer ${
-                active
+              className={`group/tag relative min-h-7 px-2.5 py-1 rounded-lg text-[11px] font-medium border transition-colors cursor-pointer ${active
                   ? "bg-[#C5A059] text-[#08170F] border-[#C5A059] font-semibold"
                   : "border-[#E8E1D5] dark:border-white/10 bg-white dark:bg-white/5 text-[#5C6B62] dark:text-[#A3ACA7] hover:border-[#C5A059]"
-              }`}
+                }`}
             >
-              {tag}
+              <span>{tag.label}</span>
+              <span
+                role="tooltip"
+                className="pointer-events-none opacity-0 translate-y-1 group-hover/tag:opacity-100 group-hover/tag:translate-y-0 group-focus-visible/tag:opacity-100 group-focus-visible/tag:translate-y-0 transition-all duration-150 absolute bottom-full left-0 mb-1.5 z-40 w-max max-w-[230px] whitespace-normal text-left px-2.5 py-1.5 rounded-lg bg-[#0D2820] dark:bg-[#141D18] text-[#FAF8F5] border border-[#C5A059]/60 shadow-xl text-[11px] font-normal leading-snug"
+              >
+                {tag.detail}
+              </span>
             </button>
           );
         })}
+      </div>
+      <div
+        className={`mb-2 px-2.5 py-1 rounded-lg border text-[11px] leading-snug transition-colors ${hoveredCaseTagDetail
+            ? "bg-[#0D2820] dark:bg-[#19241E] border-[#C5A059]/60 text-[#FAF8F5] font-medium shadow-xs"
+            : "bg-black/[0.02] dark:bg-white/[0.02] border-transparent text-[#5C6B62]/80 dark:text-[#A3ACA7]/70"
+          }`}
+      >
+        {hoveredCaseTagDetail ?? "Hover over any tag above to see what it covers"}
       </div>
       <input
         id={compact ? "notepad-case-tag" : "patient-case-tag"}
@@ -338,7 +483,7 @@ function PatientFormInner({
     </div>
   );
 
-  const renderFollowUpControls = () => (
+  const renderFollowUpControls = (compact = false) => (
     <div>
       <div className="flex items-center justify-between mb-1">
         <label className="text-[11px] font-bold uppercase tracking-wider text-[#5C6B62] dark:text-[#A3ACA7]">
@@ -351,48 +496,37 @@ function PatientFormInner({
         )}
       </div>
 
-      <div className="flex items-center gap-1.5 flex-wrap">
-        {[
-          { label: "+7 Days", days: 7 },
-          { label: "+15 Days", days: 15 },
-          { label: "+1 Month", days: 30 },
-        ].map((preset) => {
-          const targetDate = getFutureDate(preset.days);
-          return (
-            <button
-              key={preset.label}
-              type="button"
-              onClick={() => setNextFollowUpDate(targetDate)}
-              className={`px-2.5 py-1.5 rounded-lg text-xs font-medium border transition-colors cursor-pointer ${
-                nextFollowUpDate === targetDate
-                  ? "bg-[#0E7C7B] text-white border-[#0E7C7B]"
-                  : "border-[#E8E1D5] dark:border-white/10 bg-white dark:bg-white/5 text-[#5C6B62] dark:text-[#A3ACA7] hover:border-[#0E7C7B]"
-              }`}
-            >
-              {preset.label}
-            </button>
-          );
-        })}
-
-        <div className="relative flex-1 min-w-[125px]">
-          <input
-            type="date"
-            value={nextFollowUpDate}
-            onChange={(e) => setNextFollowUpDate(e.target.value)}
-            className="w-full px-2 py-1.5 rounded-lg border border-[#E8E1D5] dark:border-white/10 bg-white dark:bg-[#070908] text-xs text-[#14221B] dark:text-[#FAF8F5] focus:outline-none"
-          />
+      <div className="space-y-2">
+        <div className="flex items-center gap-1.5 flex-wrap">
+          {[
+            { label: "+7 Days", days: 7 },
+            { label: "+15 Days", days: 15 },
+            { label: "+1 Month", days: 30 },
+          ].map((preset) => {
+            const targetDate = getFutureDate(preset.days);
+            return (
+              <button
+                key={preset.label}
+                type="button"
+                onClick={() => setNextFollowUpDate(targetDate)}
+                className={`px-2.5 py-1.5 rounded-lg text-xs font-medium border transition-colors cursor-pointer ${nextFollowUpDate === targetDate
+                    ? "bg-[#0E7C7B] text-white border-[#0E7C7B]"
+                    : "border-[#E8E1D5] dark:border-white/10 bg-white dark:bg-white/5 text-[#5C6B62] dark:text-[#A3ACA7] hover:border-[#0E7C7B]"
+                  }`}
+              >
+                {preset.label}
+              </button>
+            );
+          })}
         </div>
 
-        {nextFollowUpDate && (
-          <button
-            type="button"
-            onClick={() => setNextFollowUpDate("")}
-            className="p-1 rounded text-[#5C6B62] hover:text-red-500 cursor-pointer"
-            title="Clear follow-up"
-          >
-            <X className="w-3.5 h-3.5" />
-          </button>
-        )}
+        <ModernDatePicker
+          value={nextFollowUpDate}
+          onChange={setNextFollowUpDate}
+          compact
+          popoverPlacement={compact ? "top-right" : "top-left"}
+          placeholder="Select follow-up date..."
+        />
       </div>
     </div>
   );
@@ -407,11 +541,10 @@ function PatientFormInner({
         type="button"
         onClick={() => onModeChange("manual")}
         aria-pressed={noteMode === "manual"}
-        className={`min-h-8 px-3 py-1 rounded-lg text-xs font-semibold inline-flex items-center gap-1.5 transition-colors cursor-pointer ${
-          noteMode === "manual"
+        className={`min-h-8 px-3 py-1 rounded-lg text-xs font-semibold inline-flex items-center gap-1.5 transition-colors cursor-pointer ${noteMode === "manual"
             ? "bg-[#0D2820] dark:bg-[#C5A059] text-white dark:text-[#08170F] shadow-sm"
             : "text-[#5C6B62] dark:text-[#A3ACA7] hover:text-[#14221B] dark:hover:text-[#FAF8F5]"
-        }`}
+          }`}
       >
         <FileText className="w-3.5 h-3.5" aria-hidden="true" />
         <span>Manual Form</span>
@@ -420,11 +553,10 @@ function PatientFormInner({
         type="button"
         onClick={() => onModeChange("notepad")}
         aria-pressed={noteMode === "notepad"}
-        className={`min-h-8 px-3 py-1 rounded-lg text-xs font-semibold inline-flex items-center gap-1.5 transition-colors cursor-pointer ${
-          noteMode === "notepad"
+        className={`min-h-8 px-3 py-1 rounded-lg text-xs font-semibold inline-flex items-center gap-1.5 transition-colors cursor-pointer ${noteMode === "notepad"
             ? "bg-[#0D2820] dark:bg-[#C5A059] text-white dark:text-[#08170F] shadow-sm"
             : "text-[#5C6B62] dark:text-[#A3ACA7] hover:text-[#14221B] dark:hover:text-[#FAF8F5]"
-        }`}
+          }`}
       >
         <PenTool className="w-3.5 h-3.5" aria-hidden="true" />
         <span>Notepad</span>
@@ -463,11 +595,10 @@ function PatientFormInner({
                 onClick={() => setIsSidePanelOpen((v) => !v)}
                 aria-pressed={isSidePanelOpen}
                 aria-label={isSidePanelOpen ? "Hide options side panel" : "Show options side panel"}
-                className={`min-h-8 px-2.5 py-1.5 rounded-xl border text-xs font-semibold inline-flex items-center gap-1.5 transition-colors cursor-pointer ${
-                  isSidePanelOpen
+                className={`min-h-8 px-2.5 py-1.5 rounded-xl border text-xs font-semibold inline-flex items-center gap-1.5 transition-colors cursor-pointer ${isSidePanelOpen
                     ? "border-[#C5A059]/60 bg-[#C5A059]/15 text-[#967531] dark:text-[#E5C583]"
                     : "border-[#E8E1D5] dark:border-white/10 bg-white dark:bg-white/5 text-[#5C6B62] dark:text-[#A3ACA7]"
-                }`}
+                  }`}
               >
                 {isSidePanelOpen ? (
                   <PanelRightClose className="w-3.5 h-3.5" aria-hidden="true" />
@@ -489,16 +620,41 @@ function PatientFormInner({
                 <span>{saveLabel}</span>
               </button>
 
-              <Dialog.Close
+              <button
+                type="button"
+                onClick={requestClose}
                 aria-label="Close modal"
                 className="p-1.5 rounded-lg text-[#5C6B62] hover:text-[#14221B] dark:hover:text-[#FAF8F5] transition-colors cursor-pointer"
               >
                 <X className="w-5 h-5" />
-              </Dialog.Close>
+              </button>
             </div>
           </div>
 
           {renderIdentityFields(false)}
+
+          {/* Preserved older notes notice + Revisit continue option */}
+          {(isEdit || isRevisit) && initialData?.handwrittenNote && (
+            <div className="flex flex-wrap items-center justify-between gap-2 px-3 py-1.5 rounded-xl bg-[#0E7C7B]/10 border border-[#0E7C7B]/25 text-[11px] text-[#0E7C7B] dark:text-[#2DD4BF]">
+              <span>
+                {isRevisit
+                  ? "Fresh revisit sheet ready — previous note stays saved in Patient History."
+                  : "Older notes preserved — write below directly. Refine is optional; Update saves everything."}
+              </span>
+              {isRevisit && !handwrittenNote && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    setHandwrittenNote(initialData.handwrittenNote);
+                    setHandwrittenStrokes(initialData.handwrittenStrokes);
+                  }}
+                  className="px-2.5 py-0.5 rounded-lg bg-[#0E7C7B] text-white font-semibold hover:opacity-90 cursor-pointer shrink-0"
+                >
+                  Load Older Note to Append
+                </button>
+              )}
+            </div>
+          )}
 
           {error && (
             <div className="p-2 rounded-xl bg-red-50 dark:bg-red-950/40 border border-red-200 dark:border-red-800 text-red-700 dark:text-red-300 text-xs font-medium">
@@ -522,20 +678,42 @@ function PatientFormInner({
                 if (extracted.patientName && !fullName.trim()) {
                   setFullName(extracted.patientName);
                 }
-                if (extracted.phone && !phone.trim()) {
+                if (extracted.phone && (!phone.trim() || phone === "Not Provided")) {
                   setPhone(extracted.phone);
                 }
                 if (extracted.age && !String(age ?? "").trim()) {
                   setAge(extracted.age);
                 }
-                if (extracted.diagnosis && !diagnosis.trim()) {
+                if (extracted.diagnosis && (!diagnosis.trim() || diagnosis === "Homoeopathic Evaluation")) {
                   setDiagnosis(extracted.diagnosis);
                 }
-                if (extracted.chiefComplaints && !chiefComplaints.trim()) {
-                  setChiefComplaints(extracted.chiefComplaints);
+                if (extracted.chiefComplaints) {
+                  setChiefComplaints((prev) => {
+                    const cleanPrev = prev.trim();
+                    if (
+                      !cleanPrev ||
+                      cleanPrev === "Handwritten notepad case note" ||
+                      cleanPrev === "Revisit handwritten notepad note"
+                    ) {
+                      return extracted.chiefComplaints!;
+                    }
+                    if (!cleanPrev.includes(extracted.chiefComplaints!)) {
+                      return `${cleanPrev}\n${extracted.chiefComplaints}`;
+                    }
+                    return prev;
+                  });
                 }
-                if (extracted.prescription && !prescription.trim()) {
-                  setPrescription(extracted.prescription);
+                if (extracted.prescription) {
+                  setPrescription((prev) => {
+                    const cleanPrev = prev.trim();
+                    if (!cleanPrev || cleanPrev === "See handwritten note" || cleanPrev === "Under observation") {
+                      return extracted.prescription!;
+                    }
+                    if (!cleanPrev.includes(extracted.prescription!)) {
+                      return `${cleanPrev}\n${extracted.prescription}`;
+                    }
+                    return prev;
+                  });
                 }
               }}
               fullHeight
@@ -578,11 +756,10 @@ function PatientFormInner({
                       type="button"
                       onClick={() => setGender(g)}
                       aria-pressed={gender === g}
-                      className={`min-h-8 px-2 py-1.5 rounded-xl text-xs font-semibold border transition-colors cursor-pointer ${
-                        gender === g
+                      className={`min-h-8 px-2 py-1.5 rounded-xl text-xs font-semibold border transition-colors cursor-pointer ${gender === g
                           ? "bg-[#0D2820] dark:bg-[#C5A059] text-white dark:text-[#08170F] border-transparent shadow-xs"
                           : "border-[#E8E1D5] dark:border-white/10 bg-white dark:bg-white/5 text-[#5C6B62] dark:text-[#A3ACA7] hover:border-[#C5A059]/40"
-                      }`}
+                        }`}
                     >
                       {g === "Child" ? "Pediatric" : g}
                     </button>
@@ -603,7 +780,39 @@ function PatientFormInner({
                   <CalendarClock className="w-3.5 h-3.5" aria-hidden="true" />
                   <span>Follow-up Schedule</span>
                 </div>
-                {renderFollowUpControls()}
+                {renderFollowUpControls(true)}
+              </div>
+
+              {/* Clinical Prescription & Symptoms Quick Editor (Optional alongside Notepad) */}
+              <div className="pt-3 border-t border-[#E8E1D5] dark:border-white/10 space-y-2.5">
+                <div className="flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wider text-[#967531] dark:text-[#E5C583]">
+                  <Pill className="w-3.5 h-3.5 text-[#C5A059]" aria-hidden="true" />
+                  <span>Prescription & Symptoms</span>
+                </div>
+                <div>
+                  <label className="block text-[10px] font-bold uppercase tracking-wider text-[#5C6B62] dark:text-[#A3ACA7] mb-1">
+                    Prescription / Remedies (Optional typed)
+                  </label>
+                  <textarea
+                    rows={2}
+                    value={prescription}
+                    onChange={(e) => setPrescription(e.target.value)}
+                    placeholder="Optional — handwritten pad saves automatically even without typing or Refine"
+                    className="w-full px-3 py-1.5 rounded-xl border border-[#C5A059]/40 bg-white dark:bg-[#070908] text-xs font-mono text-[#14221B] dark:text-[#FAF8F5] resize-none focus:outline-none focus:ring-2 focus:ring-[#C5A059]"
+                  />
+                </div>
+                <div>
+                  <label className="block text-[10px] font-bold uppercase tracking-wider text-[#5C6B62] dark:text-[#A3ACA7] mb-1">
+                    Chief Complaints Summary
+                  </label>
+                  <textarea
+                    rows={2}
+                    value={chiefComplaints}
+                    onChange={(e) => setChiefComplaints(e.target.value)}
+                    placeholder="Optional short summary..."
+                    className="w-full px-3 py-1.5 rounded-xl border border-[#E8E1D5] dark:border-white/10 bg-white dark:bg-[#070908] text-xs text-[#14221B] dark:text-[#FAF8F5] resize-none focus:outline-none focus:ring-2 focus:ring-[#C5A059]"
+                  />
+                </div>
               </div>
 
               {/* Collapsible Optional Keyboard Fields */}
@@ -684,6 +893,7 @@ function PatientFormInner({
             </aside>
           )}
         </div>
+        {closeConfirmDialog}
       </div>
     );
   }
@@ -708,9 +918,14 @@ function PatientFormInner({
             (Press ⌘+Enter to save)
           </span>
         </div>
-        <Dialog.Close className="p-1.5 rounded-lg text-[#5C6B62] hover:text-[#14221B] dark:hover:text-[#FAF8F5] transition-colors cursor-pointer">
+        <button
+          type="button"
+          onClick={requestClose}
+          aria-label="Close modal"
+          className="p-1.5 rounded-lg text-[#5C6B62] hover:text-[#14221B] dark:hover:text-[#FAF8F5] transition-colors cursor-pointer"
+        >
           <X className="w-5 h-5" />
-        </Dialog.Close>
+        </button>
       </div>
 
       {/* Main Single-Screen Consultation Form */}
@@ -764,7 +979,7 @@ function PatientFormInner({
         {/* 4. Diagnosis & Follow-up Presets Row */}
         <div className="grid grid-cols-1 sm:grid-cols-12 gap-3 items-start">
           <div className="sm:col-span-6">{renderCaseTagControls(false)}</div>
-          <div className="sm:col-span-6">{renderFollowUpControls()}</div>
+          <div className="sm:col-span-6">{renderFollowUpControls(false)}</div>
         </div>
 
         {/* 5. Collapsible Optional Details */}
@@ -854,7 +1069,7 @@ function PatientFormInner({
           <div className="flex items-center gap-2">
             <button
               type="button"
-              onClick={onClose}
+              onClick={requestClose}
               className="px-4 py-2 rounded-xl text-xs font-semibold text-[#5C6B62] dark:text-[#A3ACA7] hover:bg-black/5 dark:hover:bg-white/5 cursor-pointer"
             >
               Cancel
@@ -870,6 +1085,7 @@ function PatientFormInner({
           </div>
         </div>
       </form>
+      {closeConfirmDialog}
     </div>
   );
 }
@@ -891,14 +1107,22 @@ function PatientFormContent({
   const [noteMode, setNoteMode] = useState<"notepad" | "manual">(
     initialIsNotepad ? "notepad" : "manual"
   );
+  const closeHandlerRef = useRef<() => void>(onClose);
 
   return (
     <Dialog.Content
-      className={`fixed left-1/2 top-1/2 z-[60] -translate-x-1/2 -translate-y-1/2 border border-[#E8E1D5] dark:border-[#C5A059]/30 bg-white dark:bg-[#0D1411] shadow-[0_25px_80px_-15px_rgba(0,0,0,0.5)] overflow-hidden transition-all ${
-        noteMode === "notepad"
+      onEscapeKeyDown={(e) => {
+        e.preventDefault();
+        closeHandlerRef.current();
+      }}
+      onInteractOutside={(e) => {
+        e.preventDefault();
+        closeHandlerRef.current();
+      }}
+      className={`fixed left-1/2 top-1/2 z-[60] -translate-x-1/2 -translate-y-1/2 border border-[#E8E1D5] dark:border-[#C5A059]/30 bg-white dark:bg-[#0D1411] shadow-[0_25px_80px_-15px_rgba(0,0,0,0.5)] overflow-hidden transition-all ${noteMode === "notepad"
           ? "w-[calc(100%-0.75rem)] sm:w-[calc(100%-2rem)] h-[calc(100vh-0.75rem)] sm:h-[calc(100vh-2rem)] max-w-[1440px] rounded-2xl sm:rounded-3xl"
           : "w-[calc(100%-1.5rem)] max-w-3xl rounded-3xl"
-      }`}
+        }`}
     >
       <PatientFormInner
         onClose={onClose}
@@ -907,6 +1131,9 @@ function PatientFormContent({
         mode={mode}
         noteMode={noteMode}
         onModeChange={setNoteMode}
+        registerCloseHandler={(fn) => {
+          closeHandlerRef.current = fn;
+        }}
       />
     </Dialog.Content>
   );

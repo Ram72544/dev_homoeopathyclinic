@@ -9,6 +9,9 @@ type ModernDatePickerProps = {
   onChange: (date: string) => void;
   minDate?: string; // YYYY-MM-DD
   error?: string;
+  compact?: boolean;
+  popoverPlacement?: "bottom-left" | "top-right" | "top-left";
+  placeholder?: string;
 };
 
 const MONTH_NAMES = [
@@ -51,6 +54,9 @@ export function ModernDatePicker({
   onChange,
   minDate,
   error,
+  compact = false,
+  popoverPlacement = "bottom-left",
+  placeholder = "Select consultation date...",
 }: ModernDatePickerProps) {
   const [isOpen, setIsOpen] = useState(false);
   const containerRef = useRef<HTMLDivElement>(null);
@@ -157,7 +163,6 @@ export function ModernDatePicker({
       dateStr: string;
       isCurrentMonth: boolean;
       isDisabled: boolean;
-      isTuesday: boolean;
       isSunday: boolean;
       isToday: boolean;
       isSelected: boolean;
@@ -174,7 +179,6 @@ export function ModernDatePicker({
         dateStr: iso,
         isCurrentMonth: false,
         isDisabled: true,
-        isTuesday: prevDate.getDay() === 2,
         isSunday: prevDate.getDay() === 0,
         isToday: false,
         isSelected: false,
@@ -185,10 +189,9 @@ export function ModernDatePicker({
     for (let d = 1; d <= totalDays; d++) {
       const dateObj = new Date(viewYear, viewMonth, d);
       const iso = toISODate(dateObj);
-      const isTuesday = dateObj.getDay() === 2;
       const isSunday = dateObj.getDay() === 0;
       const isPast = dateObj < minDateObj;
-      const isDisabled = isPast || isTuesday; // Tuesday clinic closed
+      const isDisabled = isPast;
       const isTodayDate = dateObj.getTime() === today.getTime();
       const isSelected = iso === value;
 
@@ -197,7 +200,6 @@ export function ModernDatePicker({
         dateStr: iso,
         isCurrentMonth: true,
         isDisabled,
-        isTuesday,
         isSunday,
         isToday: isTodayDate,
         isSelected,
@@ -215,7 +217,6 @@ export function ModernDatePicker({
           dateStr: iso,
           isCurrentMonth: false,
           isDisabled: true,
-          isTuesday: nextDate.getDay() === 2,
           isSunday: nextDate.getDay() === 0,
           isToday: false,
           isSelected: false,
@@ -234,8 +235,12 @@ export function ModernDatePicker({
         onClick={() => setIsOpen((prev) => !prev)}
         aria-haspopup="dialog"
         aria-expanded={isOpen}
-        aria-label="Select appointment date"
-        className={`w-full flex items-center justify-between rounded-2xl border bg-[#FAF8F5]/85 dark:bg-[#141A16] px-4 py-3.5 text-sm outline-none transition-all duration-300 min-h-[48px] cursor-pointer text-left ${
+        aria-label="Select date"
+        className={`w-full flex items-center justify-between border bg-[#FAF8F5]/85 dark:bg-[#141A16] outline-none transition-all duration-300 cursor-pointer text-left ${
+          compact
+            ? "rounded-xl px-3 py-1.5 text-xs min-h-[36px]"
+            : "rounded-2xl px-4 py-3.5 text-sm min-h-[48px]"
+        } ${
           isOpen
             ? "border-[#0E7C7B] dark:border-[#E5C583] bg-white dark:bg-[#1C2420] ring-4 ring-[#C5A059]/10 shadow-md"
             : "border-[#E8E1D5] dark:border-[#C5A059]/30 hover:border-[#D5CCBE] dark:hover:border-[#E5C583]/60 focus:border-[#0E7C7B] dark:focus:border-[#E5C583]"
@@ -248,7 +253,7 @@ export function ModernDatePicker({
               : "text-[#7A8A80] dark:text-[#7A8A80]"
           }`}
         >
-          {value ? formatDisplayDate(value) : "Select consultation date..."}
+          {value ? formatDisplayDate(value) : placeholder}
         </span>
 
         <div className="flex items-center gap-2 shrink-0 text-[#7A8A80] dark:text-[#E5C583]">
@@ -276,7 +281,17 @@ export function ModernDatePicker({
             animate={{ opacity: 1, y: 0, scale: 1 }}
             exit={{ opacity: 0, y: 8, scale: 0.96 }}
             transition={{ duration: 0.2, ease: [0.16, 1, 0.3, 1] }}
-            className="absolute left-0 top-full mt-2.5 z-50 w-full sm:w-[350px] rounded-[2rem] border border-[#14221B]/15 dark:border-[#C5A059]/40 bg-[#FAF8F5]/98 dark:bg-[#0E1310]/98 p-5 shadow-[0_25px_70px_rgba(20,34,27,0.18)] dark:shadow-[0_25px_80px_rgba(0,0,0,0.85)] backdrop-blur-2xl"
+            className={`absolute z-50 border border-[#14221B]/15 dark:border-[#C5A059]/40 bg-[#FAF8F5]/98 dark:bg-[#0E1310]/98 shadow-[0_25px_70px_rgba(20,34,27,0.18)] dark:shadow-[0_25px_80px_rgba(0,0,0,0.85)] backdrop-blur-2xl ${
+              popoverPlacement === "top-right"
+                ? "right-0 bottom-full mb-2"
+                : popoverPlacement === "top-left"
+                ? "left-0 bottom-full mb-2"
+                : "left-0 top-full mt-2.5"
+            } ${
+              compact
+                ? "w-[264px] sm:w-[288px] rounded-2xl p-3.5"
+                : "w-full sm:w-[350px] rounded-[2rem] p-5"
+            }`}
           >
             {/* Header: Month / Year Navigation */}
             <div className="flex items-center justify-between pb-3.5 border-b border-[#14221B]/10 dark:border-[#C5A059]/20">
@@ -316,9 +331,7 @@ export function ModernDatePicker({
                 <span
                   key={day}
                   className={`text-[11px] font-semibold uppercase tracking-wider py-1 ${
-                    idx === 1
-                      ? "text-red-400/80 dark:text-red-400/60" // Tuesday
-                      : idx === 6
+                    idx === 6
                       ? "text-[#C5A059] dark:text-[#E5C583]" // Sunday
                       : "text-[#7A8A80] dark:text-[#A3ACA7]"
                   }`}
@@ -347,16 +360,9 @@ export function ModernDatePicker({
                     <div
                       key={cell.dateStr}
                       className="relative h-9 flex flex-col items-center justify-center rounded-xl text-xs text-[#7A8A80]/40 dark:text-white/20 select-none cursor-not-allowed bg-black/[0.02] dark:bg-white/[0.02]"
-                      title={cell.isTuesday ? "Clinic closed on Tuesdays" : "Past date unavailable"}
+                      title="Past date unavailable"
                     >
-                      <span className={cell.isTuesday ? "line-through opacity-60" : ""}>
-                        {cell.dayNumber}
-                      </span>
-                      {cell.isTuesday && (
-                        <span className="text-[7.5px] uppercase tracking-tight text-red-400/70 -mt-1 scale-90">
-                          Off
-                        </span>
-                      )}
+                      <span>{cell.dayNumber}</span>
                     </div>
                   );
                 }
@@ -394,16 +400,15 @@ export function ModernDatePicker({
                   <span>Sunday OPD</span>
                 </span>
                 <span className="flex items-center gap-1">
-                  <span className="h-1.5 w-1.5 rounded-full bg-red-400/70" />
-                  <span>Tue Off</span>
+                  <span className="h-1.5 w-1.5 rounded-full bg-[#0E7C7B]" />
+                  <span>Open All 7 Days</span>
                 </span>
               </div>
 
               <button
                 type="button"
                 onClick={handleSelectToday}
-                disabled={today.getDay() === 2}
-                className="inline-flex items-center gap-1 text-[11px] font-semibold text-[#14221B] dark:text-[#E5C583] hover:underline cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed"
+                className="inline-flex items-center gap-1 text-[11px] font-semibold text-[#14221B] dark:text-[#E5C583] hover:underline cursor-pointer"
               >
                 <Sparkles className="h-3 w-3 text-[#C5A059]" />
                 <span>Today</span>

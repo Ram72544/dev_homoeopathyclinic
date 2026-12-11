@@ -75,22 +75,21 @@ export const site = {
 
   // --- Timings --------------------------------------------------
   timings: [
-    { days: "Monday – Saturday (Morning)", hours: "10:00 AM – 1:00 PM (Except Tuesday)" },
-    { days: "Monday – Saturday (Evening)", hours: "6:00 PM – 9:00 PM (Except Tuesday)" },
+    { days: "Monday – Saturday (Morning)", hours: "10:00 AM – 1:00 PM" },
+    { days: "Monday – Saturday (Evening)", hours: "6:00 PM – 9:00 PM" },
     { days: "Sunday (Morning)", hours: "10:00 AM – 1:00 PM" },
     { days: "Sunday (Evening)", hours: "6:00 PM – 9:00 PM (Prior Appointment Only)" },
-    { days: "Tuesday", hours: "Closed (Weekly Off)" },
   ] as { days: string; hours: string }[],
 
   // --- About Doctor ---------------------------------------------
   about: {
     doctorName: "Dr. Sheetal Tiwari",
     credentials: "BHMS, MD (Homoeopathy)",
-    experience: "4+ Years Clinical Practice",
+    experience: "6+ Years Clinical Practice",
     photo: "",
     bio: [
       "Dr. Sheetal Tiwari is a qualified, registered Homoeopathic Doctor holding BHMS and MD in Homoeopathy. She practices classical homoeopathy, which means finding the exact single medicine that matches your unique body type, personality, and full health history.",
-      "With over 4 years of clinical experience, Dr. Sheetal Tiwari has successfully treated hundreds of patients across Delhi NCR and India for long-standing chronic health issues, skin allergies, digestive problems, and childhood illnesses — without heavy chemicals or side effects.",
+      "With over 6 years of clinical experience, Dr. Sheetal Tiwari has successfully treated hundreds of patients across Delhi NCR and India for long-standing chronic health issues, skin allergies, digestive problems, and childhood illnesses — without heavy chemicals or side effects.",
     ],
   },
 

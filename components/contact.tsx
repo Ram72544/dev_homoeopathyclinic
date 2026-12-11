@@ -124,7 +124,7 @@ export function Contact() {
 
                   <div className="mt-1 space-y-1 text-xs text-[#4A5D52] dark:text-[#A3ACA7]">
                     <div>
-                      <p className="font-medium text-[#14221B] dark:text-[#FAF8F5]">Monday &amp; Wednesday – Saturday:</p>
+                      <p className="font-medium text-[#14221B] dark:text-[#FAF8F5]">Monday – Saturday:</p>
                       <p className="font-light pl-2 mt-0.5">• Morning: 10:00 AM – 1:00 PM</p>
                       <p className="font-light pl-2 mt-0.5">• Evening: 6:00 PM – 9:00 PM</p>
                     </div>
@@ -133,10 +133,6 @@ export function Contact() {
                       <p className="font-medium text-[#14221B] dark:text-[#FAF8F5]">Sunday:</p>
                       <p className="font-light pl-2 mt-0.5">• Morning: 10:00 AM – 1:00 PM</p>
                       <p className="font-light pl-2 mt-0.5">• Evening: 6:00 PM – 9:00 PM (Prior Appointment Only)</p>
-                    </div>
-
-                    <div>
-                      <p className="font-medium text-[#14221B] dark:text-[#FAF8F5]">Tuesday: <span className="font-light text-[#7A8A80] dark:text-[#A3ACA7]">Closed (Weekly Off)</span></p>
                     </div>
                   </div>
                 </div>

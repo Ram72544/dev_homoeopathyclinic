@@ -1,5 +1,6 @@
 "use client";
 
+import { useState } from "react";
 import * as Dialog from "@radix-ui/react-dialog";
 import {
   X,
@@ -21,6 +22,7 @@ import {
   Download,
 } from "lucide-react";
 import { PatientRecord } from "@/lib/patient-types";
+import { isPlaceholderPrescription } from "@/lib/patient-history";
 
 interface PatientDetailModalProps {
   isOpen: boolean;
@@ -63,6 +65,8 @@ export function PatientDetailModal({
   onDelete,
   onAddRevisit,
 }: PatientDetailModalProps) {
+  const [selectedNoteIdx, setSelectedNoteIdx] = useState<number | "all">("all");
+
   if (!patient) return null;
 
   function handlePrint() {
@@ -70,6 +74,84 @@ export function PatientDetailModal({
   }
 
   const visits = patient.visitHistory || [];
+
+  // Build deduplicated list of all handwritten notes across noteHistory, visitHistory & top-level
+  const allNoteRevisions = (() => {
+    const items: Array<{
+      id: string;
+      label: string;
+      dateStr: string;
+      prescription?: string;
+      chiefComplaints?: string;
+      handwrittenNote?: string;
+    }> = [];
+    const seenImgs = new Set<string>();
+
+    const rawRevs = patient.noteHistory || [];
+    for (let i = 0; i < rawRevs.length; i++) {
+      const r = rawRevs[i];
+      if (!r.handwrittenNote) continue;
+      seenImgs.add(r.handwrittenNote);
+      items.push({
+        id: r.revisionId || `rev_${i}`,
+        label:
+          r.label ||
+          (r.type === "initial"
+            ? "Initial Note"
+            : r.type === "revisit"
+              ? "Revisit Note"
+              : `Update #${i + 1}`),
+        dateStr: r.savedAt
+          ? new Date(r.savedAt).toLocaleString("en-IN", {
+              day: "2-digit",
+              month: "short",
+              year: "numeric",
+              hour: "2-digit",
+              minute: "2-digit",
+            })
+          : r.visitDate,
+        prescription: r.prescription,
+        chiefComplaints: r.chiefComplaints,
+        handwrittenNote: r.handwrittenNote,
+      });
+    }
+
+    for (let i = 0; i < visits.length; i++) {
+      const v = visits[i];
+      if (v.handwrittenNote && !seenImgs.has(v.handwrittenNote)) {
+        seenImgs.add(v.handwrittenNote);
+        items.push({
+          id: v.visitId || `visit_${i}`,
+          label: `Visit #${i + 1}`,
+          dateStr: v.visitDate,
+          prescription: v.prescription,
+          chiefComplaints: v.chiefComplaints,
+          handwrittenNote: v.handwrittenNote,
+        });
+      }
+    }
+
+    if (patient.handwrittenNote && !seenImgs.has(patient.handwrittenNote)) {
+      items.push({
+        id: "latest_note",
+        label: "Latest Note",
+        dateStr: patient.updatedAt
+          ? new Date(patient.updatedAt).toLocaleString("en-IN", {
+              day: "2-digit",
+              month: "short",
+              year: "numeric",
+              hour: "2-digit",
+              minute: "2-digit",
+            })
+          : patient.visitDate,
+        prescription: patient.prescription,
+        chiefComplaints: patient.chiefComplaints,
+        handwrittenNote: patient.handwrittenNote,
+      });
+    }
+
+    return items;
+  })();
 
   return (
     <Dialog.Root open={isOpen} onOpenChange={(open) => !open && onClose()}>
@@ -226,47 +308,127 @@ export function PatientDetailModal({
                 )}
               </div>
 
-              {/* Latest Prescription */}
-              <div className="p-4 rounded-2xl border border-[#C5A059]/30 bg-[#C5A059]/5 dark:bg-[#C5A059]/10 shadow-sm md:col-span-2">
-                <div className="flex items-center gap-2 mb-2 text-xs font-bold text-[#967531] dark:text-[#E5C583] uppercase tracking-wider">
-                  <Pill className="w-4 h-4 text-[#C5A059]" />
-                  <span>Prescription / Homoeopathic Remedies Given</span>
+              {/* Latest Prescription (hidden when only a placeholder and handwritten note exists) */}
+              {(!isPlaceholderPrescription(patient.prescription) ||
+                allNoteRevisions.length === 0) && (
+                <div className="p-4 rounded-2xl border border-[#C5A059]/30 bg-[#C5A059]/5 dark:bg-[#C5A059]/10 shadow-sm md:col-span-2">
+                  <div className="flex items-center gap-2 mb-2 text-xs font-bold text-[#967531] dark:text-[#E5C583] uppercase tracking-wider">
+                    <Pill className="w-4 h-4 text-[#C5A059]" />
+                    <span>Prescription / Homoeopathic Remedies Given</span>
+                  </div>
+                  <p className="text-xs sm:text-sm font-mono text-[#14221B] dark:text-[#FAF8F5] whitespace-pre-wrap leading-relaxed font-semibold">
+                    {patient.prescription}
+                  </p>
                 </div>
-                <p className="text-xs sm:text-sm font-mono text-[#14221B] dark:text-[#FAF8F5] whitespace-pre-wrap leading-relaxed font-semibold">
-                  {patient.prescription}
-                </p>
-              </div>
+              )}
 
-              {/* Handwritten Notepad */}
-              {patient.handwrittenNote && (
-                <div className="p-4 rounded-2xl border border-[#C5A059]/30 bg-white dark:bg-[#090D0B] shadow-sm md:col-span-2">
-                  <div className="flex items-center justify-between gap-2 mb-2.5">
+              {/* Handwritten Notepad & Full Revision History */}
+              {allNoteRevisions.length > 0 && (
+                <div className="p-4 rounded-2xl border border-[#C5A059]/30 bg-white dark:bg-[#090D0B] shadow-sm md:col-span-2 space-y-3">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
                     <div className="flex items-center gap-2 text-xs font-bold text-[#967531] dark:text-[#E5C583] uppercase tracking-wider">
                       <PenTool className="w-4 h-4 text-[#C5A059]" aria-hidden="true" />
-                      <span>Handwritten Notepad</span>
+                      <span>
+                        Handwritten Notepad ({allNoteRevisions.length}{" "}
+                        {allNoteRevisions.length === 1 ? "Version" : "Saved Versions"})
+                      </span>
                     </div>
-                    <a
-                      href={patient.handwrittenNote}
-                      download={`${patient.patientNo || "patient"}_note.png`}
-                      className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg border border-[#E8E1D5] dark:border-white/10 text-[11px] font-semibold text-[#14221B] dark:text-[#FAF8F5] hover:bg-black/5 dark:hover:bg-white/5"
-                    >
-                      <Download className="w-3 h-3" aria-hidden="true" />
-                      <span>Save PNG</span>
-                    </a>
+
+                    {allNoteRevisions.length > 1 && (
+                      <div className="flex flex-wrap items-center gap-1">
+                        <button
+                          type="button"
+                          onClick={() => setSelectedNoteIdx("all")}
+                          className={`px-2.5 py-1 rounded-lg text-[11px] font-semibold cursor-pointer border ${
+                            selectedNoteIdx === "all"
+                              ? "bg-[#0D2820] dark:bg-[#C5A059] text-white dark:text-[#08170F] border-transparent"
+                              : "border-[#E8E1D5] dark:border-white/15 text-[#5C6B62] dark:text-[#A3ACA7]"
+                          }`}
+                        >
+                          All ({allNoteRevisions.length})
+                        </button>
+                        {allNoteRevisions.map((rev, idx) => (
+                          <button
+                            key={rev.id}
+                            type="button"
+                            onClick={() => setSelectedNoteIdx(idx)}
+                            className={`px-2.5 py-1 rounded-lg text-[11px] font-semibold cursor-pointer border ${
+                              selectedNoteIdx === idx
+                                ? "bg-[#0E7C7B] text-white border-[#0E7C7B]"
+                                : "border-[#E8E1D5] dark:border-white/15 text-[#5C6B62] dark:text-[#A3ACA7]"
+                            }`}
+                          >
+                            #{idx + 1}
+                          </button>
+                        ))}
+                      </div>
+                    )}
                   </div>
-                  <figure className="rounded-xl border border-[#E8E1D5] overflow-auto max-h-[420px] bg-[#FFFDF9]">
-                    {/* eslint-disable-next-line @next/next/no-img-element */}
-                    <img
-                      src={patient.handwrittenNote}
-                      alt={`Handwritten clinical note for ${patient.fullName}`}
-                      className="w-full h-auto block"
-                      style={{
-                        backgroundImage:
-                          "radial-gradient(rgba(148, 138, 120, 0.38) 1.15px, transparent 1.15px)",
-                        backgroundSize: "24px 24px",
-                      }}
-                    />
-                  </figure>
+
+                  <div className="space-y-4">
+                    {(selectedNoteIdx === "all"
+                      ? [...allNoteRevisions].reverse()
+                      : [allNoteRevisions[selectedNoteIdx] || allNoteRevisions[allNoteRevisions.length - 1]]
+                    ).map((rev) => (
+                      <div
+                        key={rev.id}
+                        className="rounded-xl border border-[#E8E1D5] dark:border-white/10 overflow-hidden bg-[#FAF8F5] dark:bg-[#070908]"
+                      >
+                        <div className="px-3 py-2 border-b border-[#E8E1D5] dark:border-white/10 flex flex-wrap items-center justify-between gap-2 text-[11px]">
+                          <div className="flex items-center gap-2">
+                            <span className="font-bold text-[#14221B] dark:text-[#FAF8F5]">
+                              {rev.label}
+                            </span>
+                            <span className="text-[#5C6B62] dark:text-[#A3ACA7]">
+                              • {rev.dateStr}
+                            </span>
+                          </div>
+                          {rev.handwrittenNote && (
+                            <a
+                              href={rev.handwrittenNote}
+                              download={`${patient.patientNo || "patient"}_${rev.id}.png`}
+                              className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md border border-[#E8E1D5] dark:border-white/10 text-[10px] font-semibold text-[#14221B] dark:text-[#FAF8F5] hover:bg-black/5 dark:hover:bg-white/5"
+                            >
+                              <Download className="w-3 h-3" aria-hidden="true" />
+                              <span>Save PNG</span>
+                            </a>
+                          )}
+                        </div>
+                        {((rev.prescription &&
+                          !isPlaceholderPrescription(rev.prescription)) ||
+                          rev.chiefComplaints) && (
+                          <div className="px-3 py-1.5 border-b border-[#E8E1D5]/70 dark:border-white/5 flex flex-wrap gap-3 text-[11px] text-[#4D5C53] dark:text-[#B8C2BC]">
+                            {rev.prescription &&
+                              !isPlaceholderPrescription(rev.prescription) && (
+                                <span>
+                                  <strong>Rx:</strong> {rev.prescription}
+                                </span>
+                              )}
+                            {rev.chiefComplaints && (
+                              <span>
+                                <strong>Notes:</strong> {rev.chiefComplaints}
+                              </span>
+                            )}
+                          </div>
+                        )}
+                        {rev.handwrittenNote && (
+                          <figure className="p-3 bg-[#FFFDF9] flex justify-center">
+                            {/* eslint-disable-next-line @next/next/no-img-element */}
+                            <img
+                              src={rev.handwrittenNote}
+                              alt={`${rev.label} handwritten clinical note for ${patient.fullName}`}
+                              className="w-auto max-w-full max-h-[520px] h-auto block object-contain rounded-lg"
+                              style={{
+                                backgroundImage:
+                                  "radial-gradient(rgba(148, 138, 120, 0.38) 1.15px, transparent 1.15px)",
+                                backgroundSize: "24px 24px",
+                              }}
+                            />
+                          </figure>
+                        )}
+                      </div>
+                    ))}
+                  </div>
                 </div>
               )}
 
@@ -360,21 +522,27 @@ export function PatientDetailModal({
                             {v.chiefComplaints}
                           </p>
                         </div>
-                        <div>
-                          <span className="text-[10px] text-[#5C6B62] uppercase tracking-wider block font-semibold">
-                            Prescription Given
-                          </span>
-                          <p className="text-xs font-mono font-semibold text-[#14221B] dark:text-[#FAF8F5]">
-                            {v.prescription}
-                          </p>
-                        </div>
+                        {(!isPlaceholderPrescription(v.prescription) ||
+                          !v.handwrittenNote) && (
+                          <div>
+                            <span className="text-[10px] text-[#5C6B62] uppercase tracking-wider block font-semibold">
+                              Prescription Given
+                            </span>
+                            <p className="text-xs font-mono font-semibold text-[#14221B] dark:text-[#FAF8F5]">
+                              {v.prescription}
+                            </p>
+                          </div>
+                        )}
                       </div>
                       {v.notes && (
                         <div className="text-[11px] text-[#5C6B62] dark:text-[#A3ACA7] italic">
                           Notes: {v.notes}
                         </div>
                       )}
-                      {v.handwrittenNote && (
+                      {v.handwrittenNote &&
+                        !allNoteRevisions.some(
+                          (rev) => rev.handwrittenNote === v.handwrittenNote
+                        ) && (
                         <div className="pt-2">
                           <span className="text-[10px] text-[#967531] dark:text-[#E5C583] uppercase tracking-wider block font-semibold mb-1">
                             Handwritten Note
@@ -383,7 +551,7 @@ export function PatientDetailModal({
                           <img
                             src={v.handwrittenNote}
                             alt={`Handwritten visit note from ${v.visitDate}`}
-                            className="w-full max-w-xl h-auto rounded-xl border border-[#E8E1D5] bg-[#FFFDF9]"
+                            className="w-auto max-w-full max-h-[420px] h-auto object-contain rounded-xl border border-[#E8E1D5] bg-[#FFFDF9]"
                           />
                         </div>
                       )}

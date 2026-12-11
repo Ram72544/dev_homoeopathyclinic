@@ -10,6 +10,19 @@ export interface ExtraFreeformNotes {
   email?: string;
 }
 
+export interface NoteRevision {
+  revisionId: string;
+  savedAt: string; // ISO string
+  visitDate: string; // YYYY-MM-DD
+  type: "initial" | "edit" | "revisit";
+  label?: string;
+  chiefComplaints?: string;
+  diagnosis?: string;
+  prescription?: string;
+  handwrittenNote?: string;
+  handwrittenStrokes?: string;
+}
+
 export interface ClinicalVisit {
   visitId: string;
   visitDate: string; // YYYY-MM-DD
@@ -44,6 +57,7 @@ export interface PatientRecord {
   handwrittenNote?: string;
   handwrittenStrokes?: string;
   extraFreeformNotes?: ExtraFreeformNotes;
+  noteHistory?: NoteRevision[];
 
   // 3. Visit Details (Initial / Latest)
   visitDate: string; // YYYY-MM-DD
@@ -62,7 +76,7 @@ export interface PatientRecord {
   updatedAt: string; // ISO string
 }
 
-export type PatientFormData = Omit<PatientRecord, "id" | "patientNo" | "totalVisits" | "visitHistory" | "createdAt" | "updatedAt"> & {
+export type PatientFormData = Omit<PatientRecord, "id" | "patientNo" | "totalVisits" | "visitHistory" | "noteHistory" | "createdAt" | "updatedAt"> & {
   id?: string;
   patientNo?: string;
   visitNotes?: string;

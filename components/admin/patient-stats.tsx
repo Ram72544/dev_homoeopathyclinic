@@ -85,24 +85,20 @@ export function PatientStats({ patients }: PatientStatsProps) {
   ];
 
   return (
-    <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4 mb-6">
+    <div className="grid grid-cols-2 lg:grid-cols-4 gap-4 sm:gap-5">
       {stats.map((stat) => {
         const Icon = stat.icon;
         return (
           <div
             key={stat.label}
-            className="group relative overflow-hidden p-4 sm:p-5 rounded-2xl border border-[#E8E1D5] dark:border-white/10 bg-white/85 dark:bg-[#0D1411]/85 backdrop-blur-xl shadow-xs dark:shadow-[inset_0_1px_0_rgba(255,255,255,0.05)] transition-all duration-200 hover:-translate-y-0.5 hover:border-[#C5A059]/40 hover:shadow-md"
+            className="group relative overflow-hidden p-5 sm:p-6 rounded-2xl border border-[#E8E1D5]/90 dark:border-white/10 bg-white/90 dark:bg-[#0D1411]/90 backdrop-blur-xl shadow-[0_6px_24px_-14px_rgba(20,34,27,0.08)] dark:shadow-[inset_0_1px_0_rgba(255,255,255,0.05)] transition-all duration-200 hover:-translate-y-0.5 hover:border-[#C5A059]/45 hover:shadow-md"
           >
-            <div
-              className={`absolute inset-x-0 top-0 h-[2px] bg-gradient-to-r ${stat.accentBar}`}
-              aria-hidden="true"
-            />
-            <div className="flex items-start justify-between gap-2">
+            <div className="flex items-start justify-between gap-3">
               <div className="min-w-0">
-                <p className="text-[11px] font-semibold uppercase tracking-wider text-[#5C6B62] dark:text-[#A3ACA7] truncate">
+                <p className="text-[11px] font-semibold uppercase tracking-[0.1em] text-[#6B766F] dark:text-[#A3ACA7] truncate">
                   {stat.label}
                 </p>
-                <div className="mt-2 text-2xl sm:text-3xl font-serif font-bold tabular-nums text-[#14221B] dark:text-[#FAF8F5]">
+                <div className="mt-2.5 text-3xl sm:text-[32px] leading-none font-serif font-bold tabular-nums text-[#14221B] dark:text-[#FAF8F5]">
                   {stat.value}
                 </div>
               </div>
@@ -112,7 +108,7 @@ export function PatientStats({ patients }: PatientStatsProps) {
                 <Icon className={`w-4 h-4 ${stat.iconColor}`} aria-hidden="true" />
               </div>
             </div>
-            <p className="text-[11px] text-[#5C6B62] dark:text-[#A3ACA7] mt-2 font-medium">
+            <p className="text-xs text-[#6B766F] dark:text-[#A3ACA7] mt-3 font-medium">
               {stat.subtext}
             </p>
           </div>

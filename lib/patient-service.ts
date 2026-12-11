@@ -1,6 +1,7 @@
 import {
   collection,
   doc,
+  getDoc,
   getDocs,
   addDoc,
   updateDoc,
@@ -10,6 +11,28 @@ import {
 } from "firebase/firestore";
 import { db, isFirebaseConfigured } from "./firebase";
 import { PatientRecord, PatientFormData, ClinicalVisit } from "./patient-types";
+import {
+  buildInitialNoteHistory,
+  mergePatientUpdateWithHistory,
+  generateNextPatientNo,
+  findOutOfSequencePatientUpdates,
+} from "./patient-history";
+
+function stripUndefinedDeep<T>(value: T): T {
+  if (Array.isArray(value)) {
+    return value.map((item) => stripUndefinedDeep(item)) as unknown as T;
+  }
+  if (value && typeof value === "object") {
+    const out: Record<string, unknown> = {};
+    for (const [k, v] of Object.entries(value as Record<string, unknown>)) {
+      if (v !== undefined) {
+        out[k] = stripUndefinedDeep(v);
+      }
+    }
+    return out as T;
+  }
+  return value;
+}
 
 const FIRESTORE_COLLECTION = "patients";
 
@@ -44,6 +67,7 @@ export async function getPatients(): Promise<{
           handwrittenNote: data.handwrittenNote || undefined,
           handwrittenStrokes: data.handwrittenStrokes || undefined,
           extraFreeformNotes: data.extraFreeformNotes || undefined,
+          noteHistory: Array.isArray(data.noteHistory) ? data.noteHistory : undefined,
           visitDate: data.visitDate || "",
           diagnosis: data.diagnosis || "",
           prescription: data.prescription || "",
@@ -54,6 +78,26 @@ export async function getPatients(): Promise<{
           updatedAt: data.updatedAt || new Date().toISOString(),
         });
       });
+
+      const firestore = db;
+      const sequenceFixes = findOutOfSequencePatientUpdates(patients);
+      if (sequenceFixes.length > 0 && firestore) {
+        const fixMap = new Map(sequenceFixes.map((u) => [u.id, u.patientNo]));
+        await Promise.all(
+          sequenceFixes.map((u) =>
+            updateDoc(doc(firestore, FIRESTORE_COLLECTION, u.id), {
+              patientNo: u.patientNo,
+            }).catch((err) => {
+              console.warn(`Failed to update patientNo for ${u.id}:`, err);
+            })
+          )
+        );
+        for (const p of patients) {
+          const nextNo = fixMap.get(p.id);
+          if (nextNo) p.patientNo = nextNo;
+        }
+      }
+
       return { patients, source: "firestore" };
     } catch (err: unknown) {
       firestoreError = err instanceof Error ? err.message : String(err);
@@ -85,8 +129,13 @@ export async function createPatient(formData: PatientFormData): Promise<{
   if (isFirebaseConfigured() && db) {
     try {
       const year = new Date().getFullYear();
-      const randomSuffix = Math.floor(1000 + Math.random() * 9000);
-      const patientNo = `DSH-${year}-${randomSuffix}`;
+      const existingSnapshot = await getDocs(collection(db, FIRESTORE_COLLECTION));
+      const existingNos: Array<Pick<PatientRecord, "patientNo">> = [];
+      existingSnapshot.forEach((d) => {
+        const raw = d.data();
+        existingNos.push({ patientNo: raw.patientNo || "" });
+      });
+      const patientNo = generateNextPatientNo(existingNos, year);
 
       const initialVisit: ClinicalVisit = {
         visitId: `v_${Date.now()}`,
@@ -117,6 +166,15 @@ export async function createPatient(formData: PatientFormData): Promise<{
         handwrittenNote: formData.handwrittenNote || "",
         handwrittenStrokes: formData.handwrittenStrokes || "",
         extraFreeformNotes: formData.extraFreeformNotes || {},
+        noteHistory: buildInitialNoteHistory({
+          visitDate,
+          createdAt: nowIso,
+          chiefComplaints: formData.chiefComplaints.trim(),
+          diagnosis: formData.diagnosis.trim(),
+          prescription: formData.prescription.trim(),
+          handwrittenNote: formData.handwrittenNote || undefined,
+          handwrittenStrokes: formData.handwrittenStrokes || undefined,
+        }),
         visitDate,
         diagnosis: formData.diagnosis.trim(),
         prescription: formData.prescription.trim(),
@@ -166,30 +224,66 @@ export async function updatePatient(
   if (isFirebaseConfigured() && db) {
     try {
       const docRef = doc(db, FIRESTORE_COLLECTION, id);
-      const updatePayload: Record<string, unknown> = {
-        ...data,
-        updatedAt: nowIso,
-      };
-      delete updatePayload.id;
-      for (const key of Object.keys(updatePayload)) {
-        if (updatePayload[key] === undefined) {
-          delete updatePayload[key];
-        }
-      }
-      if ("handwrittenNote" in data && !data.handwrittenNote) {
-        updatePayload.handwrittenNote = "";
-      }
-      if ("handwrittenStrokes" in data && !data.handwrittenStrokes) {
-        updatePayload.handwrittenStrokes = "";
-      }
-      if ("extraFreeformNotes" in data && !data.extraFreeformNotes) {
-        updatePayload.extraFreeformNotes = {};
+      const snap = await getDoc(docRef);
+      const { isRevisit, ...restData } = data;
+
+      if (snap.exists()) {
+        const raw = snap.data();
+        const existing: PatientRecord = {
+          id: snap.id,
+          patientNo: raw.patientNo || `DSH-${snap.id.slice(0, 6)}`,
+          fullName: raw.fullName || "",
+          age: raw.age || "",
+          dob: raw.dob,
+          gender: raw.gender || "Female",
+          phone: raw.phone || "",
+          email: raw.email,
+          address: raw.address || "",
+          chiefComplaints: raw.chiefComplaints || "",
+          pastMedicalHistory: raw.pastMedicalHistory,
+          allergies: raw.allergies,
+          handwrittenNote: raw.handwrittenNote || undefined,
+          handwrittenStrokes: raw.handwrittenStrokes || undefined,
+          extraFreeformNotes: raw.extraFreeformNotes || undefined,
+          noteHistory: Array.isArray(raw.noteHistory) ? raw.noteHistory : undefined,
+          visitDate: raw.visitDate || "",
+          diagnosis: raw.diagnosis || "",
+          prescription: raw.prescription || "",
+          nextFollowUpDate: raw.nextFollowUpDate,
+          totalVisits: raw.totalVisits || 1,
+          visitHistory: Array.isArray(raw.visitHistory) ? raw.visitHistory : [],
+          createdAt: raw.createdAt || nowIso,
+          updatedAt: raw.updatedAt || nowIso,
+        };
+
+        const merged = mergePatientUpdateWithHistory(
+          existing,
+          restData,
+          Boolean(isRevisit),
+          nowIso
+        );
+
+        const updatePayload = stripUndefinedDeep({
+          ...merged,
+          handwrittenNote: merged.handwrittenNote || "",
+          handwrittenStrokes: merged.handwrittenStrokes || "",
+          extraFreeformNotes: merged.extraFreeformNotes || {},
+        }) as Record<string, unknown>;
+        delete updatePayload.id;
+
+        await updateDoc(docRef, updatePayload);
+        return { patient: merged, source: "firestore" };
       }
 
+      const updatePayload = stripUndefinedDeep({
+        ...restData,
+        updatedAt: nowIso,
+      }) as Record<string, unknown>;
+      delete updatePayload.id;
       await updateDoc(docRef, updatePayload);
 
       return {
-        patient: { id, ...data } as PatientRecord,
+        patient: { id, ...restData } as PatientRecord,
         source: "firestore",
       };
     } catch (firestoreErr) {
