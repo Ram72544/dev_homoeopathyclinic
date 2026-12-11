@@ -548,6 +548,17 @@ export function RepertoryStudio() {
     setActiveClipboardId(newId);
   }
 
+  function removeClipboard(id: string) {
+    if (clipboards.length <= 1) return;
+    const idx = clipboards.findIndex((cb) => cb.id === id);
+    const next = clipboards.filter((cb) => cb.id !== id);
+    setClipboards(next);
+    if (id === activeClipboardId && next.length > 0) {
+      const fallback = next[Math.min(idx, next.length - 1)] || next[0];
+      setActiveClipboardId(fallback.id);
+    }
+  }
+
   function clearActiveClipboard() {
     setClipboards((prev) =>
       prev.map((cb) => (cb.id === activeClipboardId ? { ...cb, items: [] } : cb))
@@ -834,32 +845,34 @@ export function RepertoryStudio() {
                 </div>
               )}
 
-              <select
-                value={searchChapterId}
-                onChange={(e) => {
-                  const id = Number(e.target.value);
-                  setSearchChapterId(id);
-                  if (id > 0 && !hasActiveSearch) {
-                    setActiveChapterId(id);
-                    setMotherId(0);
-                    loadBranch({ chapterId: id, motherId: 0, offset: 0 });
-                  }
-                }}
-                aria-label="Filter search by chapter"
-                title="Scope search to all chapters or a specific chapter"
-                className={`h-9 px-2.5 rounded-xl border text-[11px] font-semibold cursor-pointer ${
-                  searchChapterId > 0
-                    ? "border-[#C5A059] bg-[#C5A059]/15 text-[#967531] dark:text-[#E5C583]"
-                    : "border-[#E8E1D5] dark:border-white/15 bg-white dark:bg-[#070908] text-[#14221B] dark:text-[#FAF8F5]"
-                }`}
-              >
-                <option value={0}>All Chapters</option>
-                {chapters.map((ch) => (
-                  <option key={ch.id} value={ch.id}>
-                    {ch.name} ({ch.rubricCount})
-                  </option>
-                ))}
-              </select>
+              {!isChaptersOpen && (
+                <select
+                  value={searchChapterId}
+                  onChange={(e) => {
+                    const id = Number(e.target.value);
+                    setSearchChapterId(id);
+                    if (id > 0 && !hasActiveSearch) {
+                      setActiveChapterId(id);
+                      setMotherId(0);
+                      loadBranch({ chapterId: id, motherId: 0, offset: 0 });
+                    }
+                  }}
+                  aria-label="Filter search by chapter"
+                  title="Scope search to all chapters or a specific chapter"
+                  className={`h-9 px-2.5 rounded-xl border text-[11px] font-semibold cursor-pointer ${
+                    searchChapterId > 0
+                      ? "border-[#C5A059] bg-[#C5A059]/15 text-[#967531] dark:text-[#E5C583]"
+                      : "border-[#E8E1D5] dark:border-white/15 bg-white dark:bg-[#070908] text-[#14221B] dark:text-[#FAF8F5]"
+                  }`}
+                >
+                  <option value={0}>All Chapters</option>
+                  {chapters.map((ch) => (
+                    <option key={ch.id} value={ch.id}>
+                      {ch.name} ({ch.rubricCount})
+                    </option>
+                  ))}
+                </select>
+              )}
 
               <select
                 value={minGradeFilter}
@@ -1027,15 +1040,51 @@ export function RepertoryStudio() {
           </div>
 
           <div className="flex-1 overflow-y-auto p-1.5 space-y-0.5">
+            {hasActiveSearch && searchMode === "rubric" && (
+              <button
+                type="button"
+                onClick={() => setSearchChapterId(0)}
+                className={`w-full px-2.5 py-1.5 rounded-xl text-left flex items-center justify-between transition-colors cursor-pointer ${
+                  leftFontLevel === 0
+                    ? "text-xs"
+                    : leftFontLevel === 1
+                    ? "text-[13px]"
+                    : leftFontLevel === 2
+                    ? "text-sm py-2"
+                    : "text-[15px] py-2"
+                } ${
+                  searchChapterId === 0
+                    ? "bg-[#0E7C7B] text-white font-semibold"
+                    : "text-[#14221B] dark:text-[#D5DDD8] hover:bg-black/5 dark:hover:bg-white/5"
+                }`}
+              >
+                <span className="truncate">All Chapters</span>
+                <span
+                  className={`text-[10px] ml-1 shrink-0 ${
+                    searchChapterId === 0 ? "opacity-80" : "text-[#5C6B62] dark:text-[#808A85]"
+                  }`}
+                >
+                  {chapters.length}
+                </span>
+              </button>
+            )}
             {chapters.map((ch) => {
-              const active = ch.id === activeChapterId && !hasActiveSearch;
+              const isSearchScoping = hasActiveSearch && searchMode === "rubric";
+              const active = isSearchScoping
+                ? ch.id === searchChapterId
+                : ch.id === activeChapterId && !hasActiveSearch;
               return (
                 <button
                   key={ch.id}
                   type="button"
                   onClick={() => {
+                    if (isSearchScoping) {
+                      setSearchChapterId(ch.id === searchChapterId ? 0 : ch.id);
+                      return;
+                    }
                     setSearchQuery("");
                     setSearchTerms([]);
+                    setSearchChapterId(0);
                     setFilterRemedyId(0);
                     setFilterRemedyQuery("");
                     setActiveChapterId(ch.id);
@@ -1052,7 +1101,9 @@ export function RepertoryStudio() {
                       : "text-[15px] py-2"
                   } ${
                     active
-                      ? "bg-[#0D2820] dark:bg-[#C5A059] text-white dark:text-[#08170F] font-semibold"
+                      ? isSearchScoping
+                        ? "bg-[#0E7C7B] text-white font-semibold"
+                        : "bg-[#0D2820] dark:bg-[#C5A059] text-white dark:text-[#08170F] font-semibold"
                       : "text-[#14221B] dark:text-[#D5DDD8] hover:bg-black/5 dark:hover:bg-white/5"
                   }`}
                 >
@@ -1108,6 +1159,19 @@ export function RepertoryStudio() {
                     ? `Boericke Materia Medica Matches (${effectiveMmHits.length})`
                     : `Rubric Matches (${effectiveSearchTotal.toLocaleString()})`}
                 </span>
+                {searchMode === "rubric" && searchChapterId > 0 && (
+                  <button
+                    type="button"
+                    onClick={() => setSearchChapterId(0)}
+                    title="Click to search across all chapters"
+                    className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-[#0E7C7B]/12 text-[#0E7C7B] dark:text-[#2DD4BF] border border-[#0E7C7B]/30 text-[11px] font-semibold hover:bg-[#0E7C7B]/20 cursor-pointer"
+                  >
+                    <span>
+                      {chapters.find((c) => c.id === searchChapterId)?.name || "Chapter"}
+                    </span>
+                    <X className="w-3 h-3" />
+                  </button>
+                )}
                 {isSearching && <Loader2 className="w-3.5 h-3.5 animate-spin text-[#C5A059]" />}
               </div>
             ) : (
@@ -1447,19 +1511,41 @@ export function RepertoryStudio() {
               <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar">
                 {clipboards.map((cb) => {
                   const active = cb.id === activeClipboardId;
+                  const shortName = cb.name.split("•")[0].trim();
                   return (
-                    <button
+                    <div
                       key={cb.id}
-                      type="button"
-                      onClick={() => setActiveClipboardId(cb.id)}
-                      className={`h-7 px-2.5 rounded-lg text-[11px] font-semibold whitespace-nowrap cursor-pointer border ${
+                      className={`inline-flex items-center h-7 rounded-lg text-[11px] font-semibold whitespace-nowrap border shrink-0 ${
                         active
                           ? "border-[#C5A059] bg-[#C5A059] text-[#08170F]"
                           : "border-[#E8E1D5] dark:border-white/15 text-[#5C6B62] dark:text-[#A3ACA7]"
                       }`}
                     >
-                      {cb.name.split("•")[0].trim()} ({cb.items.length})
-                    </button>
+                      <button
+                        type="button"
+                        onClick={() => setActiveClipboardId(cb.id)}
+                        className={`h-full cursor-pointer ${
+                          clipboards.length > 1 ? "pl-2.5 pr-1.5" : "px-2.5"
+                        }`}
+                      >
+                        {shortName} ({cb.items.length})
+                      </button>
+                      {clipboards.length > 1 && (
+                        <button
+                          type="button"
+                          onClick={() => removeClipboard(cb.id)}
+                          aria-label={`Remove ${shortName}`}
+                          title={`Remove ${shortName}`}
+                          className={`h-full pr-1.5 pl-0.5 flex items-center cursor-pointer transition-colors ${
+                            active
+                              ? "text-[#08170F]/70 hover:text-[#08170F]"
+                              : "text-[#5C6B62]/70 hover:text-red-500 dark:text-[#A3ACA7]/70 dark:hover:text-red-400"
+                          }`}
+                        >
+                          <X className="w-3 h-3" />
+                        </button>
+                      )}
+                    </div>
                   );
                 })}
                 <button
