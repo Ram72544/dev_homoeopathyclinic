@@ -45,7 +45,7 @@ export function Footer() {
       <div className="relative z-10 mx-auto max-w-[1536px] px-3 sm:px-6 lg:px-10">
 
         {/* Floating Minimalist Luxury Glass Footer Card */}
-        <div className="rounded-[2.5rem] border border-white/90 dark:border-[#C5A059]/35 bg-white/85 dark:bg-[#0E1310]/90 p-6 sm:p-8 lg:p-10 backdrop-blur-2xl shadow-[0_20px_60px_-15px_rgba(20,34,27,0.06),0_1px_2px_rgba(255,255,255,0.9)_inset] dark:shadow-[0_20px_60px_-15px_rgba(0,0,0,0.6)]">
+        <div className="rounded-[2.5rem] border border-white/90 dark:border-[#C5A059]/35 bg-white/92 dark:bg-[#0E1310]/94 p-6 sm:p-8 lg:p-10 backdrop-blur-md shadow-[0_20px_60px_-15px_rgba(20,34,27,0.06),0_1px_2px_rgba(255,255,255,0.9)_inset] dark:shadow-[0_20px_60px_-15px_rgba(0,0,0,0.6)]">
 
           {/* Top Brand & Action Row */}
           <div className="flex flex-col md:flex-row items-center justify-between gap-6 pb-8 border-b border-[#14221B]/10 dark:border-white/10">
@@ -60,7 +60,7 @@ export function Footer() {
                   height={256}
                   sizes="48px"
                   unoptimized
-                  className="h-full w-full object-contain transition-all duration-300 dark:drop-shadow-[0_0_14px_rgba(229,197,131,0.28)]"
+                  className="h-full w-full object-contain dark:drop-shadow-[0_0_14px_rgba(229,197,131,0.28)]"
                 />
               </div>
               <div className="leading-tight shrink-0 flex flex-col justify-center text-left">

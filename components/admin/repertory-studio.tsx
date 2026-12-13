@@ -24,10 +24,17 @@ import {
 } from "lucide-react";
 import type {
   AnalyzedRemedyColumn,
-  BoerickeMmChapter,
   CaseClipboard,
+  ClinicalSection,
   ClipboardRubricItem,
+  DifferentialRemedyEntry,
   MmSearchHit,
+  PhilosophySearchHit,
+  PolarityPairSuggestion,
+  RemedyKingdom,
+  RemedyMiasm,
+  RemedyRelationshipGraph,
+  RemedyThermal,
   RepertoryAnalysisStrategy,
   RepertoryChapter,
   RepertoryRemedy,
@@ -35,11 +42,12 @@ import type {
   RepertoryStats,
 } from "@/lib/repertory-types";
 import type { PatientRecord } from "@/lib/patient-types";
+import { ChaptersPanel } from "./chapters-panel";
 
-const CLIPBOARDS_STORAGE_KEY = "clinic_repertory_clipboards_v1";
+const CLIPBOARDS_STORAGE_KEY = "vitalis_repertory_clipboards_v2";
 
-function renderBoerickeFormattedText(text: string) {
-  // Parse *italicized keynotes* safely into React spans
+function renderHighlightedClinicalText(text: string) {
+  // Parse *italicized keynotes* safely into highlighted spans
   const parts = text.split(/(\*[^*]+\*)/g);
   return parts.map((part, idx) => {
     if (part.startsWith("*") && part.endsWith("*") && part.length > 2) {
@@ -74,18 +82,22 @@ function defaultClipboards(): CaseClipboard[] {
 export function RepertoryStudio() {
   const [stats, setStats] = useState<RepertoryStats | null>(null);
   const [chapters, setChapters] = useState<RepertoryChapter[]>([]);
+  const [availableKingdoms, setAvailableKingdoms] = useState<RemedyKingdom[]>([]);
   const [allRemedies, setAllRemedies] = useState<RepertoryRemedy[]>([]);
   const [activeChapterId, setActiveChapterId] = useState<number>(0);
   const [motherId, setMotherId] = useState<number>(0);
   const [ancestors, setAncestors] = useState<Array<{ id: number; path: string }>>([]);
-  const [rubrics, setRubrics] = useState<RepertoryRubricNode[]>([]);
+  const [branchRubrics, setBranchRubrics] = useState<RepertoryRubricNode[]>([]);
+  const [searchRubricResults, setSearchRubricResults] = useState<RepertoryRubricNode[]>([]);
   const [totalInBranch, setTotalInBranch] = useState<number>(0);
   const [branchOffset, setBranchOffset] = useState<number>(0);
   const [isLoadingTree, setIsLoadingTree] = useState<boolean>(true);
   const [treeError, setTreeError] = useState<string | null>(null);
 
   // Search & filters
-  const [searchMode, setSearchMode] = useState<"rubric" | "mm">("rubric");
+  const [searchMode, setSearchMode] = useState<"rubric" | "mm" | "philosophy">("rubric");
+  const [philHits, setPhilHits] = useState<PhilosophySearchHit[]>([]);
+  const [expandedPhilId, setExpandedPhilId] = useState<string | null>(null);
   const [searchQuery, setSearchQuery] = useState<string>("");
   const [searchTerms, setSearchTerms] = useState<string[]>([]);
   const [searchMatchMode, setSearchMatchMode] = useState<"or" | "and">("or");
@@ -93,6 +105,11 @@ export function RepertoryStudio() {
   const [filterRemedyQuery, setFilterRemedyQuery] = useState<string>("");
   const [filterRemedyId, setFilterRemedyId] = useState<number>(0);
   const [minGradeFilter, setMinGradeFilter] = useState<1 | 2 | 3>(1);
+  const [kingdomFilter, setKingdomFilter] = useState<RemedyKingdom | "all">("all");
+  const [familyFilter, setFamilyFilter] = useState<string>("all");
+  const [periodicRowFilter, setPeriodicRowFilter] = useState<string>("all");
+  const [thermalFilter, setThermalFilter] = useState<RemedyThermal | "all">("all");
+  const [miasmFilter, setMiasmFilter] = useState<RemedyMiasm | "all">("all");
   const [isSearching, setIsSearching] = useState<boolean>(false);
   const [searchTotal, setSearchTotal] = useState<number>(0);
   const [mmHits, setMmHits] = useState<MmSearchHit[]>([]);
@@ -190,16 +207,21 @@ export function RepertoryStudio() {
   const [strategy, setStrategy] = useState<RepertoryAnalysisStrategy>("totality");
   const [minCovered, setMinCovered] = useState<number>(1);
   const [matrixResults, setMatrixResults] = useState<AnalyzedRemedyColumn[]>([]);
+  const [matrixPolarities, setMatrixPolarities] = useState<PolarityPairSuggestion[]>([]);
   const [totalMatrixCandidates, setTotalMatrixCandidates] = useState<number>(0);
   const [isAnalyzing, setIsAnalyzing] = useState<boolean>(false);
+  const [compareIds, setCompareIds] = useState<number[]>([]);
+  const [differentialEntries, setDifferentialEntries] = useState<DifferentialRemedyEntry[] | null>(null);
+  const [isLoadingDifferential, setIsLoadingDifferential] = useState<boolean>(false);
 
   // Mobile/Tablet view switch (Desktop shows split panels simultaneously)
   const [mobileTab, setMobileTab] = useState<"browse" | "matrix" | "mm">("browse");
 
-  // Remedy Materia Medica Inspector Drawer
+  // Remedy Clinical Profile Inspector Drawer
   const [inspectedProfile, setInspectedProfile] = useState<{
     remedy: RepertoryRemedy;
-    boericke: BoerickeMmChapter | null;
+    clinicalSections: ClinicalSection[];
+    relations: RemedyRelationshipGraph | null;
     keynoteRubrics: Array<{
       rubricId: number;
       chapterId: number;
@@ -207,6 +229,7 @@ export function RepertoryStudio() {
       grade: 3 | 2;
     }>;
   } | null>(null);
+  const [inspectorSectionGroup, setInspectorSectionGroup] = useState<string>("all");
   const [isLoadingProfile, setIsLoadingProfile] = useState<boolean>(false);
 
   // Save to Patient Consultation Modal
@@ -223,13 +246,19 @@ export function RepertoryStudio() {
   const searchTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const clipboardsHydratedRef = useRef<boolean>(false);
 
-  // Hydrate persisted clipboards from localStorage on mount without overwriting before read
+  // Hydrate persisted clipboards from sessionStorage (cleared on tab close for clinical privacy)
   useEffect(() => {
     let active = true;
     Promise.resolve().then(() => {
       if (!active) return;
       try {
-        const saved = localStorage.getItem(CLIPBOARDS_STORAGE_KEY);
+        // Migrate/remove any legacy persistent localStorage copy
+        try {
+          window.localStorage.removeItem(CLIPBOARDS_STORAGE_KEY);
+        } catch {
+          // Ignore
+        }
+        const saved = sessionStorage.getItem(CLIPBOARDS_STORAGE_KEY);
         if (saved) {
           const parsed = JSON.parse(saved) as CaseClipboard[];
           if (Array.isArray(parsed) && parsed.length > 0) {
@@ -251,7 +280,7 @@ export function RepertoryStudio() {
   useEffect(() => {
     if (!clipboardsHydratedRef.current) return;
     try {
-      localStorage.setItem(CLIPBOARDS_STORAGE_KEY, JSON.stringify(clipboards));
+      sessionStorage.setItem(CLIPBOARDS_STORAGE_KEY, JSON.stringify(clipboards));
     } catch {
       // Ignore quota error
     }
@@ -270,9 +299,10 @@ export function RepertoryStudio() {
         if (!active) return;
         setStats(data.stats);
         setChapters(data.chapters || []);
+        setAvailableKingdoms(data.kingdoms || []);
         setAllRemedies(data.remedies || []);
         setActiveChapterId(data.initialChapterId || 0);
-        setRubrics(data.initialRubrics || []);
+        setBranchRubrics(data.initialRubrics || []);
         setTotalInBranch((data.initialRubrics || []).length);
       } catch (err) {
         if (active) {
@@ -292,7 +322,11 @@ export function RepertoryStudio() {
 
   // Load hierarchical children when browsing chapters/sub-rubrics
   const loadBranch = useCallback(
-    async (opts: { chapterId: number; motherId: number; offset?: number }) => {
+    async (opts: {
+      chapterId: number;
+      motherId: number;
+      offset?: number;
+    }) => {
       setIsLoadingTree(true);
       setTreeError(null);
       try {
@@ -307,7 +341,7 @@ export function RepertoryStudio() {
         if (!res.ok) throw new Error("Failed to load chapter rubrics");
         const data = await res.json();
         setAncestors(data.ancestors || []);
-        setRubrics(data.items || []);
+        setBranchRubrics(data.items || []);
         setTotalInBranch(data.total || 0);
         setBranchOffset(data.offset || 0);
       } catch (err) {
@@ -330,7 +364,10 @@ export function RepertoryStudio() {
   }, [searchTerms, searchQuery]);
 
   const hasActiveSearch =
-    effectiveSearchQueries.length > 0 || filterRemedyId > 0 || minGradeFilter > 1;
+    effectiveSearchQueries.length > 0 ||
+    filterRemedyId > 0 ||
+    minGradeFilter > 1 ||
+    searchMode === "philosophy";
 
   function addSearchTermChip(raw?: string) {
     const clean = (raw ?? searchQuery).replace(/,+$/, "").trim();
@@ -352,6 +389,9 @@ export function RepertoryStudio() {
     if (!hasActiveSearch) {
       return;
     }
+
+    const controller = new AbortController();
+    let cancelled = false;
 
     searchTimerRef.current = setTimeout(async () => {
       setIsSearching(true);
@@ -376,24 +416,35 @@ export function RepertoryStudio() {
             params.set("minGrade", String(minGradeFilter));
           }
         }
-        const res = await fetch(`/api/admin/repertory?${params.toString()}`);
-        if (!res.ok) throw new Error("Search failed");
+        const res = await fetch(`/api/admin/repertory?${params.toString()}`, {
+          signal: controller.signal,
+        });
+        if (!res.ok || cancelled) return;
         const data = await res.json();
-        if (searchMode === "mm") {
+        if (cancelled) return;
+        if (searchMode === "philosophy") {
+          setPhilHits(data.items || []);
+          setMmHits([]);
+        } else if (searchMode === "mm") {
           setMmHits(data.items || []);
+          setPhilHits([]);
         } else {
           setMmHits([]);
-          setRubrics(data.items || []);
+          setPhilHits([]);
+          setSearchRubricResults(data.items || []);
           setSearchTotal(data.totalMatches || 0);
         }
-      } catch {
+      } catch (err) {
+        if (err instanceof DOMException && err.name === "AbortError") return;
         // Keep previous results on transient network error
       } finally {
-        setIsSearching(false);
+        if (!cancelled) setIsSearching(false);
       }
     }, 200);
 
     return () => {
+      cancelled = true;
+      controller.abort();
       if (searchTimerRef.current) clearTimeout(searchTimerRef.current);
     };
   }, [
@@ -406,6 +457,25 @@ export function RepertoryStudio() {
     filterRemedyId,
     minGradeFilter,
   ]);
+
+  function switchSearchMode(nextMode: "rubric" | "mm" | "philosophy") {
+    if (nextMode === searchMode) return;
+    setTreeError(null);
+    setIsSearching(false);
+    setSearchMode(nextMode);
+    if (nextMode === "rubric") {
+      setMobileTab("browse");
+      if (
+        !effectiveSearchQueries.length &&
+        filterRemedyId === 0 &&
+        minGradeFilter === 1 &&
+        activeChapterId > 0 &&
+        branchRubrics.length === 0
+      ) {
+        loadBranch({ chapterId: activeChapterId, motherId, offset: 0 });
+      }
+    }
+  }
 
   // Compute active items across chosen clipboard(s)
   const activeClipboard =
@@ -431,7 +501,7 @@ export function RepertoryStudio() {
     return Array.from(merged.values());
   }, [clipboards, activeClipboard, combineAllClipboards]);
 
-  // Re-run RadarOpus Repertorization Matrix whenever clipboard items, strategy, or minCovered change
+  // Re-run Vitalis Repertorization Matrix whenever clipboard items, strategy, or minCovered change
   useEffect(() => {
     if (analysisItems.length === 0) {
       return;
@@ -459,6 +529,7 @@ export function RepertoryStudio() {
         const data = await res.json();
         if (!cancelled) {
           setMatrixResults(data.results || []);
+          setMatrixPolarities(data.polarities || []);
           setTotalMatrixCandidates(data.totalCandidates || 0);
         }
       } finally {
@@ -565,7 +636,10 @@ export function RepertoryStudio() {
     );
   }
 
-  async function inspectRemedy(opts: { remedyId?: number; abbrev?: string }) {
+  async function inspectRemedy(opts: {
+    remedyId?: number;
+    abbrev?: string;
+  }) {
     setIsLoadingProfile(true);
     setMobileTab("mm");
     try {
@@ -577,14 +651,46 @@ export function RepertoryStudio() {
       const data = await res.json();
       if (data.ok && data.remedy) {
         setInspectedProfile({
-          remedy: data.remedy,
-          boericke: data.boericke || null,
+          remedy: data.remedy as RepertoryRemedy,
+          clinicalSections: (data.clinicalSections || []) as ClinicalSection[],
+          relations: (data.relations || null) as RemedyRelationshipGraph | null,
           keynoteRubrics: data.keynoteRubrics || [],
         });
+        setInspectorSectionGroup("all");
       }
     } finally {
       setIsLoadingProfile(false);
     }
+  }
+
+  async function openDifferentialCompare(idsToCompare: number[]) {
+    const cleanIds = idsToCompare.slice(0, 3);
+    if (cleanIds.length < 2) return;
+    setIsLoadingDifferential(true);
+    setDifferentialEntries([]);
+    try {
+      const rubParam = analysisItems.map((it) => it.rubricId).join(",");
+      const res = await fetch(
+        `/api/admin/repertory?action=compare&ids=${cleanIds.join(",")}&rubrics=${rubParam}`
+      );
+      if (!res.ok) return;
+      const data = await res.json();
+      if (data.ok) {
+        setDifferentialEntries(data.items || []);
+      }
+    } finally {
+      setIsLoadingDifferential(false);
+    }
+  }
+
+  function toggleCompareRemedy(remedyId: number) {
+    setCompareIds((prev) =>
+      prev.includes(remedyId)
+        ? prev.filter((x) => x !== remedyId)
+        : prev.length >= 3
+        ? [...prev.slice(1), remedyId]
+        : [...prev, remedyId]
+    );
   }
 
   async function openSaveToPatientModal(col: AnalyzedRemedyColumn) {
@@ -663,10 +769,36 @@ export function RepertoryStudio() {
   }
 
   const effectiveMmHits = hasActiveSearch ? mmHits : [];
+  const effectivePhilHits = searchMode === "philosophy" ? philHits : [];
   const effectiveSearchTotal = hasActiveSearch ? searchTotal : 0;
-  const effectiveMatrixResults = analysisItems.length > 0 ? matrixResults : [];
+  const rawMatrixResults = analysisItems.length > 0 ? matrixResults : [];
+  const matrixFamilies = Array.from(
+    new Set(
+      rawMatrixResults
+        .filter((c) => c.family && (kingdomFilter === "all" || c.kingdom === kingdomFilter))
+        .map((c) => c.family as string)
+    )
+  ).sort();
+  const effectiveMatrixResults = rawMatrixResults.filter((c) => {
+    if (kingdomFilter !== "all" && c.kingdom !== kingdomFilter) return false;
+    if (familyFilter !== "all" && c.family !== familyFilter) return false;
+    if (periodicRowFilter !== "all" && String(c.periodicMetadata?.series_row || "") !== periodicRowFilter) return false;
+    if (thermalFilter !== "all" && c.thermal !== thermalFilter) return false;
+    if (miasmFilter !== "all" && !(c.miasms || []).includes(miasmFilter)) return false;
+    return true;
+  });
+  const hasMatrixFilter =
+    kingdomFilter !== "all" ||
+    familyFilter !== "all" ||
+    periodicRowFilter !== "all" ||
+    thermalFilter !== "all" ||
+    miasmFilter !== "all";
   const effectiveTotalCandidates =
-    analysisItems.length > 0 ? totalMatrixCandidates : 0;
+    analysisItems.length > 0
+      ? !hasMatrixFilter
+        ? totalMatrixCandidates
+        : effectiveMatrixResults.length
+      : 0;
 
   const matchingFilterRemedies = filterRemedyQuery.trim()
     ? allRemedies
@@ -707,26 +839,26 @@ export function RepertoryStudio() {
             <div className="flex items-center gap-2">
               <Compass className="w-4 h-4 text-[#C5A059] shrink-0" />
               <h1 className="font-sans font-bold text-sm sm:text-base truncate text-[#14221B] dark:text-[#FAF8F5]">
-                Vitalis · Homoeopathic Repertory
+                Vitalis · Clinical Repertory
               </h1>
             </div>
             {stats && (
               <p className="text-[10px] sm:text-[11px] text-[#5C6B62] dark:text-[#A3ACA7] truncate">
-                {stats.rubricCount.toLocaleString()} Rubrics •{" "}
-                {stats.remedyLinkCount.toLocaleString()} Weighted Entries •{" "}
-                {stats.remedyCount.toLocaleString()} Remedies •{" "}
-                {stats.mmChapterCount} Boericke MM
+                {stats.chapterCount} Chapters •{" "}
+                {stats.rubricCount.toLocaleString()} Unified Rubrics •{" "}
+                {stats.remedyLinkCount.toLocaleString()} Remedy Links •{" "}
+                {stats.synonymRuleCount || 0} Clinical Synonyms
               </p>
             )}
           </div>
         </div>
 
-        {/* Center Command Search Bar (Rubrics + Boericke Materia Medica) */}
+        {/* Center Command Search Bar (Vitalis Rubrics, Materia Medica & Philosophy) */}
         <div className="flex flex-wrap items-center gap-1.5 flex-1 max-w-2xl">
           <div className="inline-flex rounded-xl border border-[#E8E1D5] dark:border-white/15 bg-[#FAF8F5] dark:bg-[#070908] p-0.5 shrink-0">
             <button
               type="button"
-              onClick={() => setSearchMode("rubric")}
+              onClick={() => switchSearchMode("rubric")}
               className={`h-8 px-2.5 rounded-lg text-[11px] font-semibold cursor-pointer transition-colors ${
                 searchMode === "rubric"
                   ? "bg-[#0D2820] dark:bg-[#C5A059] text-white dark:text-[#08170F]"
@@ -737,7 +869,7 @@ export function RepertoryStudio() {
             </button>
             <button
               type="button"
-              onClick={() => setSearchMode("mm")}
+              onClick={() => switchSearchMode("mm")}
               className={`h-8 px-2.5 rounded-lg text-[11px] font-semibold cursor-pointer transition-colors ${
                 searchMode === "mm"
                   ? "bg-[#0D2820] dark:bg-[#C5A059] text-white dark:text-[#08170F]"
@@ -745,6 +877,17 @@ export function RepertoryStudio() {
               }`}
             >
               Materia Medica
+            </button>
+            <button
+              type="button"
+              onClick={() => switchSearchMode("philosophy")}
+              className={`h-8 px-2.5 rounded-lg text-[11px] font-semibold cursor-pointer transition-colors ${
+                searchMode === "philosophy"
+                  ? "bg-[#0D2820] dark:bg-[#C5A059] text-white dark:text-[#08170F]"
+                  : "text-[#5C6B62] dark:text-[#A3ACA7]"
+              }`}
+            >
+              Philosophy
             </button>
           </div>
 
@@ -772,8 +915,10 @@ export function RepertoryStudio() {
                   searchMode === "rubric"
                     ? searchTerms.length > 0
                       ? "Add another rubric term & press Enter..."
-                      : 'Search rubrics (press Enter or , to add multiple)...'
-                    : 'Search Boericke MM (e.g. "throbbing headache", "better warmth")...'
+                      : "Search Vitalis rubrics (press Enter or ,)..."
+                    : searchMode === "philosophy"
+                    ? "Search Vitalis clinical methodology, miasms & therapeutics..."
+                    : "Search Vitalis Materia Medica across all remedies & keynotes..."
                 }
                 className="w-full h-9 pl-8 pr-8 rounded-xl border border-[#E8E1D5] dark:border-white/15 bg-white dark:bg-[#070908] text-xs focus:outline-none focus:ring-2 focus:ring-[#C5A059]"
               />
@@ -955,7 +1100,7 @@ export function RepertoryStudio() {
         </div>
       )}
 
-      {/* Main Workspace: Responsive 4-Column Split (Chapters | Rubrics | Matrix | Boericke MM) */}
+      {/* Main Workspace: Responsive 4-Column Split (Chapters | Rubrics | Matrix | Clinical Inspector) */}
       <div
         ref={workspaceRef}
         style={
@@ -967,159 +1112,50 @@ export function RepertoryStudio() {
         }
         className="flex-1 min-h-0 flex overflow-hidden"
       >
-        {/* Column 1: 41 Classical Chapters Rail */}
+        {/* Column 1: Unified Vitalis Chapters Rail */}
         {isChaptersOpen && (
           <>
-            <aside
-              className={`${
-                mobileTab === "browse" ? "flex" : "hidden"
-              } lg:flex w-40 sm:w-48 lg:w-[var(--ch-pct)] lg:min-w-[155px] lg:max-w-[300px] shrink-0 border-r border-[#E8E1D5] dark:border-white/10 bg-[#FAF8F5] dark:bg-[#090D0B] flex-col overflow-hidden`}
-            >
-              <div className="px-3 py-2.5 border-b border-[#E8E1D5] dark:border-white/10 flex items-center justify-between">
-                <span className="text-[11px] font-bold uppercase tracking-wider text-[#C5A059]">
-                  Chapters ({chapters.length})
-                </span>
-                <button
-                  type="button"
-                  onClick={() => setIsChaptersOpen(false)}
-                  title="Collapse Chapters rail to gain reading space"
-                  className="hidden lg:inline-flex px-1.5 py-0.5 rounded text-[10px] font-semibold text-[#5C6B62] hover:bg-black/5 dark:hover:bg-white/10 cursor-pointer"
-                >
-                  Hide
-                </button>
-              </div>
-
-          {/* Reverse Remedy Filter */}
-          <div className="p-2 border-b border-[#E8E1D5] dark:border-white/10 space-y-1">
-            <input
-              type="text"
-              value={filterRemedyQuery}
-              onChange={(e) => setFilterRemedyQuery(e.target.value)}
-              placeholder="Filter by remedy (e.g. Ars.)"
-              className="w-full h-7 px-2.5 rounded-lg border border-[#E8E1D5] dark:border-white/15 bg-white dark:bg-[#070908] text-[11px] focus:outline-none focus:ring-1 focus:ring-[#C5A059]"
+            <ChaptersPanel
+              chapters={chapters}
+              activeChapterId={activeChapterId}
+              searchChapterId={searchChapterId}
+              isSearchScoping={hasActiveSearch && searchMode === "rubric"}
+              leftFontLevel={leftFontLevel}
+              mobileVisible={mobileTab === "browse"}
+              filterRemedyQuery={filterRemedyQuery}
+              filterRemedyId={filterRemedyId}
+              matchingFilterRemedies={matchingFilterRemedies}
+              selectedFilterRemedyAbbrev={
+                allRemedies.find((r) => r.id === filterRemedyId)?.abbrev
+              }
+              onHidePanel={() => setIsChaptersOpen(false)}
+              onSelectAllChapters={() => setSearchChapterId(0)}
+              onSelectChapter={(chapterId) => {
+                if (hasActiveSearch && searchMode === "rubric") {
+                  setSearchChapterId(chapterId === searchChapterId ? 0 : chapterId);
+                  return;
+                }
+                setSearchMode("rubric");
+                setSearchQuery("");
+                setSearchTerms([]);
+                setSearchChapterId(0);
+                setFilterRemedyId(0);
+                setFilterRemedyQuery("");
+                setActiveChapterId(chapterId);
+                setMotherId(0);
+                loadBranch({ chapterId, motherId: 0, offset: 0 });
+              }}
+              onFilterRemedyQueryChange={setFilterRemedyQuery}
+              onSelectFilterRemedy={(rem) => {
+                setFilterRemedyId(rem.id);
+                setFilterRemedyQuery(rem.abbrev);
+              }}
+              onClearFilterRemedy={() => {
+                setFilterRemedyId(0);
+                setFilterRemedyQuery("");
+                loadBranch({ chapterId: activeChapterId, motherId });
+              }}
             />
-            {filterRemedyId > 0 && (
-              <div className="flex items-center justify-between px-2 py-1 rounded-md bg-[#0E7C7B]/15 text-[#0E7C7B] dark:text-[#2DD4BF] text-[10px] font-semibold">
-                <span>
-                  Only:{" "}
-                  {allRemedies.find((r) => r.id === filterRemedyId)?.abbrev}
-                </span>
-                <button
-                  type="button"
-                  onClick={() => {
-                    setFilterRemedyId(0);
-                    setFilterRemedyQuery("");
-                    loadBranch({ chapterId: activeChapterId, motherId });
-                  }}
-                  className="cursor-pointer"
-                >
-                  <X className="w-3 h-3" />
-                </button>
-              </div>
-            )}
-            {matchingFilterRemedies.length > 0 && filterRemedyId === 0 && (
-              <div className="max-h-36 overflow-y-auto rounded-lg border border-[#E8E1D5] dark:border-white/15 bg-white dark:bg-[#111814] shadow-lg divide-y divide-black/5 dark:divide-white/5">
-                {matchingFilterRemedies.map((rem) => (
-                  <button
-                    key={rem.id}
-                    type="button"
-                    onClick={() => {
-                      setFilterRemedyId(rem.id);
-                      setFilterRemedyQuery(rem.abbrev);
-                    }}
-                    className="w-full px-2 py-1 text-left text-[11px] hover:bg-[#C5A059]/15 flex items-center justify-between cursor-pointer"
-                  >
-                    <span className="font-bold">{rem.abbrev}</span>
-                    <span className="text-[10px] opacity-70 truncate ml-1">
-                      {rem.name}
-                    </span>
-                  </button>
-                ))}
-              </div>
-            )}
-          </div>
-
-          <div className="flex-1 overflow-y-auto p-1.5 space-y-0.5">
-            {hasActiveSearch && searchMode === "rubric" && (
-              <button
-                type="button"
-                onClick={() => setSearchChapterId(0)}
-                className={`w-full px-2.5 py-1.5 rounded-xl text-left flex items-center justify-between transition-colors cursor-pointer ${
-                  leftFontLevel === 0
-                    ? "text-xs"
-                    : leftFontLevel === 1
-                    ? "text-[13px]"
-                    : leftFontLevel === 2
-                    ? "text-sm py-2"
-                    : "text-[15px] py-2"
-                } ${
-                  searchChapterId === 0
-                    ? "bg-[#0E7C7B] text-white font-semibold"
-                    : "text-[#14221B] dark:text-[#D5DDD8] hover:bg-black/5 dark:hover:bg-white/5"
-                }`}
-              >
-                <span className="truncate">All Chapters</span>
-                <span
-                  className={`text-[10px] ml-1 shrink-0 ${
-                    searchChapterId === 0 ? "opacity-80" : "text-[#5C6B62] dark:text-[#808A85]"
-                  }`}
-                >
-                  {chapters.length}
-                </span>
-              </button>
-            )}
-            {chapters.map((ch) => {
-              const isSearchScoping = hasActiveSearch && searchMode === "rubric";
-              const active = isSearchScoping
-                ? ch.id === searchChapterId
-                : ch.id === activeChapterId && !hasActiveSearch;
-              return (
-                <button
-                  key={ch.id}
-                  type="button"
-                  onClick={() => {
-                    if (isSearchScoping) {
-                      setSearchChapterId(ch.id === searchChapterId ? 0 : ch.id);
-                      return;
-                    }
-                    setSearchQuery("");
-                    setSearchTerms([]);
-                    setSearchChapterId(0);
-                    setFilterRemedyId(0);
-                    setFilterRemedyQuery("");
-                    setActiveChapterId(ch.id);
-                    setMotherId(0);
-                    loadBranch({ chapterId: ch.id, motherId: 0, offset: 0 });
-                  }}
-                  className={`w-full px-2.5 py-1.5 rounded-xl text-left flex items-center justify-between transition-colors cursor-pointer ${
-                    leftFontLevel === 0
-                      ? "text-xs"
-                      : leftFontLevel === 1
-                      ? "text-[13px]"
-                      : leftFontLevel === 2
-                      ? "text-sm py-2"
-                      : "text-[15px] py-2"
-                  } ${
-                    active
-                      ? isSearchScoping
-                        ? "bg-[#0E7C7B] text-white font-semibold"
-                        : "bg-[#0D2820] dark:bg-[#C5A059] text-white dark:text-[#08170F] font-semibold"
-                      : "text-[#14221B] dark:text-[#D5DDD8] hover:bg-black/5 dark:hover:bg-white/5"
-                  }`}
-                >
-                  <span className="truncate">{ch.name}</span>
-                  <span
-                    className={`text-[10px] ml-1 shrink-0 ${
-                      active ? "opacity-80" : "text-[#5C6B62] dark:text-[#808A85]"
-                    }`}
-                  >
-                    {ch.rubricCount}
-                  </span>
-                </button>
-              );
-            })}
-          </div>
-        </aside>
 
         {/* Drag Divider: Chapters <-> Rubrics */}
         <div
@@ -1134,7 +1170,7 @@ export function RepertoryStudio() {
           </>
         )}
 
-        {/* Column 2: Rubrics Tree & Search Results / Boericke MM Search */}
+        {/* Column 2: Rubrics Tree & Unified Search */}
         <section
           className={`${
             mobileTab === "browse" ? "flex" : "hidden"
@@ -1155,9 +1191,11 @@ export function RepertoryStudio() {
               <div className="flex items-center gap-2 text-xs">
                 <Sparkles className="w-3.5 h-3.5 text-[#C5A059]" />
                 <span className="font-semibold">
-                  {searchMode === "mm"
-                    ? `Boericke Materia Medica Matches (${effectiveMmHits.length})`
-                    : `Rubric Matches (${effectiveSearchTotal.toLocaleString()})`}
+                  {searchMode === "philosophy"
+                    ? `Clinical Index & Methodology (${effectivePhilHits.length})`
+                    : searchMode === "mm"
+                    ? `Materia Medica Matches (${effectiveMmHits.length})`
+                    : `Vitalis Rubric Matches (${effectiveSearchTotal.toLocaleString()})`}
                 </span>
                 {searchMode === "rubric" && searchChapterId > 0 && (
                   <button
@@ -1172,7 +1210,7 @@ export function RepertoryStudio() {
                     <X className="w-3 h-3" />
                   </button>
                 )}
-                {isSearching && <Loader2 className="w-3.5 h-3.5 animate-spin text-[#C5A059]" />}
+                {hasActiveSearch && isSearching && <Loader2 className="w-3.5 h-3.5 animate-spin text-[#C5A059]" />}
               </div>
             ) : (
               <div className="flex items-center gap-1.5 flex-wrap text-xs">
@@ -1290,7 +1328,10 @@ export function RepertoryStudio() {
           </div>
 
           {/* List Body */}
-          <div className="flex-1 overflow-y-auto divide-y divide-[#E8E1D5]/70 dark:divide-white/5">
+          <div
+            key={`${searchMode}-${hasActiveSearch ? "search" : "browse"}`}
+            className="flex-1 overflow-y-auto divide-y divide-[#E8E1D5]/70 dark:divide-white/5"
+          >
             {isLoadingTree ? (
               <div className="h-full flex flex-col items-center justify-center gap-2 text-xs text-[#5C6B62]">
                 <Loader2 className="w-6 h-6 animate-spin text-[#C5A059]" />
@@ -1300,8 +1341,49 @@ export function RepertoryStudio() {
               <div className="p-6 text-sm text-red-600 dark:text-red-400">
                 {treeError}
               </div>
-            ) : searchMode === "mm" && hasActiveSearch ? (
-              effectiveMmHits.length === 0 ? (
+            ) : searchMode === "philosophy" ? (
+              effectivePhilHits.length === 0 ? (
+                <div className="p-8 text-center text-xs text-[#5C6B62] dark:text-[#A3ACA7]">
+                  Type clinical keywords (e.g. &ldquo;vital force&rdquo;, &ldquo;second prescription&rdquo;, &ldquo;sycosis&rdquo;) to search Vitalis philosophy &amp; therapeutics.
+                </div>
+              ) : (
+                effectivePhilHits.map((hit, idx) => {
+                  const isExp = expandedPhilId === hit.id;
+                  return (
+                    <div
+                      key={`${hit.id}-${idx}`}
+                      className="p-3.5 hover:bg-[#FAF8F5] dark:hover:bg-white/[0.02] transition-colors space-y-1.5"
+                    >
+                      <div className="flex items-center justify-between gap-2">
+                        <div className="flex items-center gap-1.5 min-w-0">
+                          <span className="px-1.5 py-0.5 rounded text-[9px] font-bold uppercase tracking-wider bg-[#C5A059]/15 text-[#82611F] dark:text-[#E5C583] shrink-0">
+                            {hit.category}
+                          </span>
+                          <span className="font-bold text-xs text-[#0E7C7B] dark:text-[#2DD4BF] truncate">
+                            {hit.title}
+                          </span>
+                        </div>
+                        <button
+                          type="button"
+                          onClick={() => setExpandedPhilId(isExp ? null : hit.id)}
+                          className="px-2 py-0.5 rounded-lg border border-[#E8E1D5] dark:border-white/15 text-[10px] font-semibold hover:border-[#C5A059] cursor-pointer shrink-0"
+                        >
+                          {isExp ? "Collapse" : "Read Full"}
+                        </button>
+                      </div>
+                      <p className="text-xs text-[#3D4B43] dark:text-[#C8D1CC] leading-relaxed">
+                        {isExp ? hit.content : hit.snippet}
+                      </p>
+                    </div>
+                  );
+                })
+              )
+            ) : searchMode === "mm" ? (
+              !hasActiveSearch ? (
+                <div className="p-8 text-center text-xs text-[#5C6B62] dark:text-[#A3ACA7]">
+                  Type a remedy name or clinical symptom above to search Vitalis Materia Medica.
+                </div>
+              ) : effectiveMmHits.length === 0 ? (
                 <div className="p-8 text-center text-xs text-[#5C6B62] dark:text-[#A3ACA7]">
                   No Materia Medica passages matched &ldquo;{searchQuery}&rdquo;.
                 </div>
@@ -1314,22 +1396,38 @@ export function RepertoryStudio() {
                     <div className="flex items-center justify-between gap-2">
                       <button
                         type="button"
-                        onClick={() => inspectRemedy({ remedyId: hit.remedyId, abbrev: hit.abbrev })}
-                        className="text-left group cursor-pointer"
+                        onClick={() =>
+                          inspectRemedy({
+                            remedyId: hit.remedyId,
+                            abbrev: hit.abbrev,
+                          })
+                        }
+                        className="text-left group cursor-pointer flex flex-wrap items-center gap-1.5"
                       >
                         <span className="font-bold text-sm text-[#0E7C7B] dark:text-[#2DD4BF] group-hover:underline">
                           {hit.remedyName} ({hit.abbrev})
                         </span>
-                        <span className="ml-2 text-[11px] font-semibold text-[#C5A059]">
-                          [{hit.sectionHeading || "Overview"}]
+                        <span className="text-[11px] font-semibold text-[#C5A059]">
+                          [{hit.sectionHeading || "Clinical Overview"}]
                         </span>
+                        {hit.kingdom && (
+                          <span className="text-[10px] px-1.5 py-0.5 rounded-full bg-black/5 dark:bg-white/10 text-[#5C6B62] dark:text-[#A3ACA7]">
+                            {hit.kingdom}
+                            {hit.family ? ` · ${hit.family}` : ""}
+                          </span>
+                        )}
                       </button>
                       <button
                         type="button"
-                        onClick={() => inspectRemedy({ remedyId: hit.remedyId, abbrev: hit.abbrev })}
+                        onClick={() =>
+                          inspectRemedy({
+                            remedyId: hit.remedyId,
+                            abbrev: hit.abbrev,
+                          })
+                        }
                         className="px-2.5 py-1 rounded-lg border border-[#C5A059]/40 text-[11px] font-semibold hover:bg-[#C5A059]/15 cursor-pointer shrink-0"
                       >
-                        Read Full MM
+                        Read Profile
                       </button>
                     </div>
                     <p
@@ -1343,18 +1441,24 @@ export function RepertoryStudio() {
                           : "text-base"
                       }`}
                     >
-                      {renderBoerickeFormattedText(hit.snippet)}
+                      {renderHighlightedClinicalText(hit.snippet)}
                     </p>
                   </div>
                 ))
               )
-            ) : rubrics.length === 0 ? (
+            ) : (hasActiveSearch ? searchRubricResults : branchRubrics).length === 0 ? (
               <div className="p-8 text-center text-xs text-[#5C6B62] dark:text-[#A3ACA7]">
-                No matching rubrics found. Try broader words (e.g.{" "}
-                <code>pain stomach burning</code>).
+                {hasActiveSearch ? (
+                  <>
+                    No matching rubrics found. Try broader words (e.g.{" "}
+                    <code>pain stomach burning</code>).
+                  </>
+                ) : (
+                  "Select a chapter from the left panel to browse Vitalis rubrics."
+                )}
               </div>
             ) : (
-              rubrics.map((node) => {
+              (hasActiveSearch ? searchRubricResults : branchRubrics).map((node) => {
                 const inClipboard = clipboardRubricIds.has(node.id);
                 return (
                   <div
@@ -1407,6 +1511,24 @@ export function RepertoryStudio() {
                           <span className="text-[10px] px-1.5 py-0.5 rounded-full bg-black/5 dark:bg-white/10 text-[#5C6B62] dark:text-[#A3ACA7]">
                             {node.remedyCount} rem
                           </span>
+                          {node.crossRef && (
+                            <button
+                              type="button"
+                              onClick={() => {
+                                const xref = node.crossRef!;
+                                setSearchMode("rubric");
+                                setSearchQuery("");
+                                setSearchTerms([]);
+                                setActiveChapterId(xref.targetChapterId);
+                                setMotherId(0);
+                                setSearchQuery(xref.targetPath.split(",").slice(-1)[0].trim());
+                              }}
+                              title={`Jump to ${node.crossRef.targetPath}`}
+                              className="text-[10px] px-1.5 py-0.5 rounded-md bg-sky-500/12 text-sky-700 dark:text-sky-300 border border-sky-500/25 font-semibold hover:bg-sky-500/20 cursor-pointer"
+                            >
+                              → {node.crossRef.label}
+                            </button>
+                          )}
                         </div>
 
                         {/* Authentic Grade-Formatted Remedy List */}
@@ -1432,9 +1554,11 @@ export function RepertoryStudio() {
                                     abbrev: r.abbrev,
                                   })
                                 }
-                                title={`${r.name} (Grade ${r.grade}) — click to read Boericke MM`}
+                                title={`${r.name} (Grade ${r.grade}) — click to view Vitalis Clinical Profile`}
                                 className={`hover:underline cursor-pointer transition-colors ${
-                                  r.grade === 3
+                                  r.grade >= 4
+                                    ? "font-extrabold uppercase underline decoration-2 text-red-700 dark:text-red-300"
+                                    : r.grade === 3
                                     ? "font-extrabold uppercase text-[#B91C1C] dark:text-[#FCA5A5]"
                                     : r.grade === 2
                                     ? "italic font-semibold text-[#0E7C7B] dark:text-[#2DD4BF]"
@@ -1499,7 +1623,7 @@ export function RepertoryStudio() {
           <span className="w-0.5 h-8 rounded-full bg-[#D8D0C2] dark:bg-white/15" />
         </div>
 
-        {/* Column 3: Multi-Clipboard + RadarOpus Repertorization Matrix */}
+        {/* Column 3: Multi-Clipboard + Vitalis Repertorization Matrix */}
         <section
           className={`${
             mobileTab === "matrix" ? "flex" : "hidden"
@@ -1631,7 +1755,7 @@ export function RepertoryStudio() {
                   Your Case Clipboard Is Empty
                 </p>
                 <p className="text-xs mt-1 max-w-xs leading-relaxed">
-                  Click <strong>+ Take</strong> on any symptom rubric from Chapters or Search to build your live RadarOpus repertorization grid.
+                  Click <strong>+ Take</strong> on any symptom rubric from Chapters or Search to build your live Vitalis repertorization grid.
                 </p>
               </div>
             ) : (
@@ -1701,13 +1825,98 @@ export function RepertoryStudio() {
 
                 {/* Top Ranked Remedies — Stacked View (default) or Matrix View */}
                 <div className="rounded-2xl border border-[#E8E1D5] dark:border-white/10 bg-white dark:bg-[#0E1411] overflow-hidden">
-                  <div className="px-3 py-2 border-b border-[#E8E1D5] dark:border-white/10 flex items-center justify-between gap-2 text-[11px]">
+                  <div className="px-3 py-2 border-b border-[#E8E1D5] dark:border-white/10 flex flex-wrap items-center justify-between gap-2 text-[11px]">
                     <span className="font-bold uppercase tracking-wider text-[#C5A059]">
                       Top Ranked Remedies ({effectiveTotalCandidates} Matching)
                     </span>
-                    <div className="flex items-center gap-1.5">
+                    <div className="flex flex-wrap items-center gap-1.5">
                       {isAnalyzing && (
                         <Loader2 className="w-3.5 h-3.5 animate-spin text-[#C5A059]" />
+                      )}
+                      {availableKingdoms.length > 0 && (
+                        <select
+                          value={kingdomFilter}
+                          onChange={(e) => {
+                            setKingdomFilter(e.target.value as RemedyKingdom | "all");
+                            setFamilyFilter("all");
+                          }}
+                          aria-label="Filter ranked remedies by Kingdom"
+                          className="h-6 px-1.5 rounded-lg border border-[#E8E1D5] dark:border-white/15 bg-[#FAF8F5] dark:bg-[#070908] text-[10px] font-semibold cursor-pointer"
+                        >
+                          <option value="all">All Kingdoms</option>
+                          {availableKingdoms.map((k) => (
+                            <option key={k} value={k}>
+                              {k}
+                            </option>
+                          ))}
+                        </select>
+                      )}
+                      {matrixFamilies.length > 0 && (
+                        <select
+                          value={familyFilter}
+                          onChange={(e) => setFamilyFilter(e.target.value)}
+                          aria-label="Filter ranked remedies by Family"
+                          className="h-6 px-1.5 rounded-lg border border-[#E8E1D5] dark:border-white/15 bg-[#FAF8F5] dark:bg-[#070908] text-[10px] font-semibold max-w-[130px] cursor-pointer"
+                        >
+                          <option value="all">All Families</option>
+                          {matrixFamilies.map((fam) => (
+                            <option key={fam} value={fam}>
+                              {fam}
+                            </option>
+                          ))}
+                        </select>
+                      )}
+                      <select
+                        value={periodicRowFilter}
+                        onChange={(e) => setPeriodicRowFilter(e.target.value)}
+                        aria-label="Filter ranked remedies by Periodic Table Series Row"
+                        className="h-6 px-1.5 rounded-lg border border-[#E8E1D5] dark:border-white/15 bg-[#FAF8F5] dark:bg-[#070908] text-[10px] font-semibold cursor-pointer"
+                      >
+                        <option value="all">All Periodic Rows</option>
+                        <option value="2">Row 2 (C/N/F/Li)</option>
+                        <option value="3">Row 3 (Na/Mg/P/S/Si)</option>
+                        <option value="4">Row 4 (K/Ca/Ferr/Cu/Zn/As)</option>
+                        <option value="5">Row 5 (Ag/Sn/Sb/I)</option>
+                        <option value="6">Row 6 (Ba/Au/Hg/Pb/Pt)</option>
+                      </select>
+                      <select
+                        value={thermalFilter}
+                        onChange={(e) => setThermalFilter(e.target.value as RemedyThermal | "all")}
+                        aria-label="Filter ranked remedies by Thermal modality"
+                        className="h-6 px-1.5 rounded-lg border border-[#E8E1D5] dark:border-white/15 bg-[#FAF8F5] dark:bg-[#070908] text-[10px] font-semibold cursor-pointer"
+                      >
+                        <option value="all">All Thermals</option>
+                        <option value="Chilly">Chilly</option>
+                        <option value="Hot">Hot</option>
+                        <option value="Ambithermal">Ambithermal</option>
+                      </select>
+                      <select
+                        value={miasmFilter}
+                        onChange={(e) => setMiasmFilter(e.target.value as RemedyMiasm | "all")}
+                        aria-label="Filter ranked remedies by Miasm"
+                        className="h-6 px-1.5 rounded-lg border border-[#E8E1D5] dark:border-white/15 bg-[#FAF8F5] dark:bg-[#070908] text-[10px] font-semibold cursor-pointer"
+                      >
+                        <option value="all">All Miasms</option>
+                        <option value="Psora">Psora</option>
+                        <option value="Sycosis">Sycosis</option>
+                        <option value="Syphilis">Syphilis</option>
+                        <option value="Tubercular">Tubercular</option>
+                      </select>
+                      {effectiveMatrixResults.length >= 2 && (
+                        <button
+                          type="button"
+                          onClick={() =>
+                            openDifferentialCompare(
+                              compareIds.length >= 2
+                                ? compareIds
+                                : effectiveMatrixResults.slice(0, 3).map((c) => c.remedyId)
+                            )
+                          }
+                          title="Compare 2–3 candidate remedies side by side"
+                          className="h-6 px-2 rounded-lg border border-[#0E7C7B]/40 bg-[#0E7C7B]/12 text-[#0E7C7B] dark:text-[#2DD4BF] text-[10px] font-bold hover:bg-[#0E7C7B]/20 cursor-pointer"
+                        >
+                          {compareIds.length >= 2 ? `Compare (${compareIds.length})` : "Compare Top 3"}
+                        </button>
                       )}
                       <div
                         role="group"
@@ -1769,6 +1978,28 @@ export function RepertoryStudio() {
                                 >
                                   {col.name} ({col.abbrev})
                                 </button>
+                                {col.kingdom && (
+                                  <span className="text-[9px] px-1.5 py-0.5 rounded-full bg-[#C5A059]/12 text-[#82611F] dark:text-[#E5C583] font-semibold">
+                                    {col.kingdom}
+                                    {col.family ? ` · ${col.family}` : ""}
+                                    {col.periodicMetadata?.series_row
+                                      ? ` · P-Row ${col.periodicMetadata.series_row}${col.periodicMetadata.group_column ? ` Col ${col.periodicMetadata.group_column}` : ""}`
+                                      : ""}
+                                  </span>
+                                )}
+                                {col.thermal && (
+                                  <span
+                                    className={`text-[9px] px-1.5 py-0.5 rounded-full font-semibold ${
+                                      col.thermal === "Hot"
+                                        ? "bg-orange-500/15 text-orange-700 dark:text-orange-300"
+                                        : col.thermal === "Chilly"
+                                        ? "bg-sky-500/15 text-sky-700 dark:text-sky-300"
+                                        : "bg-purple-500/15 text-purple-700 dark:text-purple-300"
+                                    }`}
+                                  >
+                                    {col.thermal}
+                                  </span>
+                                )}
                               </div>
                               <div className="text-[10px] text-[#5C6B62] dark:text-[#A3ACA7] mt-0.5">
                                 Covers{" "}
@@ -1792,6 +2023,18 @@ export function RepertoryStudio() {
                             </div>
 
                             <div className="flex items-center gap-1 shrink-0">
+                              <button
+                                type="button"
+                                onClick={() => toggleCompareRemedy(col.remedyId)}
+                                title="Select up to 3 remedies for Side-by-Side Differential"
+                                className={`h-7 px-2 rounded-lg border text-[10px] font-semibold cursor-pointer ${
+                                  compareIds.includes(col.remedyId)
+                                    ? "border-[#0E7C7B] bg-[#0E7C7B] text-white"
+                                    : "border-[#E8E1D5] dark:border-white/15 text-[#5C6B62] dark:text-[#A3ACA7] hover:border-[#0E7C7B]"
+                                }`}
+                              >
+                                {compareIds.includes(col.remedyId) ? "✓ Diff" : "+ Diff"}
+                              </button>
                               <button
                                 type="button"
                                 onClick={() =>
@@ -1876,7 +2119,7 @@ export function RepertoryStudio() {
                                       abbrev: col.abbrev,
                                     })
                                   }
-                                  title={`${col.name} — Click to read Boericke Materia Medica`}
+                                  title={`${col.name} — Click to view Vitalis Clinical Profile`}
                                   className="text-[#0E7C7B] dark:text-[#2DD4BF] hover:underline cursor-pointer block mx-auto"
                                 >
                                   {col.abbrev}
@@ -1999,6 +2242,32 @@ export function RepertoryStudio() {
                     ))}
                   </div>
                 )}
+
+                {/* Polarity Analysis Opposite Modality Checks */}
+                {matrixPolarities.length > 0 && (
+                  <div className="rounded-2xl border border-sky-500/25 bg-sky-500/[0.06] p-3 space-y-1.5">
+                    <div className="text-[10px] font-bold uppercase tracking-wider text-sky-700 dark:text-sky-300">
+                      Polarity Checks (Opposite Modalities to Verify)
+                    </div>
+                    <div className="flex flex-wrap gap-1.5">
+                      {matrixPolarities.slice(0, 6).map((pol) => (
+                        <button
+                          key={pol.oppositeRubricId}
+                          type="button"
+                          onClick={() => {
+                            setSearchMode("rubric");
+                            setSearchQuery(pol.oppositePath.split(",").slice(-2).join(" ").trim());
+                            setMobileTab("browse");
+                          }}
+                          title={`Contrast against: ${pol.sourcePath}`}
+                          className="px-2 py-1 rounded-lg bg-white/80 dark:bg-black/30 border border-sky-500/30 text-[10px] font-semibold text-sky-800 dark:text-sky-200 hover:bg-sky-500/15 cursor-pointer"
+                        >
+                          ↔ {pol.oppositePath} ({pol.remedyCount})
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+                )}
               </>
             )}
           </div>
@@ -2015,7 +2284,7 @@ export function RepertoryStudio() {
           <span className="w-0.5 h-8 rounded-full bg-[#D8D0C2] dark:bg-white/15" />
         </div>
 
-        {/* Column 4: Boericke Materia Medica & Keynote Confirmation Inspector */}
+        {/* Column 4: Vitalis Clinical Profile & Keynote Confirmation Inspector */}
         <aside
           className={`${
             mobileTab === "mm" ? "flex" : "hidden"
@@ -2025,7 +2294,7 @@ export function RepertoryStudio() {
             <div className="flex items-center gap-1.5 min-w-0">
               <FlaskConical className="w-3.5 h-3.5 text-[#C5A059] shrink-0" />
               <span className="text-[11px] font-bold uppercase tracking-wider text-[#C5A059] truncate">
-                Materia Medica Confirmation
+                Clinical Profile Inspector
               </span>
             </div>
             <div className="flex items-center gap-1.5 shrink-0">
@@ -2088,7 +2357,7 @@ export function RepertoryStudio() {
             {isLoadingProfile ? (
               <div className="h-full flex flex-col items-center justify-center gap-2 text-xs text-[#5C6B62]">
                 <Loader2 className="w-6 h-6 animate-spin text-[#C5A059]" />
-                <span>Loading Boericke Materia Medica...</span>
+                <span>Loading Vitalis Clinical Profile...</span>
               </div>
             ) : !inspectedProfile ? (
               <div className="h-full flex flex-col items-center justify-center text-center p-4 text-[#5C6B62] dark:text-[#A3ACA7]">
@@ -2097,13 +2366,13 @@ export function RepertoryStudio() {
                   Tap Any Remedy to Verify Keynotes
                 </p>
                 <p className="text-[11px] mt-1 leading-relaxed">
-                  Click any remedy abbreviation in a rubric or matrix column to read its complete{" "}
-                  <strong>Boericke Pocket Manual</strong> profile and Grade-3 Keynotes.
+                  Click any remedy abbreviation in a rubric or matrix column to read its unified{" "}
+                  <strong>Vitalis Clinical Profile</strong> and Keynote Rubrics.
                 </p>
               </div>
             ) : (
               <div className="space-y-4">
-                <div className="pb-3 border-b border-[#E8E1D5] dark:border-white/10">
+                <div className="pb-3 border-b border-[#E8E1D5] dark:border-white/10 space-y-2.5">
                   <div className="flex items-start justify-between gap-2">
                     <div>
                       <h2 className="font-sans font-bold text-base text-[#14221B] dark:text-[#FAF8F5]">
@@ -2113,10 +2382,56 @@ export function RepertoryStudio() {
                         {inspectedProfile.remedy.abbrev}
                         {inspectedProfile.remedy.alt ? ` • ${inspectedProfile.remedy.alt}` : ""}
                       </p>
+                      {(inspectedProfile.remedy.kingdom ||
+                        inspectedProfile.remedy.thermal ||
+                        (inspectedProfile.remedy.miasms?.length || 0) > 0) && (
+                        <div className="flex flex-wrap items-center gap-1.5 mt-1.5">
+                          {inspectedProfile.remedy.kingdom && (
+                            <span className="inline-flex items-center px-2 py-0.5 rounded-full bg-[#C5A059]/15 border border-[#C5A059]/35 text-[10px] font-bold text-[#82611F] dark:text-[#E5C583]">
+                              Kingdom: {inspectedProfile.remedy.kingdom}
+                            </span>
+                          )}
+                          {inspectedProfile.remedy.family && (
+                            <span className="inline-flex items-center px-2 py-0.5 rounded-full bg-[#0E7C7B]/12 border border-[#0E7C7B]/30 text-[10px] font-semibold text-[#0E7C7B] dark:text-[#2DD4BF]">
+                              {inspectedProfile.remedy.family}
+                            </span>
+                          )}
+                          {inspectedProfile.remedy.thermal && (
+                            <span
+                              className={`inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-bold ${
+                                inspectedProfile.remedy.thermal === "Hot"
+                                  ? "bg-orange-500/15 text-orange-700 dark:text-orange-300"
+                                  : inspectedProfile.remedy.thermal === "Chilly"
+                                  ? "bg-sky-500/15 text-sky-700 dark:text-sky-300"
+                                  : "bg-purple-500/15 text-purple-700 dark:text-purple-300"
+                              }`}
+                            >
+                              Thermal: {inspectedProfile.remedy.thermal}
+                            </span>
+                          )}
+                          {(inspectedProfile.remedy.periodicMetadata || inspectedProfile.remedy.subkingdom) && (
+                            <span className="inline-flex items-center px-2 py-0.5 rounded-full bg-indigo-500/12 text-indigo-700 dark:text-indigo-300 text-[10px] font-semibold">
+                              {inspectedProfile.remedy.subkingdom || "Taxonomy"}
+                              {inspectedProfile.remedy.periodicMetadata?.series_row
+                                ? ` • Periodic R${inspectedProfile.remedy.periodicMetadata.series_row}:C${inspectedProfile.remedy.periodicMetadata.group_column || "?"} (${inspectedProfile.remedy.periodicMetadata.element_symbols.join(", ")})`
+                                : ""}
+                            </span>
+                          )}
+                          {(inspectedProfile.remedy.miasms || []).map((m) => (
+                            <span
+                              key={m}
+                              className="inline-flex items-center px-2 py-0.5 rounded-full bg-black/5 dark:bg-white/10 text-[10px] font-semibold text-[#5C6B62] dark:text-[#A3ACA7]"
+                            >
+                              {m}
+                            </span>
+                          ))}
+                        </div>
+                      )}
                     </div>
                     <button
                       type="button"
                       onClick={() => {
+                        setSearchMode("rubric");
                         setFilterRemedyId(inspectedProfile.remedy.id);
                         setFilterRemedyQuery(inspectedProfile.remedy.abbrev);
                         setMobileTab("browse");
@@ -2126,55 +2441,123 @@ export function RepertoryStudio() {
                       All Rubrics ({inspectedProfile.remedy.totalRubrics})
                     </button>
                   </div>
-                </div>
 
-                {/* Boericke Materia Medica Sections */}
-                {inspectedProfile.boericke ? (
-                  <div className="space-y-3">
-                    {inspectedProfile.boericke.sections.map((sec, idx) => (
-                      <div key={idx} className="space-y-1">
-                        {sec.heading && (
-                          <h3
-                            className={`font-sans font-bold uppercase tracking-wider text-[#C5A059] ${
-                              mmFontLevel === 0
-                                ? "text-[11px]"
-                                : mmFontLevel === 1
-                                ? "text-xs"
-                                : mmFontLevel === 2
-                                ? "text-[13px]"
-                                : "text-sm"
-                            }`}
-                          >
-                            {sec.heading}
-                          </h3>
-                        )}
-                        <p
-                          className={`text-[#2C3A33] dark:text-[#D5DDD8] leading-relaxed ${
-                            mmFontLevel === 0
-                              ? "text-xs"
-                              : mmFontLevel === 1
-                              ? "text-[13.5px]"
-                              : mmFontLevel === 2
-                              ? "text-[15px]"
-                              : "text-[17px]"
+                  {/* Clinical Domain Filter Tabs */}
+                  {inspectedProfile.clinicalSections.length > 0 && (() => {
+                    const groups = Array.from(
+                      new Set(inspectedProfile.clinicalSections.map((s) => s.group))
+                    );
+                    if (groups.length <= 1) return null;
+                    return (
+                      <div
+                        role="tablist"
+                        aria-label="Clinical Profile Domains"
+                        className="flex flex-wrap gap-1 rounded-xl border border-[#E8E1D5] dark:border-white/15 bg-[#FAF8F5] dark:bg-[#070908] p-1"
+                      >
+                        <button
+                          type="button"
+                          role="tab"
+                          aria-selected={inspectorSectionGroup === "all"}
+                          onClick={() => setInspectorSectionGroup("all")}
+                          className={`h-7 px-2 rounded-lg text-[10px] font-bold transition-colors cursor-pointer ${
+                            inspectorSectionGroup === "all"
+                              ? "bg-[#0D2820] dark:bg-[#C5A059] text-white dark:text-[#08170F]"
+                              : "text-[#5C6B62] dark:text-[#A3ACA7] hover:bg-black/5 dark:hover:bg-white/5"
                           }`}
                         >
-                          {renderBoerickeFormattedText(sec.content)}
-                        </p>
+                          All ({inspectedProfile.clinicalSections.length})
+                        </button>
+                        {groups.map((grp) => {
+                          const active = inspectorSectionGroup === grp;
+                          return (
+                            <button
+                              key={grp}
+                              type="button"
+                              role="tab"
+                              aria-selected={active}
+                              onClick={() => setInspectorSectionGroup(grp)}
+                              className={`h-7 px-2 rounded-lg text-[10px] font-bold transition-colors cursor-pointer ${
+                                active
+                                  ? "bg-[#0D2820] dark:bg-[#C5A059] text-white dark:text-[#08170F]"
+                                  : "text-[#5C6B62] dark:text-[#A3ACA7] hover:bg-black/5 dark:hover:bg-white/5"
+                              }`}
+                            >
+                              {grp}
+                            </button>
+                          );
+                        })}
                       </div>
-                    ))}
-                  </div>
-                ) : (
-                  <p className="text-xs text-[#5C6B62] dark:text-[#A3ACA7]">
-                    No Boericke Pocket Manual section for this rare remedy; review its classical Grade-3 rubrics below or open Kent’s Lectures in Study Books.
-                  </p>
-                )}
+                    );
+                  })()}
+                </div>
 
-                {/* Grade-3 Keynote Rubrics */}
+                {/* Unified Clinical Materia Medica Content */}
+                {(() => {
+                  const visibleSections =
+                    inspectorSectionGroup === "all"
+                      ? inspectedProfile.clinicalSections
+                      : inspectedProfile.clinicalSections.filter(
+                          (s) => s.group === inspectorSectionGroup
+                        );
+                  if (visibleSections.length === 0) {
+                    return (
+                      <p className="text-xs text-[#5C6B62] dark:text-[#A3ACA7]">
+                        No extended materia medica monograph for this remedy; review its Vitalis Keynote Rubrics below.
+                      </p>
+                    );
+                  }
+                  return (
+                    <div className="space-y-3">
+                      {visibleSections.map((sec, idx) => (
+                        <div key={idx} className="space-y-1">
+                          {(sec.heading || sec.group) && (
+                            <div className="flex items-center gap-1.5 flex-wrap">
+                              {inspectorSectionGroup === "all" && (
+                                <span className="px-1.5 py-0.5 rounded bg-[#C5A059]/12 text-[9px] font-bold uppercase tracking-wider text-[#967531] dark:text-[#E5C583]">
+                                  {sec.group}
+                                </span>
+                              )}
+                              {sec.heading && sec.heading !== sec.group && (
+                                <h3
+                                  className={`font-sans font-bold uppercase tracking-wider text-[#C5A059] ${
+                                    mmFontLevel === 0
+                                      ? "text-[11px]"
+                                      : mmFontLevel === 1
+                                      ? "text-xs"
+                                      : mmFontLevel === 2
+                                      ? "text-[13px]"
+                                      : "text-sm"
+                                  }`}
+                                >
+                                  {sec.heading}
+                                </h3>
+                              )}
+                            </div>
+                          )}
+                          <p
+                            className={`text-[#2C3A33] dark:text-[#D5DDD8] leading-relaxed ${
+                              mmFontLevel === 0
+                                ? "text-xs"
+                                : mmFontLevel === 1
+                                ? "text-[13.5px]"
+                                : mmFontLevel === 2
+                                ? "text-[15px]"
+                                : "text-[17px]"
+                            }`}
+                          >
+                            {renderHighlightedClinicalText(sec.content)}
+                          </p>
+                        </div>
+                      ))}
+                    </div>
+                  );
+                })()}
+
+                {/* Vitalis Grade-3 Keynote Rubrics */}
                 {inspectedProfile.keynoteRubrics.length > 0 && (
                   <div className="pt-3 border-t border-[#E8E1D5] dark:border-white/10 space-y-1.5">
                     <h3 className="font-sans text-[11px] font-bold uppercase tracking-wider text-rose-600 dark:text-rose-400">
-                      Keynote Grade-3 Rubrics ({inspectedProfile.keynoteRubrics.length})
+                      Vitalis Grade-3 Keynote Rubrics ({inspectedProfile.keynoteRubrics.length})
                     </h3>
                     <div className="space-y-1">
                       {inspectedProfile.keynoteRubrics.slice(0, 25).map((kr) => (
@@ -2182,7 +2565,7 @@ export function RepertoryStudio() {
                           key={kr.rubricId}
                           type="button"
                           onClick={() => {
-                            setSearchQuery("");
+                            setSearchMode("rubric");
                             setFilterRemedyId(0);
                             setActiveChapterId(kr.chapterId);
                             setMotherId(0);
@@ -2197,11 +2580,152 @@ export function RepertoryStudio() {
                     </div>
                   </div>
                 )}
+
+                {/* Interactive Remedy Relationship Graph */}
+                {inspectedProfile.relations && (
+                  <div className="pt-3 border-t border-[#E8E1D5] dark:border-white/10 space-y-2">
+                    <h3 className="font-sans text-[11px] font-bold uppercase tracking-wider text-[#C5A059]">
+                      Remedy Relationships (Click to Cross-Inspect)
+                    </h3>
+                    {(
+                      [
+                        { label: "Complementary", list: inspectedProfile.relations.complementary, cls: "bg-emerald-500/12 text-emerald-700 dark:text-emerald-300 border-emerald-500/30" },
+                        { label: "Follows Well", list: inspectedProfile.relations.followsWell, cls: "bg-[#0E7C7B]/12 text-[#0E7C7B] dark:text-[#2DD4BF] border-[#0E7C7B]/30" },
+                        { label: "Antidotes", list: inspectedProfile.relations.antidotes, cls: "bg-amber-500/12 text-amber-700 dark:text-amber-300 border-amber-500/30" },
+                        { label: "Inimical", list: inspectedProfile.relations.inimical, cls: "bg-red-500/12 text-red-700 dark:text-red-300 border-red-500/30" },
+                        { label: "Compare", list: inspectedProfile.relations.compare, cls: "bg-black/5 dark:bg-white/10 text-[#4D5C53] dark:text-[#C8D1CC] border-[#E8E1D5] dark:border-white/15" },
+                      ] as const
+                    ).map((group) =>
+                      group.list.length === 0 ? null : (
+                        <div key={group.label} className="space-y-1">
+                          <div className="text-[10px] font-bold text-[#5C6B62] dark:text-[#A3ACA7]">
+                            {group.label}:
+                          </div>
+                          <div className="flex flex-wrap gap-1">
+                            {group.list.map((rel) => (
+                              <button
+                                key={rel.remedyId}
+                                type="button"
+                                onClick={() => inspectRemedy({ remedyId: rel.remedyId, abbrev: rel.abbrev })}
+                                title={rel.name}
+                                className={`px-2 py-0.5 rounded-md border text-[10px] font-bold hover:opacity-80 cursor-pointer ${group.cls}`}
+                              >
+                                {rel.abbrev}
+                              </button>
+                            ))}
+                          </div>
+                        </div>
+                      )
+                    )}
+                  </div>
+                )}
               </div>
             )}
           </div>
         </aside>
       </div>
+
+      {/* Side-by-Side Remedy Differential Modal */}
+      {differentialEntries !== null && (
+        <div className="fixed inset-0 z-50 bg-black/55 backdrop-blur-sm flex items-center justify-center p-4">
+          <div className="w-full max-w-5xl max-h-[88vh] flex flex-col rounded-3xl border border-[#C5A059]/35 bg-white dark:bg-[#0D1310] p-5 shadow-2xl space-y-4">
+            <div className="flex items-start justify-between gap-3 shrink-0">
+              <div>
+                <h2 className="font-sans font-bold text-base text-[#14221B] dark:text-[#FAF8F5]">
+                  Side-by-Side Remedy Differential
+                </h2>
+                <p className="text-xs text-[#5C6B62] dark:text-[#A3ACA7] mt-0.5">
+                  Comparing unique vs. shared clipboard coverage and differentiating Vitalis Grade-3 keynotes.
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={() => setDifferentialEntries(null)}
+                className="p-1.5 rounded-xl border border-[#E8E1D5] dark:border-white/15 cursor-pointer"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+
+            {isLoadingDifferential ? (
+              <div className="py-12 flex items-center justify-center gap-2 text-xs">
+                <Loader2 className="w-5 h-5 animate-spin text-[#C5A059]" />
+                <span>Computing differential differentiators...</span>
+              </div>
+            ) : (
+              <div className="flex-1 overflow-y-auto grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3">
+                {differentialEntries.map((entry) => (
+                  <div
+                    key={entry.remedy.id}
+                    className="rounded-2xl border border-[#E8E1D5] dark:border-white/10 bg-[#FAF8F5] dark:bg-white/[0.03] p-3.5 space-y-2.5"
+                  >
+                    <div className="border-b border-[#E8E1D5] dark:border-white/10 pb-2">
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setDifferentialEntries(null);
+                          inspectRemedy({ remedyId: entry.remedy.id, abbrev: entry.remedy.abbrev });
+                        }}
+                        className="font-bold text-sm text-[#0E7C7B] dark:text-[#2DD4BF] hover:underline cursor-pointer text-left"
+                      >
+                        {entry.remedy.name} ({entry.remedy.abbrev})
+                      </button>
+                      <div className="flex flex-wrap gap-1 mt-1">
+                        {entry.remedy.kingdom && (
+                          <span className="px-1.5 py-0.5 rounded bg-[#C5A059]/15 text-[9px] font-bold text-[#82611F] dark:text-[#E5C583]">
+                            {entry.remedy.kingdom}{entry.remedy.family ? ` · ${entry.remedy.family}` : ""}
+                          </span>
+                        )}
+                        {entry.remedy.thermal && (
+                          <span className="px-1.5 py-0.5 rounded bg-sky-500/15 text-[9px] font-bold text-sky-700 dark:text-sky-300">
+                            {entry.remedy.thermal}
+                          </span>
+                        )}
+                      </div>
+                    </div>
+
+                    {entry.uniqueClipboardRubrics.length > 0 && (
+                      <div>
+                        <div className="text-[10px] font-bold uppercase text-emerald-700 dark:text-emerald-300 mb-1">
+                          Unique on Clipboard ({entry.uniqueClipboardRubrics.length})
+                        </div>
+                        <ul className="space-y-1 text-[11px] text-[#2C3A33] dark:text-[#D5DDD8]">
+                          {entry.uniqueClipboardRubrics.map((r) => (
+                            <li key={r} className="bg-emerald-500/10 px-2 py-1 rounded-md">
+                              {r}
+                            </li>
+                          ))}
+                        </ul>
+                      </div>
+                    )}
+
+                    {entry.uniqueGrade3Keynotes.length > 0 && (
+                      <div>
+                        <div className="text-[10px] font-bold uppercase text-rose-600 dark:text-rose-400 mb-1">
+                          Unique Grade-3 Keynotes
+                        </div>
+                        <ul className="space-y-1 text-[11px] text-[#4D5C53] dark:text-[#B8C2BC]">
+                          {entry.uniqueGrade3Keynotes.slice(0, 6).map((kr) => (
+                            <li key={kr.rubricId} className="bg-white dark:bg-black/25 px-2 py-1 rounded-md border border-[#E8E1D5]/60 dark:border-white/5">
+                              {kr.fullpath}
+                            </li>
+                          ))}
+                        </ul>
+                      </div>
+                    )}
+
+                    {entry.clinicalSummary && (
+                      <p className="text-[11px] text-[#5C6B62] dark:text-[#A3ACA7] leading-relaxed border-t border-[#E8E1D5] dark:border-white/10 pt-2">
+                        {entry.clinicalSummary}...
+                      </p>
+                    )}
+                  </div>
+                ))}
+              </div>
+            )}
+          </div>
+        </div>
+      )}
 
       {/* Save Repertorization to Patient Consultation Modal */}
       {patientModalRemedy && (

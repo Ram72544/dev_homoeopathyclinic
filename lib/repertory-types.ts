@@ -1,3 +1,23 @@
+export type RemedyKingdom =
+  | "Plant"
+  | "Mineral"
+  | "Animal"
+  | "Nosode"
+  | "Sarcode"
+  | "Fungi"
+  | "Imponderabilia";
+
+export type RemedyThermal = "Chilly" | "Hot" | "Ambithermal";
+
+export type RemedyMiasm = "Psora" | "Sycosis" | "Syphilis" | "Tubercular";
+
+export interface PeriodicMetadata {
+  series_row: number | null;
+  group_column: number | null;
+  element_symbols: string[];
+  chemical_class: string | null;
+}
+
 export interface RepertoryChapter {
   id: number;
   name: string;
@@ -10,14 +30,29 @@ export interface RepertoryRemedy {
   name: string;
   alt: string;
   totalRubrics: number;
-  hasBoerickeMm: boolean;
+  hasClinicalProfile: boolean;
+  kingdom?: RemedyKingdom | null;
+  subkingdom?: string | null;
+  family?: string | null;
+  botanicalFamilyApg4?: string | null;
+  zoologicalFamily?: string | null;
+  periodicMetadata?: PeriodicMetadata | null;
+  thermal?: RemedyThermal | null;
+  miasms?: RemedyMiasm[];
 }
 
 export interface RubricRemedyEntry {
   remedyId: number;
   abbrev: string;
   name: string;
-  grade: 1 | 2 | 3;
+  grade: 1 | 2 | 3 | 4;
+}
+
+export interface RubricCrossReference {
+  label: string;
+  targetRubricId: number;
+  targetChapterId: number;
+  targetPath: string;
 }
 
 export interface RepertoryRubricNode {
@@ -30,27 +65,46 @@ export interface RepertoryRubricNode {
   childCount: number;
   remedyCount: number;
   remedies: RubricRemedyEntry[];
+  crossRef?: RubricCrossReference | null;
 }
 
-export interface BoerickeMmSection {
+export interface ClinicalSection {
+  group: string;
   heading: string;
   content: string;
-  depth: number;
-}
-
-export interface BoerickeMmChapter {
-  remedyId: number;
-  heading: string;
-  sections: BoerickeMmSection[];
 }
 
 export interface MmSearchHit {
   remedyId: number;
   abbrev: string;
   remedyName: string;
-  chapterHeading: string;
   sectionHeading: string;
   snippet: string;
+  kingdom?: RemedyKingdom | null;
+  family?: string | null;
+  thermal?: RemedyThermal | null;
+}
+
+export interface PhilosophySearchHit {
+  id: string;
+  category: string;
+  title: string;
+  snippet: string;
+  content: string;
+}
+
+export interface RelatedRemedyRef {
+  remedyId: number;
+  abbrev: string;
+  name: string;
+}
+
+export interface RemedyRelationshipGraph {
+  complementary: RelatedRemedyRef[];
+  antidotes: RelatedRemedyRef[];
+  inimical: RelatedRemedyRef[];
+  followsWell: RelatedRemedyRef[];
+  compare: RelatedRemedyRef[];
 }
 
 export type RepertoryAnalysisStrategy =
@@ -86,18 +140,44 @@ export interface AnalyzedRemedyColumn {
   grade2Count: number;
   grade1Count: number;
   totalCatalogRubrics: number;
-  hasBoerickeMm: boolean;
-  /** Map from rubricId -> unweighted grade (1 | 2 | 3) */
-  gradesByRubric: Record<number, 1 | 2 | 3>;
+  hasClinicalProfile: boolean;
+  kingdom?: RemedyKingdom | null;
+  subkingdom?: string | null;
+  family?: string | null;
+  botanicalFamilyApg4?: string | null;
+  zoologicalFamily?: string | null;
+  periodicMetadata?: PeriodicMetadata | null;
+  thermal?: RemedyThermal | null;
+  miasms?: RemedyMiasm[];
+  /** Map from rubricId -> unweighted grade (1..4) */
+  gradesByRubric: Record<number, 1 | 2 | 3 | 4>;
+}
+
+export interface PolarityPairSuggestion {
+  sourceRubricId: number;
+  sourcePath: string;
+  oppositeRubricId: number;
+  oppositePath: string;
+  remedyCount: number;
+}
+
+export interface DifferentialRemedyEntry {
+  remedy: RepertoryRemedy;
+  uniqueClipboardRubrics: string[];
+  sharedClipboardRubrics: string[];
+  uniqueGrade3Keynotes: Array<{ rubricId: number; chapterId: number; fullpath: string }>;
+  clinicalSummary: string;
 }
 
 export interface RepertoryStats {
-  source: string;
-  mmSource: string;
+  systemName: string;
   chapterCount: number;
   rubricCount: number;
   remedyLinkCount: number;
   remedyCount: number;
   activeRemedyCount: number;
-  mmChapterCount: number;
+  clinicalProfileCount: number;
+  therapeuticGuideCount: number;
+  synonymRuleCount: number;
+  classifiedRemedyCount: number;
 }

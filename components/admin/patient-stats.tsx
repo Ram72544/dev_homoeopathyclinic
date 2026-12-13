@@ -35,7 +35,8 @@ export function PatientStats({ patients }: PatientStatsProps) {
   const notepadCount = patients.filter(
     (p) =>
       Boolean(
-        p.handwrittenNote ||
+        p.hasHandwrittenNote ||
+          p.handwrittenNote ||
           p.handwrittenStrokes ||
           (p.extraFreeformNotes &&
             Object.values(p.extraFreeformNotes).some(Boolean))

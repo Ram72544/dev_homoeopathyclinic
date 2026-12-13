@@ -7,7 +7,7 @@ import {
   DialogDescription,
 } from "@/components/ui/dialog";
 import { Service } from "@/lib/site-config";
-import { motion, AnimatePresence } from "framer-motion";
+import { m, AnimatePresence } from "framer-motion";
 import {
   ShieldCheck,
   Clock,
@@ -38,12 +38,12 @@ export function DiseaseModal({
       <DialogContent className="max-h-[90vh] overflow-y-auto no-scrollbar [scrollbar-width:none] [-ms-overflow-style:none] [&::-webkit-scrollbar]:hidden rounded-[2.25rem] border border-[#E0D8CC] dark:border-[#C5A059]/35 bg-[#FAF8F5] dark:bg-[#0E1310] p-6 sm:p-8 lg:p-9 shadow-[0_25px_70px_-15px_rgba(20,34,27,0.22)] dark:shadow-[0_25px_70px_-15px_rgba(0,0,0,0.85)] text-[#14221B] dark:text-[#FAF8F5]">
 
         <AnimatePresence mode="wait">
-          <motion.div
+          <m.div
             key={service.id}
-            initial={{ opacity: 0, y: 12 }}
+            initial={{ opacity: 0, y: 10 }}
             animate={{ opacity: 1, y: 0 }}
-            exit={{ opacity: 0, y: -10 }}
-            transition={{ duration: 0.3, ease: [0.16, 1, 0.3, 1] }}
+            exit={{ opacity: 0, y: -8 }}
+            transition={{ duration: 0.24, ease: [0.22, 1, 0.36, 1] }}
           >
             {/* Modal Header */}
             <div className="pb-5 border-b border-[#E8E1D5] dark:border-[#C5A059]/20">
@@ -182,7 +182,7 @@ export function DiseaseModal({
                 </button>
               </div>
             </div>
-          </motion.div>
+          </m.div>
         </AnimatePresence>
       </DialogContent>
     </Dialog>

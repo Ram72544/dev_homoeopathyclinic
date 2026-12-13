@@ -34,7 +34,7 @@ export function MobileStickyBar() {
       className="md:hidden [@media(max-height:540px)]:hidden fixed bottom-4 sm:bottom-6 inset-x-0 z-40 flex justify-center pointer-events-none px-4"
     >
       {/* Floating Frosted Glass Island with Generous Spacing */}
-      <div className="pointer-events-auto rounded-full border border-white/95 dark:border-[#C5A059]/35 bg-white/85 dark:bg-[#0E1310]/90 p-2 sm:p-2.5 shadow-[0_20px_50px_-10px_rgba(20,34,27,0.16),0_1px_2px_rgba(255,255,255,0.95)_inset] dark:shadow-[0_20px_50px_-10px_rgba(0,0,0,0.7)] backdrop-blur-2xl flex items-center gap-3.5 sm:gap-5 transition-colors duration-300">
+      <div className="pointer-events-auto rounded-full border border-white/95 dark:border-[#C5A059]/35 bg-white/90 dark:bg-[#0E1310]/94 p-2 sm:p-2.5 shadow-[0_20px_50px_-10px_rgba(20,34,27,0.16),0_1px_2px_rgba(255,255,255,0.95)_inset] dark:shadow-[0_20px_50px_-10px_rgba(0,0,0,0.7)] backdrop-blur-md flex items-center gap-3.5 sm:gap-5 transition-colors duration-300 [transform:translate3d(0,0,0)]">
         
         {/* 1. WhatsApp Orb */}
         <a

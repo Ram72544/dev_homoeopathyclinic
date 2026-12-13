@@ -3,7 +3,7 @@
 import { Phone, Mail, MapPin, Clock, Navigation, Train, Car, Compass } from "lucide-react";
 import { site } from "@/lib/site-config";
 import { AppointmentForm } from "@/components/appointment-form";
-import { motion } from "framer-motion";
+import { m } from "framer-motion";
 
 const NEARBY_HUBS = [
   {
@@ -39,19 +39,17 @@ const NEARBY_HUBS = [
 export function Contact() {
   return (
     <section id="contact" className="relative py-4 sm:py-6 md:py-8 bg-transparent overflow-hidden scroll-mt-24 sm:scroll-mt-32">
-      {/* Soft Ambient Light (Day Mode Only) */}
       <div className="pointer-events-none absolute inset-0 overflow-hidden dark:hidden" aria-hidden="true">
-        <div className="absolute top-1/4 right-10 h-[600px] w-[600px] rounded-full bg-radial from-[#F4EFE6]/60 via-[#F8F5EE]/25 to-transparent blur-3xl" />
+        <div className="absolute top-1/4 right-10 h-[600px] w-[600px] rounded-full bg-radial from-[#F4EFE6]/60 via-[#F8F5EE]/25 to-transparent" />
       </div>
 
       <div className="relative z-10 mx-auto max-w-[1536px] px-3 sm:px-6 lg:px-10">
 
-        {/* Header */}
-        <motion.div
-          initial={{ opacity: 0, y: 20 }}
+        <m.div
+          initial={{ opacity: 0, y: 16 }}
           whileInView={{ opacity: 1, y: 0 }}
-          viewport={{ once: true }}
-          transition={{ duration: 0.8, ease: [0.16, 1, 0.3, 1] }}
+          viewport={{ once: true, amount: 0.2 }}
+          transition={{ duration: 0.55, ease: [0.22, 1, 0.36, 1] }}
           className="mx-auto max-w-5xl text-center"
         >
           <h2 className="font-serif text-[clamp(2.25rem,4vw+0.5rem,3.75rem)] font-normal text-[#14221B] dark:text-[#FAF8F5] leading-tight tracking-tight">
@@ -60,20 +58,18 @@ export function Contact() {
           <p className="mt-4 text-base sm:text-lg font-light leading-relaxed tracking-wide text-[#2C3B32] dark:text-[#CBD5E1]">
             Fill in your details below or call us directly. OPD Clinic Visits &amp; Online Consultations available.
           </p>
-        </motion.div>
+        </m.div>
 
         <div className="mt-8 sm:mt-12 grid gap-8 lg:grid-cols-12 items-start">
 
-          {/* Left Column: Unified Info Card + Map */}
-          <motion.div
-            initial={{ opacity: 0, x: -30 }}
+          <m.div
+            initial={{ opacity: 0, x: -20 }}
             whileInView={{ opacity: 1, x: 0 }}
-            viewport={{ once: true }}
-            transition={{ duration: 0.8, ease: [0.16, 1, 0.3, 1] }}
+            viewport={{ once: true, amount: 0.15 }}
+            transition={{ duration: 0.55, ease: [0.22, 1, 0.36, 1] }}
             className="lg:col-span-5 space-y-5 order-2 lg:order-1"
           >
-            {/* Unified Clinical Info Panel */}
-            <div id="contact-details" className="scroll-mt-24 rounded-[2rem] sm:rounded-[2.5rem] border border-white/90 dark:border-[#C5A059]/35 bg-white/85 dark:bg-[#0E1310]/90 backdrop-blur-xl shadow-[0_20px_60px_-15px_rgba(20,34,27,0.06),0_1px_2px_rgba(255,255,255,0.9)_inset] dark:shadow-[0_20px_60px_-15px_rgba(0,0,0,0.6)] overflow-hidden divide-y divide-[#EAE3DA]/80 dark:divide-[#C5A059]/20">
+            <div id="contact-details" className="scroll-mt-24 rounded-[2rem] sm:rounded-[2.5rem] border border-white/90 dark:border-[#C5A059]/35 bg-white/92 dark:bg-[#0E1310]/94 backdrop-blur-md shadow-[0_20px_60px_-15px_rgba(20,34,27,0.06),0_1px_2px_rgba(255,255,255,0.9)_inset] dark:shadow-[0_20px_60px_-15px_rgba(0,0,0,0.6)] overflow-hidden divide-y divide-[#EAE3DA]/80 dark:divide-[#C5A059]/20">
 
               {/* Phone */}
               <div className="flex items-center gap-3.5 sm:gap-4 px-4.5 sm:px-6 py-3 sm:py-4.5 hover:bg-white/95 dark:hover:bg-[#141A16] transition-colors duration-200 group">
@@ -140,7 +136,7 @@ export function Contact() {
             </div>
 
             {/* Spatial Glass Map Card with Commute Landmarks */}
-            <div className="relative overflow-hidden rounded-[2.5rem] border border-white/90 dark:border-[#C5A059]/35 bg-white/85 dark:bg-[#0E1310]/90 p-3.5 shadow-[0_20px_60px_-15px_rgba(20,34,27,0.06),0_1px_2px_rgba(255,255,255,0.9)_inset] dark:shadow-[0_20px_60px_-15px_rgba(0,0,0,0.6)] backdrop-blur-2xl group transition-all duration-500 hover:shadow-2xl dark:hover:border-[#E5C583]">
+            <div className="relative overflow-hidden rounded-[2.5rem] border border-white/90 dark:border-[#C5A059]/35 bg-white/92 dark:bg-[#0E1310]/94 p-3.5 shadow-[0_20px_60px_-15px_rgba(20,34,27,0.06),0_1px_2px_rgba(255,255,255,0.9)_inset] dark:shadow-[0_20px_60px_-15px_rgba(0,0,0,0.6)] group transition-[border-color,box-shadow] duration-300 hover:shadow-2xl dark:hover:border-[#E5C583]">
               <div className="relative h-[220px] sm:h-[240px] w-full overflow-hidden rounded-[2rem] bg-[#0E7C7B]/10">
                 <iframe
                   src={site.mapsEmbedUrl}
@@ -205,18 +201,17 @@ export function Contact() {
                 </p>
               </div>
             </div>
-          </motion.div>
+          </m.div>
 
-          {/* Right Column: Booking Form */}
-          <motion.div
-            initial={{ opacity: 0, x: 30 }}
+          <m.div
+            initial={{ opacity: 0, x: 20 }}
             whileInView={{ opacity: 1, x: 0 }}
-            viewport={{ once: true }}
-            transition={{ duration: 0.8, ease: [0.16, 1, 0.3, 1] }}
+            viewport={{ once: true, amount: 0.15 }}
+            transition={{ duration: 0.55, ease: [0.22, 1, 0.36, 1] }}
             className="lg:col-span-7 flex flex-col h-full order-1 lg:order-2"
           >
             <AppointmentForm />
-          </motion.div>
+          </m.div>
 
         </div>
       </div>

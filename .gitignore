@@ -68,7 +68,10 @@ web_modules/
 # dotenv environment variable files
 .env
 .env.*
-!.env.example
+.env.local
+.env*.local
+**/.env.local
+**/.env*.local
 
 # parcel-bundler cache (https://parceljs.org/)
 .cache
@@ -160,6 +163,11 @@ secrets.json
 .DS_Store
 **/.DS_Store
 
+# Python cache
+__pycache__/
+**/__pycache__/
+*.py[cod]
+
 # Playwright Test Automation Artifacts
 test-results/
 playwright-report/
@@ -172,3 +180,4 @@ playwright/.cache/
 
 .vercel
 .env*
+!.env.example

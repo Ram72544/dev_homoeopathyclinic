@@ -1,0 +1,558 @@
+{
+  "schema_version": "2.0",
+  "description": "Vitalis Golden Sample Payload: 5 enriched medicines (Plant, Mineral Salt/Acid, Animal) x 5 merged synonym-enriched rubrics",
+  "medicines": [
+    {
+      "remedy_id": "REM_9_ACON",
+      "internal_id": 9,
+      "standard_abbreviation": "Acon.",
+      "latin_name": "Aconitum Napellus",
+      "common_names": [
+        "Monkshood A state of fear, anxiety"
+      ],
+      "kingdom_source": "Plant",
+      "subkingdom": "Angiosperms",
+      "botanical_family_apg4": "Ranunculaceae",
+      "zoological_family": null,
+      "periodic_metadata": null,
+      "thermal_modality": "Chilly",
+      "miasms": [],
+      "pharmacopoeia_status": "FDA NDC Listed Homeopathic",
+      "verified_sources": [
+        "Repertorium Publicum (OOREP Kent, GPL v3)",
+        "Boericke Materia Medica (9th Ed., Unified)",
+        "openFDA Homeopathic NDC Registry"
+      ]
+    },
+    {
+      "remedy_id": "REM_801_NAT_M",
+      "internal_id": 801,
+      "standard_abbreviation": "Nat-m.",
+      "latin_name": "Natrium Muriaticum",
+      "common_names": [
+        "Natrum Muriaticum",
+        "Chloride of Sodium"
+      ],
+      "kingdom_source": "Mineral",
+      "subkingdom": "Salts",
+      "botanical_family_apg4": null,
+      "zoological_family": null,
+      "periodic_metadata": {
+        "series_row": 3,
+        "group_column": 1,
+        "element_symbols": [
+          "Na",
+          "Cl"
+        ],
+        "chemical_class": "Salt"
+      },
+      "thermal_modality": "Ambithermal",
+      "miasms": [
+        "Tubercular"
+      ],
+      "pharmacopoeia_status": "AHP 1883",
+      "verified_sources": [
+        "Repertorium Publicum (OOREP Kent, GPL v3)",
+        "Boericke Materia Medica (9th Ed., Unified)"
+      ]
+    },
+    {
+      "remedy_id": "REM_816_NIT_AC",
+      "internal_id": 816,
+      "standard_abbreviation": "Nit-ac.",
+      "latin_name": "Nitricum Acidum",
+      "common_names": [],
+      "kingdom_source": "Mineral",
+      "subkingdom": "Acids",
+      "botanical_family_apg4": null,
+      "zoological_family": null,
+      "periodic_metadata": {
+        "series_row": 2,
+        "group_column": 15,
+        "element_symbols": [
+          "N"
+        ],
+        "chemical_class": "Acid"
+      },
+      "thermal_modality": "Chilly",
+      "miasms": [
+        "Sycosis",
+        "Syphilis",
+        "Tubercular"
+      ],
+      "pharmacopoeia_status": "Classical OOREP / MM",
+      "verified_sources": [
+        "Repertorium Publicum (OOREP Kent, GPL v3)",
+        "Boericke Materia Medica (9th Ed., Unified)"
+      ]
+    },
+    {
+      "remedy_id": "REM_652_LACH",
+      "internal_id": 652,
+      "standard_abbreviation": "Lach.",
+      "latin_name": "Lachesis Muta",
+      "common_names": [
+        "Bushmaster or Surucucu"
+      ],
+      "kingdom_source": "Animal",
+      "subkingdom": "Ophidia (Snakes)",
+      "botanical_family_apg4": null,
+      "zoological_family": "Viperidae",
+      "periodic_metadata": null,
+      "thermal_modality": "Ambithermal",
+      "miasms": [
+        "Psora",
+        "Syphilis"
+      ],
+      "pharmacopoeia_status": "FDA NDC Listed Homeopathic",
+      "verified_sources": [
+        "Repertorium Publicum (OOREP Kent, GPL v3)",
+        "Boericke Materia Medica (9th Ed., Unified)",
+        "openFDA Homeopathic NDC Registry"
+      ]
+    },
+    {
+      "remedy_id": "REM_100_APIS",
+      "internal_id": 100,
+      "standard_abbreviation": "Apis",
+      "latin_name": "Apis Mellifera",
+      "common_names": [],
+      "kingdom_source": "Animal",
+      "subkingdom": "Insecta (Hymenoptera)",
+      "botanical_family_apg4": null,
+      "zoological_family": "Apidae",
+      "periodic_metadata": null,
+      "thermal_modality": "Hot",
+      "miasms": [],
+      "pharmacopoeia_status": "FDA NDC Listed Homeopathic",
+      "verified_sources": [
+        "Repertorium Publicum (OOREP Kent, GPL v3)",
+        "Boericke Materia Medica (9th Ed., Unified)",
+        "openFDA Homeopathic NDC Registry"
+      ]
+    }
+  ],
+  "remedy_aliases": [
+    {
+      "alias_id": "ALS_32_aco",
+      "alias_abbreviation": "aco",
+      "remedy_id": "REM_9_ACON",
+      "source_convention": "Classical Alias"
+    },
+    {
+      "alias_id": "ALS_33_aco",
+      "alias_abbreviation": "aco.",
+      "remedy_id": "REM_9_ACON",
+      "source_convention": "Classical Alias"
+    },
+    {
+      "alias_id": "ALS_34_acon",
+      "alias_abbreviation": "acon",
+      "remedy_id": "REM_9_ACON",
+      "source_convention": "Classical Alias"
+    },
+    {
+      "alias_id": "ALS_35_aconit",
+      "alias_abbreviation": "aconit",
+      "remedy_id": "REM_9_ACON",
+      "source_convention": "drsamonline Alias"
+    },
+    {
+      "alias_id": "ALS_42_aconitum_napellus",
+      "alias_abbreviation": "aconitum napellus",
+      "remedy_id": "REM_9_ACON",
+      "source_convention": "OOREP Latin"
+    },
+    {
+      "alias_id": "ALS_253_apis_mellifera",
+      "alias_abbreviation": "apis mellifera",
+      "remedy_id": "REM_100_APIS",
+      "source_convention": "OOREP Latin"
+    },
+    {
+      "alias_id": "ALS_559_bushmaster_or_surucucu",
+      "alias_abbreviation": "bushmaster or surucucu",
+      "remedy_id": "REM_652_LACH",
+      "source_convention": "Common Synonym"
+    },
+    {
+      "alias_id": "ALS_825_chloride_of_sodium",
+      "alias_abbreviation": "chloride of sodium",
+      "remedy_id": "REM_801_NAT_M",
+      "source_convention": "Common Synonym"
+    },
+    {
+      "alias_id": "ALS_1714_lach",
+      "alias_abbreviation": "lach",
+      "remedy_id": "REM_652_LACH",
+      "source_convention": "Classical Alias"
+    },
+    {
+      "alias_id": "ALS_1715_lachesis_muta",
+      "alias_abbreviation": "lachesis muta",
+      "remedy_id": "REM_652_LACH",
+      "source_convention": "OOREP Latin"
+    },
+    {
+      "alias_id": "ALS_2070_nat_m",
+      "alias_abbreviation": "nat-m",
+      "remedy_id": "REM_801_NAT_M",
+      "source_convention": "Classical Alias"
+    },
+    {
+      "alias_id": "ALS_2090_natrium_muriaticum",
+      "alias_abbreviation": "natrium muriaticum",
+      "remedy_id": "REM_801_NAT_M",
+      "source_convention": "OOREP Latin"
+    },
+    {
+      "alias_id": "ALS_2115_natrum_mur",
+      "alias_abbreviation": "natrum mur",
+      "remedy_id": "REM_801_NAT_M",
+      "source_convention": "drsamonline Alias"
+    },
+    {
+      "alias_id": "ALS_2116_natrum_muriaticum",
+      "alias_abbreviation": "natrum muriaticum",
+      "remedy_id": "REM_801_NAT_M",
+      "source_convention": "Common Synonym"
+    },
+    {
+      "alias_id": "ALS_2152_nit_ac",
+      "alias_abbreviation": "nit-ac",
+      "remedy_id": "REM_816_NIT_AC",
+      "source_convention": "Classical Alias"
+    },
+    {
+      "alias_id": "ALS_2154_nitri_ac",
+      "alias_abbreviation": "nitri ac",
+      "remedy_id": "REM_816_NIT_AC",
+      "source_convention": "drsamonline Alias"
+    },
+    {
+      "alias_id": "ALS_2156_nitric_ac",
+      "alias_abbreviation": "nitric ac",
+      "remedy_id": "REM_816_NIT_AC",
+      "source_convention": "drsamonline Alias"
+    },
+    {
+      "alias_id": "ALS_2157_nitricum_acidum",
+      "alias_abbreviation": "nitricum acidum",
+      "remedy_id": "REM_816_NIT_AC",
+      "source_convention": "OOREP Latin"
+    }
+  ],
+  "rubrics": [
+    {
+      "rubric_id": "RUB_UNI_4000444",
+      "chapter": "ABDOMEN",
+      "full_path": "ABDOMEN > Abdomen > distension",
+      "parent_rubric_id": "RUB_UNI_4000001",
+      "cross_references": [],
+      "search_synonyms": [
+        "bloating",
+        "abdominal gas",
+        "irritable bowel",
+        "IBS",
+        "meteorism"
+      ],
+      "semantic_summary": "Chapter Abdomen: ABDOMEN -> Abdomen -> distension. Clinical equivalents: bloating, abdominal gas, irritable bowel, IBS, meteorism.",
+      "verification_sources": [
+        "Allen Keynotes Index",
+        "Kent / OOREP Publicum"
+      ]
+    },
+    {
+      "rubric_id": "RUB_UNI_4007758",
+      "chapter": "BACK",
+      "full_path": "BACK > Back > pain > aching > dull pain > lumbar region",
+      "parent_rubric_id": "RUB_UNI_4007636",
+      "cross_references": [],
+      "search_synonyms": [
+        "lower back pain",
+        "lumbago",
+        "sciatica",
+        "lumbar strain"
+      ],
+      "semantic_summary": "Chapter Back: BACK -> Back -> pain -> aching -> dull pain -> lumbar region. Clinical equivalents: lower back pain, lumbago, sciatica, lumbar strain.",
+      "verification_sources": [
+        "Kent / OOREP Publicum"
+      ]
+    },
+    {
+      "rubric_id": "RUB_UNI_4013417",
+      "chapter": "BLADDER",
+      "full_path": "BLADDER > Bladder > urination > frequent",
+      "parent_rubric_id": "RUB_UNI_4013287",
+      "cross_references": [],
+      "search_synonyms": [
+        "urinary frequency",
+        "UTI",
+        "urinary tract infection",
+        "cystitis",
+        "dysuria"
+      ],
+      "semantic_summary": "Chapter Bladder: BLADDER -> Bladder -> urination -> frequent. Clinical equivalents: urinary frequency, UTI, urinary tract infection, cystitis, dysuria.",
+      "verification_sources": [
+        "Kent / OOREP Publicum"
+      ]
+    },
+    {
+      "rubric_id": "RUB_UNI_4014614",
+      "chapter": "CHEST",
+      "full_path": "CHEST > Chest > inflammation > lungs",
+      "parent_rubric_id": "RUB_UNI_4014607",
+      "cross_references": [],
+      "search_synonyms": [
+        "pneumonia",
+        "bronchitis",
+        "pleurisy",
+        "chest infection"
+      ],
+      "semantic_summary": "Chapter Chest: CHEST -> Chest -> inflammation -> lungs. Clinical equivalents: pneumonia, bronchitis, pleurisy, chest infection.",
+      "verification_sources": [
+        "Kent / OOREP Publicum"
+      ]
+    },
+    {
+      "rubric_id": "RUB_UNI_4019310",
+      "chapter": "COUGH",
+      "full_path": "COUGH > Cough > constriction > larynx",
+      "parent_rubric_id": "RUB_UNI_4019305",
+      "cross_references": [],
+      "search_synonyms": [
+        "croup",
+        "laryngitis",
+        "hoarseness",
+        "aphonia",
+        "stridor"
+      ],
+      "semantic_summary": "Chapter Cough: COUGH -> Cough -> constriction -> larynx. Clinical equivalents: croup, laryngitis, hoarseness, aphonia, stridor.",
+      "verification_sources": [
+        "Kent / OOREP Publicum"
+      ]
+    }
+  ],
+  "rubric_remedy_mappings": [
+    {
+      "mapping_id": "RUB_UNI_4000444__REM_9_ACON",
+      "rubric_id": "RUB_UNI_4000444",
+      "remedy_id": "REM_9_ACON",
+      "grade": 3,
+      "verification_sources": [
+        "Kent / OOREP Publicum"
+      ],
+      "validation_notes": null
+    },
+    {
+      "mapping_id": "RUB_UNI_4000444__REM_652_LACH",
+      "rubric_id": "RUB_UNI_4000444",
+      "remedy_id": "REM_652_LACH",
+      "grade": 3,
+      "verification_sources": [
+        "Kent / OOREP Publicum"
+      ],
+      "validation_notes": null
+    },
+    {
+      "mapping_id": "RUB_UNI_4000444__REM_801_NAT_M",
+      "rubric_id": "RUB_UNI_4000444",
+      "remedy_id": "REM_801_NAT_M",
+      "grade": 3,
+      "verification_sources": [
+        "Kent / OOREP Publicum"
+      ],
+      "validation_notes": null
+    },
+    {
+      "mapping_id": "RUB_UNI_4000444__REM_100_APIS",
+      "rubric_id": "RUB_UNI_4000444",
+      "remedy_id": "REM_100_APIS",
+      "grade": 2,
+      "verification_sources": [
+        "Kent / OOREP Publicum"
+      ],
+      "validation_notes": null
+    },
+    {
+      "mapping_id": "RUB_UNI_4000444__REM_816_NIT_AC",
+      "rubric_id": "RUB_UNI_4000444",
+      "remedy_id": "REM_816_NIT_AC",
+      "grade": 2,
+      "verification_sources": [
+        "Kent / OOREP Publicum"
+      ],
+      "validation_notes": null
+    },
+    {
+      "mapping_id": "RUB_UNI_4007758__REM_100_APIS",
+      "rubric_id": "RUB_UNI_4007758",
+      "remedy_id": "REM_100_APIS",
+      "grade": 2,
+      "verification_sources": [
+        "Kent / OOREP Publicum"
+      ],
+      "validation_notes": null
+    },
+    {
+      "mapping_id": "RUB_UNI_4007758__REM_652_LACH",
+      "rubric_id": "RUB_UNI_4007758",
+      "remedy_id": "REM_652_LACH",
+      "grade": 2,
+      "verification_sources": [
+        "Kent / OOREP Publicum"
+      ],
+      "validation_notes": null
+    },
+    {
+      "mapping_id": "RUB_UNI_4007758__REM_9_ACON",
+      "rubric_id": "RUB_UNI_4007758",
+      "remedy_id": "REM_9_ACON",
+      "grade": 1,
+      "verification_sources": [
+        "Kent / OOREP Publicum"
+      ],
+      "validation_notes": null
+    },
+    {
+      "mapping_id": "RUB_UNI_4007758__REM_801_NAT_M",
+      "rubric_id": "RUB_UNI_4007758",
+      "remedy_id": "REM_801_NAT_M",
+      "grade": 1,
+      "verification_sources": [
+        "Kent / OOREP Publicum"
+      ],
+      "validation_notes": null
+    },
+    {
+      "mapping_id": "RUB_UNI_4007758__REM_816_NIT_AC",
+      "rubric_id": "RUB_UNI_4007758",
+      "remedy_id": "REM_816_NIT_AC",
+      "grade": 1,
+      "verification_sources": [
+        "Kent / OOREP Publicum"
+      ],
+      "validation_notes": null
+    },
+    {
+      "mapping_id": "RUB_UNI_4013417__REM_100_APIS",
+      "rubric_id": "RUB_UNI_4013417",
+      "remedy_id": "REM_100_APIS",
+      "grade": 3,
+      "verification_sources": [
+        "Kent / OOREP Publicum"
+      ],
+      "validation_notes": null
+    },
+    {
+      "mapping_id": "RUB_UNI_4013417__REM_652_LACH",
+      "rubric_id": "RUB_UNI_4013417",
+      "remedy_id": "REM_652_LACH",
+      "grade": 3,
+      "verification_sources": [
+        "Kent / OOREP Publicum"
+      ],
+      "validation_notes": null
+    },
+    {
+      "mapping_id": "RUB_UNI_4013417__REM_801_NAT_M",
+      "rubric_id": "RUB_UNI_4013417",
+      "remedy_id": "REM_801_NAT_M",
+      "grade": 2,
+      "verification_sources": [
+        "Kent / OOREP Publicum"
+      ],
+      "validation_notes": null
+    },
+    {
+      "mapping_id": "RUB_UNI_4013417__REM_816_NIT_AC",
+      "rubric_id": "RUB_UNI_4013417",
+      "remedy_id": "REM_816_NIT_AC",
+      "grade": 2,
+      "verification_sources": [
+        "Kent / OOREP Publicum"
+      ],
+      "validation_notes": null
+    },
+    {
+      "mapping_id": "RUB_UNI_4013417__REM_9_ACON",
+      "rubric_id": "RUB_UNI_4013417",
+      "remedy_id": "REM_9_ACON",
+      "grade": 1,
+      "verification_sources": [
+        "Kent / OOREP Publicum"
+      ],
+      "validation_notes": null
+    },
+    {
+      "mapping_id": "RUB_UNI_4014614__REM_9_ACON",
+      "rubric_id": "RUB_UNI_4014614",
+      "remedy_id": "REM_9_ACON",
+      "grade": 3,
+      "verification_sources": [
+        "Kent / OOREP Publicum"
+      ],
+      "validation_notes": null
+    },
+    {
+      "mapping_id": "RUB_UNI_4014614__REM_100_APIS",
+      "rubric_id": "RUB_UNI_4014614",
+      "remedy_id": "REM_100_APIS",
+      "grade": 2,
+      "verification_sources": [
+        "Kent / OOREP Publicum"
+      ],
+      "validation_notes": null
+    },
+    {
+      "mapping_id": "RUB_UNI_4014614__REM_652_LACH",
+      "rubric_id": "RUB_UNI_4014614",
+      "remedy_id": "REM_652_LACH",
+      "grade": 2,
+      "verification_sources": [
+        "Kent / OOREP Publicum"
+      ],
+      "validation_notes": null
+    },
+    {
+      "mapping_id": "RUB_UNI_4014614__REM_801_NAT_M",
+      "rubric_id": "RUB_UNI_4014614",
+      "remedy_id": "REM_801_NAT_M",
+      "grade": 2,
+      "verification_sources": [
+        "Kent / OOREP Publicum"
+      ],
+      "validation_notes": null
+    },
+    {
+      "mapping_id": "RUB_UNI_4014614__REM_816_NIT_AC",
+      "rubric_id": "RUB_UNI_4014614",
+      "remedy_id": "REM_816_NIT_AC",
+      "grade": 2,
+      "verification_sources": [
+        "Kent / OOREP Publicum"
+      ],
+      "validation_notes": null
+    },
+    {
+      "mapping_id": "RUB_UNI_4019310__REM_652_LACH",
+      "rubric_id": "RUB_UNI_4019310",
+      "remedy_id": "REM_652_LACH",
+      "grade": 2,
+      "verification_sources": [
+        "Kent / OOREP Publicum"
+      ],
+      "validation_notes": null
+    },
+    {
+      "mapping_id": "RUB_UNI_4019310__REM_816_NIT_AC",
+      "rubric_id": "RUB_UNI_4019310",
+      "remedy_id": "REM_816_NIT_AC",
+      "grade": 1,
+      "verification_sources": [
+        "Kent / OOREP Publicum"
+      ],
+      "validation_notes": null
+    }
+  ]
+}

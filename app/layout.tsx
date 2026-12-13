@@ -1,12 +1,12 @@
 import type { Metadata } from "next";
-import Script from "next/script";
+import { headers } from "next/headers";
+import { connection } from "next/server";
 import { DM_Sans, Playfair_Display, Cormorant_Garamond, Cinzel } from "next/font/google";
-import { Analytics } from "@vercel/analytics/next";
-import { SpeedInsights } from "@vercel/speed-insights/next";
 import "./globals.css";
 import { site } from "@/lib/site-config";
 import { ThemeProvider } from "@/components/theme-provider";
 import { SmoothScrollProvider } from "@/components/smooth-scroll-provider";
+import { PublicTelemetry } from "@/components/public-telemetry";
 
 const bodyFont = DM_Sans({
   variable: "--font-body",
@@ -163,11 +163,14 @@ const medicalClinicSchema = {
   ],
 };
 
-export default function RootLayout({
+export default async function RootLayout({
   children,
 }: Readonly<{
   children: React.ReactNode;
 }>) {
+  await connection();
+  const nonce = (await headers()).get("x-nonce") ?? undefined;
+
   return (
     <html
       lang="en"
@@ -177,6 +180,7 @@ export default function RootLayout({
       <head>
         <script
           type="application/ld+json"
+          nonce={nonce}
           dangerouslySetInnerHTML={{ __html: JSON.stringify(medicalClinicSchema) }}
         />
       </head>
@@ -186,27 +190,13 @@ export default function RootLayout({
           defaultTheme="light"
           enableSystem
           disableTransitionOnChange={false}
+          nonce={nonce}
         >
           <SmoothScrollProvider>
             {children}
           </SmoothScrollProvider>
         </ThemeProvider>
-        <Analytics />
-        <SpeedInsights />
-        {/* Google tag (gtag.js) */}
-        <Script
-          src="https://www.googletagmanager.com/gtag/js?id=AW-18514533653"
-          strategy="afterInteractive"
-        />
-        <Script id="google-tag-aw-18514533653" strategy="afterInteractive">
-          {`
-            window.dataLayer = window.dataLayer || [];
-            function gtag(){dataLayer.push(arguments);}
-            gtag('js', new Date());
-
-            gtag('config', 'AW-18514533653');
-          `}
-        </Script>
+        <PublicTelemetry nonce={nonce} />
       </body>
     </html>
   );

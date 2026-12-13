@@ -3,27 +3,25 @@
 import Image from "next/image";
 import { GraduationCap, CheckCircle2, ShieldCheck, Microscope } from "lucide-react";
 import { site } from "@/lib/site-config";
-import { motion } from "framer-motion";
+import { m } from "framer-motion";
 
 export function About() {
   const { about } = site;
 
   return (
     <section id="about" className="relative py-4 sm:py-6 md:py-8 bg-transparent overflow-hidden">
-      {/* Soft Ambient Light (Day Mode Only) */}
       <div className="pointer-events-none absolute inset-0 overflow-hidden dark:hidden" aria-hidden="true">
-        <div className="absolute top-1/3 -right-20 h-[550px] w-[550px] rounded-full bg-radial from-[#F4EFE6]/60 via-[#F8F5EE]/30 to-transparent blur-3xl" />
+        <div className="absolute top-1/3 -right-20 h-[550px] w-[550px] rounded-full bg-radial from-[#F4EFE6]/60 via-[#F8F5EE]/30 to-transparent" />
       </div>
 
       <div className="relative z-10 mx-auto max-w-[1536px] px-3 sm:px-6 lg:px-10">
         <div className="grid items-center gap-12 lg:grid-cols-12 lg:gap-16">
 
-          {/* Left: Bio & Qualifications */}
-          <motion.div
-            initial={{ opacity: 0, x: -30 }}
+          <m.div
+            initial={{ opacity: 0, x: -20 }}
             whileInView={{ opacity: 1, x: 0 }}
-            viewport={{ once: true }}
-            transition={{ duration: 0.8, ease: [0.16, 1, 0.3, 1] }}
+            viewport={{ once: true, amount: 0.15 }}
+            transition={{ duration: 0.6, ease: [0.22, 1, 0.36, 1] }}
             className="lg:col-span-6 space-y-6"
           >
             <h2 className="font-serif text-[clamp(2.25rem,4vw+0.5rem,3.75rem)] font-normal text-[#14221B] dark:text-[#FAF8F5] leading-tight tracking-tight">
@@ -51,7 +49,7 @@ export function About() {
             </div>
 
             <div className="grid gap-4 sm:grid-cols-2 pt-2">
-              <div className="rounded-2xl border border-[#14221B]/10 dark:border-[#C5A059]/35 bg-white/80 dark:bg-[#0E1310]/90 p-5 shadow-sm backdrop-blur-md transition-all duration-300 hover:border-[#14221B]/25 dark:hover:border-[#E5C583]">
+              <div className="rounded-2xl border border-[#14221B]/10 dark:border-[#C5A059]/35 bg-white/90 dark:bg-[#0E1310]/92 p-5 shadow-sm transition-colors duration-300 hover:border-[#14221B]/25 dark:hover:border-[#E5C583]">
                 <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-[#14221B] dark:bg-[#18201C] text-[#E5C583] shadow-xs">
                   <GraduationCap className="h-5 w-5" />
                 </div>
@@ -59,7 +57,7 @@ export function About() {
                 <p className="text-xs font-light text-[#7A8A80] dark:text-[#A3ACA7] mt-0.5">Classical Constitutional Physician</p>
               </div>
 
-              <div className="rounded-2xl border border-[#14221B]/10 dark:border-[#C5A059]/35 bg-white/80 dark:bg-[#0E1310]/90 p-5 shadow-sm backdrop-blur-md transition-all duration-300 hover:border-[#14221B]/25 dark:hover:border-[#E5C583]">
+              <div className="rounded-2xl border border-[#14221B]/10 dark:border-[#C5A059]/35 bg-white/90 dark:bg-[#0E1310]/92 p-5 shadow-sm transition-colors duration-300 hover:border-[#14221B]/25 dark:hover:border-[#E5C583]">
                 <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-[#14221B] dark:bg-[#18201C] text-[#E5C583] shadow-xs">
                   <Microscope className="h-5 w-5" />
                 </div>
@@ -67,26 +65,24 @@ export function About() {
                 <p className="text-xs font-light text-[#7A8A80] dark:text-[#A3ACA7] mt-0.5">Central Council for Research in Homoeopathy</p>
               </div>
             </div>
-          </motion.div>
+          </m.div>
 
-          {/* Right: Clinic Sanctuary Image */}
-          <motion.div
-            initial={{ opacity: 0, x: 30 }}
+          <m.div
+            initial={{ opacity: 0, x: 20 }}
             whileInView={{ opacity: 1, x: 0 }}
-            viewport={{ once: true }}
-            transition={{ duration: 0.8, ease: [0.16, 1, 0.3, 1] }}
+            viewport={{ once: true, amount: 0.15 }}
+            transition={{ duration: 0.6, ease: [0.22, 1, 0.36, 1] }}
             className="lg:col-span-6 relative w-full"
           >
-            <div className="relative overflow-hidden rounded-[2.5rem] border border-white/90 dark:border-[#C5A059]/35 bg-white/80 dark:bg-[#0E1310]/90 p-3.5 sm:p-5 shadow-2xl backdrop-blur-2xl [transform:translate3d(0,0,0)] [backface-visibility:hidden] bg-clip-padding">
+            <div className="relative overflow-hidden rounded-[2.5rem] border border-white/90 dark:border-[#C5A059]/35 bg-white/88 dark:bg-[#0E1310]/92 p-3.5 sm:p-5 shadow-2xl [transform:translate3d(0,0,0)] [backface-visibility:hidden] bg-clip-padding">
               <div className="relative min-h-[360px] sm:min-h-[440px] md:min-h-[480px] lg:min-h-[520px] xl:min-h-[560px] w-full overflow-hidden rounded-[2rem] bg-[#0E7C7B]/10 [transform:translate3d(0,0,0)] [backface-visibility:hidden]">
                 <Image
                   src="/images/clinic-sanctuary-v2.png"
-                  alt="Dr Sheetal Homoeopathy Clinic Consultation Sanctuary Interior"
+                  alt="Dr. Sheetal's Homoeopathy Clinic Consultation Sanctuary Interior"
                   fill
                   sizes="(max-width: 640px) 100vw, (max-width: 1024px) 92vw, (max-width: 1536px) 48vw, 720px"
-                  quality={95}
-                  priority
-                  className="object-cover object-center transition-transform duration-700 hover:scale-105 [transform:translate3d(0,0,0)]"
+                  quality={90}
+                  className="object-cover object-center transition-transform duration-700 ease-out hover:scale-105 will-change-transform"
                 />
                 <div className="absolute inset-0 bg-gradient-to-t from-[#14221B]/85 dark:from-[#08120D]/90 via-[#14221B]/20 to-transparent pointer-events-none" />
 
@@ -99,7 +95,7 @@ export function About() {
                 </div>
               </div>
             </div>
-          </motion.div>
+          </m.div>
 
         </div>
       </div>

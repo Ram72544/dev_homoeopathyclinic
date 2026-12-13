@@ -2,6 +2,15 @@ import { NextRequest, NextResponse } from "next/server";
 import { cookies } from "next/headers";
 import { SESSION_COOKIE_NAME, verifySessionToken } from "@/lib/admin-auth";
 import {
+  ADMIN_NO_STORE_HEADERS,
+  auditSecurityEvent,
+  checkRateLimitAsync,
+  getClientIp,
+  verifySameOrigin,
+} from "@/lib/security";
+import { logger } from "@/lib/logger";
+import { isSafeImageDataUrl } from "@/lib/patient-history";
+import {
   correctClinicalLinesWithRepertory,
   correctClinicalTextWithRepertory,
 } from "@/lib/clinical-spellcheck";
@@ -149,10 +158,13 @@ async function callDirectGeminiVision(
   const [, mimeType, base64Data] = match;
 
   const response = await fetch(
-    `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${encodeURIComponent(apiKey)}`,
+    "https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent",
     {
       method: "POST",
-      headers: { "Content-Type": "application/json" },
+      headers: {
+        "Content-Type": "application/json",
+        "x-goog-api-key": apiKey,
+      },
       body: JSON.stringify({
         contents: [
           {
@@ -186,14 +198,52 @@ async function callDirectGeminiVision(
 }
 
 export async function POST(req: NextRequest) {
+  const ip = getClientIp(req);
   try {
+    if (!verifySameOrigin(req)) {
+      auditSecurityEvent("CSRF_BLOCKED", {
+        route: "/api/admin/clean-writing",
+        ip,
+      });
+      return NextResponse.json(
+        { ok: false, error: "Forbidden cross-origin request" },
+        { status: 403, headers: ADMIN_NO_STORE_HEADERS }
+      );
+    }
+
     const cookieStore = await cookies();
     const token = cookieStore.get(SESSION_COOKIE_NAME)?.value;
     const session = await verifySessionToken(token);
     if (!session) {
+      auditSecurityEvent("UNAUTHORIZED_ACCESS", {
+        route: "/api/admin/clean-writing",
+        ip,
+      });
       return NextResponse.json(
         { ok: false, error: "Unauthorized" },
-        { status: 401 }
+        { status: 401, headers: ADMIN_NO_STORE_HEADERS }
+      );
+    }
+
+    const rate = await checkRateLimitAsync(
+      `clean-writing:${session.jti}:${ip}`,
+      20,
+      15 * 60 * 1000
+    );
+    if (!rate.allowed) {
+      auditSecurityEvent("RATE_LIMIT_TRIGGERED", {
+        route: "/api/admin/clean-writing",
+        ip,
+      });
+      return NextResponse.json(
+        { ok: false, error: "AI Refine rate limit reached. Please wait a few minutes." },
+        {
+          status: 429,
+          headers: {
+            ...ADMIN_NO_STORE_HEADERS,
+            "Retry-After": String(rate.retryAfterSeconds),
+          },
+        }
       );
     }
 
@@ -203,17 +253,10 @@ export async function POST(req: NextRequest) {
     const imageDataUrl =
       typeof body.imageDataUrl === "string" ? body.imageDataUrl.trim() : "";
 
-    if (!imageDataUrl.startsWith("data:image/")) {
+    if (!isSafeImageDataUrl(imageDataUrl)) {
       return NextResponse.json(
-        { ok: false, error: "Missing valid imageDataUrl" },
-        { status: 400 }
-      );
-    }
-
-    if (imageDataUrl.length > 6_000_000) {
-      return NextResponse.json(
-        { ok: false, error: "Handwriting snapshot is too large (max ~4.5 MB)." },
-        { status: 413 }
+        { ok: false, error: "Missing valid PNG/JPEG/WEBP imageDataUrl" },
+        { status: 400, headers: ADMIN_NO_STORE_HEADERS }
       );
     }
 
@@ -291,7 +334,7 @@ export async function POST(req: NextRequest) {
           error:
             "Configure GROQ_API_KEY, AI_GATEWAY_API_KEY, or GEMINI_API_KEY to enable AI Refine.",
         },
-        { status: 503 }
+        { status: 503, headers: ADMIN_NO_STORE_HEADERS }
       );
     }
 
@@ -322,7 +365,7 @@ export async function POST(req: NextRequest) {
           error:
             "Could not recognize clear handwriting in the note. Try writing slightly larger and click Refine again.",
         },
-        { status: 422 }
+        { status: 422, headers: ADMIN_NO_STORE_HEADERS }
       );
     }
 
@@ -348,26 +391,31 @@ export async function POST(req: NextRequest) {
           verifiedExtracted.prescription
         );
       }
-    } catch (spellErr) {
-      console.warn("[clean-writing] repertory spellcheck skipped:", spellErr);
+    } catch {
+      logger.warn("Repertory spellcheck skipped during Refine", "clean-writing");
     }
 
-    return NextResponse.json({
-      ok: true,
-      lines: verifiedLines,
-      extracted: verifiedExtracted,
+    auditSecurityEvent("CLEAN_WRITING_RUN", {
+      ip,
+      lineCount: verifiedLines.length,
     });
+
+    return NextResponse.json(
+      {
+        ok: true,
+        lines: verifiedLines,
+        extracted: verifiedExtracted,
+      },
+      { headers: ADMIN_NO_STORE_HEADERS }
+    );
   } catch (error) {
-    console.error("[clean-writing] error:", error);
+    logger.error("Handwriting cleanup failed", "clean-writing", error);
     return NextResponse.json(
       {
         ok: false,
-        error:
-          error instanceof Error
-            ? error.message
-            : "Failed to clean handwritten notes",
+        error: "Failed to clean handwritten notes. Please try again.",
       },
-      { status: 500 }
+      { status: 500, headers: ADMIN_NO_STORE_HEADERS }
     );
   }
 }

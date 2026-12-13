@@ -1146,7 +1146,7 @@ export function PatientFormModal({
   initialData,
   mode,
 }: PatientFormModalProps) {
-  const instanceKey = `${mode}-${initialData?.id || "new"}`;
+  const instanceKey = `${mode}-${initialData?.id || "new"}-${initialData?.updatedAt || ""}-${Boolean(initialData?.handwrittenNote)}-${Boolean(initialData?.handwrittenStrokes)}-${(initialData?.pastMedicalHistory || "").length}-${(initialData?.allergies || "").length}`;
 
   return (
     <Dialog.Root

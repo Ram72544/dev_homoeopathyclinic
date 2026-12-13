@@ -5,7 +5,7 @@ import useEmblaCarousel from "embla-carousel-react";
 import Autoplay from "embla-carousel-autoplay";
 import { BadgeCheck, Quote, Star } from "lucide-react";
 import { site } from "@/lib/site-config";
-import { motion } from "framer-motion";
+import { m } from "framer-motion";
 
 function initials(name: string): string {
   let result = "";
@@ -49,28 +49,26 @@ export function Testimonials() {
 
   return (
     <section id="testimonials" className="relative py-4 sm:py-6 md:py-8 bg-transparent overflow-hidden">
-      {/* Soft Ambient Light (Day Mode Only) */}
       <div className="pointer-events-none absolute inset-0 overflow-hidden dark:hidden" aria-hidden="true">
-        <div className="absolute bottom-10 left-10 h-[550px] w-[550px] rounded-full bg-radial from-[#F4EFE6]/60 via-[#F8F5EE]/25 to-transparent blur-3xl" />
+        <div className="absolute bottom-10 left-10 h-[550px] w-[550px] rounded-full bg-radial from-[#F4EFE6]/60 via-[#F8F5EE]/25 to-transparent" />
       </div>
 
       <div className="relative z-10 mx-auto max-w-[1536px] px-3 sm:px-6 lg:px-10">
-        
-        {/* Header */}
-        <motion.div
-          initial={{ opacity: 0, y: 20 }}
+
+        <m.div
+          initial={{ opacity: 0, y: 16 }}
           whileInView={{ opacity: 1, y: 0 }}
-          viewport={{ once: true }}
-          transition={{ duration: 0.8, ease: [0.16, 1, 0.3, 1] }}
+          viewport={{ once: true, amount: 0.2 }}
+          transition={{ duration: 0.55, ease: [0.22, 1, 0.36, 1] }}
           className="mx-auto max-w-3xl text-center"
         >
           <h2 className="font-serif text-[clamp(2.25rem,4vw+0.5rem,3.75rem)] font-normal text-[#14221B] dark:text-[#FAF8F5] leading-tight tracking-tight">
             Real Healing Experiences
           </h2>
           <p className="mt-4 text-base sm:text-lg font-light leading-relaxed tracking-wide text-[#2C3B32] dark:text-[#CBD5E1]">
-            Read how patients across Delhi NCR recovered their health permanently with gentle homeopathic remedies.
+            Read how patients across Delhi NCR recovered their health permanently with gentle homoeopathic remedies.
           </p>
-        </motion.div>
+        </m.div>
 
         <div className="mt-10 sm:mt-12">
           {/* Embla Viewport */}
@@ -84,10 +82,10 @@ export function Testimonials() {
                     className="flex-[0_0_88%] px-2 sm:flex-[0_0_68%] lg:flex-[0_0_42%] xl:flex-[0_0_36%]"
                   >
                     <figure
-                      className={`relative flex h-full flex-col justify-between rounded-[2rem] border p-5 sm:p-8 backdrop-blur-md transition-all duration-500 [transform:translate3d(0,0,0)] ${
+                      className={`relative flex h-full flex-col justify-between rounded-[2rem] border p-5 sm:p-8 transition-[transform,opacity,border-color] duration-400 ease-out [transform:translate3d(0,0,0)] ${
                         isActive
                           ? "border-[#C5A059] dark:border-[#E5C583] bg-[#FAF8F5] dark:bg-[#121815] shadow-xl shadow-[#14221B]/8 dark:shadow-[0_12px_40px_rgba(0,0,0,0.6)] opacity-100 scale-[1.01]"
-                          : "border-white/80 dark:border-[#C5A059]/30 bg-[#FAF8F5]/75 dark:bg-[#0E1310]/80 shadow-md shadow-[#14221B]/4 dark:shadow-black/20 opacity-60 scale-95 hover:dark:border-[#E5C583]/60"
+                          : "border-white/80 dark:border-[#C5A059]/30 bg-[#FAF8F5]/88 dark:bg-[#0E1310]/88 shadow-md shadow-[#14221B]/4 dark:shadow-black/20 opacity-60 scale-95 hover:dark:border-[#E5C583]/60"
                       }`}
                     >
                       <Quote

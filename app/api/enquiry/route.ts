@@ -1,6 +1,13 @@
 import { NextResponse } from "next/server";
 import fs from "fs/promises";
 import path from "path";
+import {
+  auditSecurityEvent,
+  checkRateLimitAsync,
+  getClientIp,
+  timingSafeEqualStrings,
+} from "@/lib/security";
+import { logger } from "@/lib/logger";
 
 const DATA_DIR = path.join(process.cwd(), "data");
 const ENQUIRIES_FILE = path.join(DATA_DIR, "enquiries.json");
@@ -20,6 +27,8 @@ type EnquiryRecord = {
 const NAME_RE = /^[A-Za-z\s'-]+$/;
 const PHONE_RE = /^\d{10}$/;
 const MAX_MESSAGE_WORDS = 300;
+const MAX_MESSAGE_CHARS = 2000;
+const MAX_ENQUIRY_RECORDS = 5000;
 
 function toIndiaDate(date = new Date()): string {
   return date.toLocaleDateString("en-IN", {
@@ -74,9 +83,15 @@ function countWords(text: string): number {
   return count;
 }
 
-function validateBody(body: unknown): { name: string; phone: string; message: string } {
+class ValidationError extends Error {}
+
+function validateBody(body: unknown): {
+  name: string;
+  phone: string;
+  message: string;
+} {
   if (typeof body !== "object" || body === null) {
-    throw new Error("Invalid request body");
+    throw new ValidationError("Invalid request body");
   }
   const { name, phone, message } = body as Record<string, unknown>;
   if (
@@ -84,7 +99,7 @@ function validateBody(body: unknown): { name: string; phone: string; message: st
     typeof phone !== "string" ||
     typeof message !== "string"
   ) {
-    throw new Error("Missing or invalid fields");
+    throw new ValidationError("Missing or invalid fields");
   }
 
   const trimmedName = name.trim();
@@ -92,14 +107,17 @@ function validateBody(body: unknown): { name: string; phone: string; message: st
   const trimmedMessage = message.trim();
 
   if (!trimmedName || !NAME_RE.test(trimmedName) || trimmedName.length > 30) {
-    throw new Error("Invalid name");
+    throw new ValidationError("Invalid name");
   }
   if (!PHONE_RE.test(trimmedPhone)) {
-    throw new Error("Invalid phone");
+    throw new ValidationError("Invalid phone");
   }
-  const wordCount = countWords(trimmedMessage);
-  if (!trimmedMessage || wordCount > MAX_MESSAGE_WORDS) {
-    throw new Error("Invalid message");
+  if (
+    !trimmedMessage ||
+    trimmedMessage.length > MAX_MESSAGE_CHARS ||
+    countWords(trimmedMessage) > MAX_MESSAGE_WORDS
+  ) {
+    throw new ValidationError("Invalid message");
   }
 
   return { name: trimmedName, phone: trimmedPhone, message: trimmedMessage };
@@ -117,7 +135,20 @@ function generatePatientNo(records: EnquiryRecord[], dateKey: string): string {
 
 export async function POST(request: Request) {
   try {
-    const body = await request.json();
+    const ip = getClientIp(request);
+    const rate = await checkRateLimitAsync(`enquiry:${ip}`, 6, 15 * 60 * 1000);
+    if (!rate.allowed) {
+      auditSecurityEvent("RATE_LIMIT_TRIGGERED", { route: "/api/enquiry", ip });
+      return NextResponse.json(
+        { ok: false, error: "Too many enquiry requests. Please try again later." },
+        {
+          status: 429,
+          headers: { "Retry-After": String(rate.retryAfterSeconds) },
+        }
+      );
+    }
+
+    const body = await request.json().catch(() => null);
     const { name, phone, message } = validateBody(body);
 
     const now = new Date();
@@ -139,31 +170,47 @@ export async function POST(request: Request) {
         createdAt: now.toISOString(),
       };
       records.push(newRecord);
-      await fs.writeFile(ENQUIRIES_FILE, JSON.stringify(records, null, 2));
+      const bounded =
+        records.length > MAX_ENQUIRY_RECORDS
+          ? records.slice(-MAX_ENQUIRY_RECORDS)
+          : records;
+      await fs.writeFile(ENQUIRIES_FILE, JSON.stringify(bounded, null, 2));
       return newRecord;
     });
 
     return NextResponse.json({ ok: true, record });
   } catch (error) {
-    const message = error instanceof Error ? error.message : "Server error";
-    const status = message.startsWith("Invalid") ? 400 : 500;
-    return NextResponse.json({ ok: false, error: message }, { status });
+    if (error instanceof ValidationError) {
+      return NextResponse.json(
+        { ok: false, error: error.message },
+        { status: 400 }
+      );
+    }
+    logger.error("Failed to save enquiry", "enquiry", error);
+    return NextResponse.json(
+      { ok: false, error: "Unable to process enquiry right now" },
+      { status: 500 }
+    );
   }
 }
 
 export async function GET(request: Request) {
   try {
-    const secret = process.env.ENQUIRY_SECRET;
+    const secret = process.env.ENQUIRY_SECRET?.trim();
     if (!secret) {
       return NextResponse.json(
-        { ok: false, error: "ENQUIRY_SECRET not configured" },
+        { ok: false, error: "Unauthorized" },
         { status: 401 }
       );
     }
 
-    const auth = request.headers.get("authorization");
-    if (auth !== `Bearer ${secret}`) {
-      return NextResponse.json({ ok: false, error: "Unauthorized" }, { status: 401 });
+    const auth = request.headers.get("authorization") || "";
+    const provided = auth.startsWith("Bearer ") ? auth.slice(7).trim() : "";
+    if (!provided || !timingSafeEqualStrings(provided, secret)) {
+      return NextResponse.json(
+        { ok: false, error: "Unauthorized" },
+        { status: 401 }
+      );
     }
 
     const records = await readRecords();
@@ -175,7 +222,10 @@ export async function GET(request: Request) {
 
     return NextResponse.json({ total: records.length, byDay });
   } catch (error) {
-    const message = error instanceof Error ? error.message : "Server error";
-    return NextResponse.json({ ok: false, error: message }, { status: 500 });
+    logger.error("Failed to read enquiry stats", "enquiry", error);
+    return NextResponse.json(
+      { ok: false, error: "Server error" },
+      { status: 500 }
+    );
   }
 }

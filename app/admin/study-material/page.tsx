@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import { StudyReader } from "@/components/admin/study-reader";
 
 export const metadata: Metadata = {
-  title: "Study Material & Homoeopathic Library | Dr. Sheetal's Clinic",
+  title: "Study Material & Homoeopathic Library | Dr. Sheetal's Homoeopathy Clinic",
   robots: {
     index: false,
     follow: false,

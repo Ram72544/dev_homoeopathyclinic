@@ -70,6 +70,7 @@ export interface PatientRecord {
   // 5. Revisit History & Longitudinal Care Tracking
   totalVisits: number;
   visitHistory: ClinicalVisit[];
+  hasHandwrittenNote?: boolean;
 
   // 6. Timestamps & Audit
   createdAt: string; // ISO string

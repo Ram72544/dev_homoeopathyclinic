@@ -87,14 +87,13 @@
   font-family: var(--font-accent), "Cinzel", Georgia, serif;
 }
 
-/* 8K Subpixel Rendering & Typography Optimization */
+/* Typography & Subpixel Rendering */
 *,
 *::before,
 *::after {
   box-sizing: border-box;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
-  text-rendering: optimizeLegibility;
 }
 
 html {
@@ -126,6 +125,7 @@ body {
   h3 {
     font-family: var(--font-heading), "Playfair Display", Georgia, serif;
     letter-spacing: -0.022em;
+    text-rendering: optimizeLegibility;
   }
 }
 
@@ -171,47 +171,6 @@ section,
   }
 }
 
-/* 120 FPS Hardware Acceleration Compositing Layer */
-.gpu-layer {
-  transform: translate3d(0, 0, 0);
-  backface-visibility: hidden;
-  perspective: 1000px;
-  will-change: transform, opacity;
-}
-
-/* Luxury Spatial Frosted Glass with Subpixel Precision */
-.glass-luxury {
-  background: rgba(250, 248, 245, 0.72);
-  backdrop-filter: blur(24px) saturate(1.5);
-  -webkit-backdrop-filter: blur(24px) saturate(1.5);
-  border: 1px solid rgba(255, 255, 255, 0.85);
-  box-shadow:
-    0 20px 60px -15px rgba(20, 34, 27, 0.06),
-    0 1px 2px 0 rgba(255, 255, 255, 0.8) inset;
-  transform: translate3d(0, 0, 0);
-  backface-visibility: hidden;
-  background-clip: padding-box;
-}
-
-/* Dark OLED Liquid Glass */
-.glass-dark-luxury {
-  background: rgba(13, 30, 22, 0.82);
-  backdrop-filter: blur(28px) saturate(1.6);
-  -webkit-backdrop-filter: blur(28px) saturate(1.6);
-  border: 1px solid rgba(255, 255, 255, 0.18);
-  box-shadow:
-    0 30px 80px -20px rgba(0, 0, 0, 0.35),
-    0 1px 1px 0 rgba(255, 255, 255, 0.25) inset;
-  transform: translate3d(0, 0, 0);
-  backface-visibility: hidden;
-  background-clip: padding-box;
-}
-
-/* Crisp Hairline Borders */
-.subpixel-border {
-  box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.7) inset;
-}
-
 /* Hide scrollbar utility */
 .no-scrollbar::-webkit-scrollbar {
   display: none;
@@ -220,82 +179,6 @@ section,
 .no-scrollbar {
   -ms-overflow-style: none;
   scrollbar-width: none;
-}
-
-/* Warm White Rotating Glowing Border */
-@keyframes spin-glow {
-  0% {
-    transform: rotate(0deg);
-  }
-
-  100% {
-    transform: rotate(360deg);
-  }
-}
-
-.gemini-glow-warm-white {
-  position: relative;
-  overflow: hidden;
-  padding: 2px;
-}
-
-.gemini-glow-warm-white::before {
-  content: "";
-  position: absolute;
-  top: -50%;
-  left: -50%;
-  width: 200%;
-  height: 200%;
-  background: conic-gradient(from 0deg,
-      transparent 0deg,
-      #FFFDF8 60deg,
-      #F4EFE6 120deg,
-      transparent 180deg,
-      #FAF6EE 260deg,
-      #E8E1D5 320deg,
-      transparent 360deg);
-  animation: spin-glow 7s linear infinite;
-  z-index: 0;
-  pointer-events: none;
-  opacity: 0.95;
-}
-
-.gemini-glow-inner {
-  position: relative;
-  z-index: 10;
-  height: 100%;
-  width: 100%;
-}
-
-/* Breathing Warm White Ambient Glow */
-@keyframes warm-white-breathing-glow {
-
-  0%,
-  100% {
-    box-shadow:
-      0 0 35px rgba(255, 253, 248, 0.7),
-      0 0 70px rgba(244, 239, 230, 0.45),
-      0 25px 80px rgba(0, 0, 0, 0.12);
-  }
-
-  50% {
-    box-shadow:
-      0 0 60px rgba(255, 255, 255, 0.95),
-      0 0 110px rgba(244, 239, 230, 0.65),
-      0 30px 90px rgba(0, 0, 0, 0.10);
-  }
-}
-
-.breathing-warm-glow {
-  animation: warm-white-breathing-glow 6s ease-in-out infinite;
-}
-
-/* Responsive Touch Target Helper (48px minimum on mobile) */
-@media (pointer: coarse) {
-  .touch-target {
-    min-height: 48px;
-    min-width: 48px;
-  }
 }
 
 /* Accessibility: Reduced Motion */
@@ -310,11 +193,6 @@ section,
     animation-duration: 0.01ms !important;
     animation-iteration-count: 1 !important;
     transition-duration: 0.01ms !important;
-  }
-
-  .gemini-glow-warm-white::before,
-  .breathing-warm-glow {
-    animation: none;
   }
 }
 

@@ -2,7 +2,15 @@ import { NextResponse } from "next/server";
 import { cookies } from "next/headers";
 import fs from "fs/promises";
 import path from "path";
+import { z } from "zod";
 import { verifySessionToken, SESSION_COOKIE_NAME } from "@/lib/admin-auth";
+import {
+  ADMIN_NO_STORE_HEADERS,
+  auditSecurityEvent,
+  getClientIp,
+  verifySameOrigin,
+} from "@/lib/security";
+import { logger } from "@/lib/logger";
 import { PatientRecord, ClinicalVisit } from "@/lib/patient-types";
 import { INITIAL_SAMPLE_PATIENTS } from "@/lib/sample-patients";
 import {
@@ -10,13 +18,85 @@ import {
   mergePatientUpdateWithHistory,
   generateNextPatientNo,
   findOutOfSequencePatientUpdates,
+  isSafeImageDataUrl,
 } from "@/lib/patient-history";
+import {
+  decryptPatientRecord,
+  encryptPatientRecord,
+} from "@/lib/field-crypto";
+import {
+  fsDeletePatient,
+  fsGetPatient,
+  fsListPatients,
+  fsSavePatient,
+  isServerFirestoreConfigured,
+} from "@/lib/server-firestore";
 
-const DATA_DIR = path.join(process.cwd(), "data");
+const DATA_DIR = process.env.VERCEL
+  ? path.join("/tmp", "clinic-data")
+  : path.join(process.cwd(), "data");
 const PATIENTS_FILE = path.join(DATA_DIR, "patients.json");
 
 let isDataDirEnsured = false;
 let writeQueue: Promise<unknown> = Promise.resolve();
+
+const extraFreeformSchema = z
+  .object({
+    patientName: z.string().trim().max(200).optional(),
+    phone: z.string().trim().max(50).optional(),
+    diagnosis: z.string().trim().max(3000).optional(),
+    allergies: z.string().trim().max(1500).optional(),
+    pastMedicalHistory: z.string().trim().max(4000).optional(),
+    address: z.string().trim().max(500).optional(),
+    email: z.string().trim().max(120).optional(),
+  })
+  .strict()
+  .optional();
+
+const handwrittenNoteSchema = z
+  .string()
+  .max(6_000_000)
+  .refine(
+    (v) => v === "" || isSafeImageDataUrl(v),
+    "Invalid handwrittenNote image format"
+  )
+  .optional()
+  .default("");
+
+const patientPayloadBase = {
+  age: z
+    .union([z.number().min(0).max(150), z.string().trim().max(20)])
+    .optional(),
+  dob: z.string().trim().max(30).optional(),
+  gender: z.enum(["Female", "Male", "Child"]).optional(),
+  phone: z.string().trim().max(25).optional(),
+  email: z.string().trim().max(120).optional(),
+  address: z.string().trim().max(500).optional(),
+  chiefComplaints: z.string().trim().max(4000).optional(),
+  pastMedicalHistory: z.string().trim().max(4000).optional().default(""),
+  allergies: z.string().trim().max(1500).optional().default(""),
+  visitDate: z.string().trim().max(30).optional(),
+  diagnosis: z.string().trim().max(3000).optional(),
+  prescription: z.string().trim().max(4000).optional(),
+  nextFollowUpDate: z.string().trim().max(30).optional().default(""),
+  visitNotes: z.string().trim().max(2000).optional().default(""),
+  handwrittenNote: handwrittenNoteSchema,
+  handwrittenStrokes: z.string().max(2_000_000).optional().default(""),
+  extraFreeformNotes: extraFreeformSchema,
+};
+
+const createPatientSchema = z.object({
+  ...patientPayloadBase,
+  fullName: z.string().trim().min(1, "Patient Full Name is required").max(100),
+  gender: z.enum(["Female", "Male", "Child"]).optional().default("Female"),
+});
+
+const updatePatientSchema = z.object({
+  ...patientPayloadBase,
+  id: z.string().trim().min(1, "Patient ID required").max(128),
+  isRevisit: z.boolean().optional(),
+  fullName: z.string().trim().min(1).max(100).optional(),
+});
 
 function withLock<T>(fn: () => Promise<T>): Promise<T> {
   const job = writeQueue.then(() => fn());
@@ -33,32 +113,60 @@ function isENOENT(error: unknown): error is NodeJS.ErrnoException {
   );
 }
 
-async function readPatients(): Promise<PatientRecord[]> {
+async function readLocalPatients(): Promise<PatientRecord[]> {
   try {
     const raw = await fs.readFile(PATIENTS_FILE, "utf8");
     const parsed = JSON.parse(raw);
     if (!Array.isArray(parsed)) throw new Error("Malformed patients file");
-    return parsed as PatientRecord[];
+    return (parsed as PatientRecord[]).map(decryptPatientRecord);
   } catch (error) {
     if (isENOENT(error)) {
-      // Seed with initial realistic clinical records
       await fs.mkdir(DATA_DIR, { recursive: true });
-      await fs.writeFile(PATIENTS_FILE, JSON.stringify(INITIAL_SAMPLE_PATIENTS, null, 2));
+      const encryptedSeed = INITIAL_SAMPLE_PATIENTS.map(encryptPatientRecord);
+      await fs.writeFile(PATIENTS_FILE, JSON.stringify(encryptedSeed, null, 2));
       return INITIAL_SAMPLE_PATIENTS;
     }
     throw error;
   }
 }
 
-async function writePatients(records: PatientRecord[]): Promise<void> {
+async function writeLocalPatients(records: PatientRecord[]): Promise<void> {
   if (!isDataDirEnsured) {
     await fs.mkdir(DATA_DIR, { recursive: true });
     isDataDirEnsured = true;
   }
-  await fs.writeFile(PATIENTS_FILE, JSON.stringify(records, null, 2));
+  const encrypted = records.map(encryptPatientRecord);
+  await fs.writeFile(PATIENTS_FILE, JSON.stringify(encrypted, null, 2));
 }
 
-// Sequential clinical patient numbers use shared generateNextPatientNo() helper
+function projectPatientSummary(p: PatientRecord): PatientRecord {
+  const hasNote = Boolean(
+    p.handwrittenNote ||
+      p.handwrittenStrokes ||
+      p.noteHistory?.some((n) => Boolean(n.handwrittenNote || n.handwrittenStrokes)) ||
+      p.visitHistory?.some((v) => Boolean(v.handwrittenNote || v.handwrittenStrokes))
+  );
+  return {
+    id: p.id,
+    patientNo: p.patientNo,
+    fullName: p.fullName,
+    age: p.age,
+    dob: p.dob,
+    gender: p.gender,
+    phone: p.phone,
+    address: "",
+    chiefComplaints: p.chiefComplaints || "",
+    visitDate: p.visitDate,
+    diagnosis: p.diagnosis || "",
+    prescription: p.prescription || "",
+    nextFollowUpDate: p.nextFollowUpDate,
+    totalVisits: p.visitHistory?.length || p.totalVisits || 1,
+    visitHistory: [],
+    hasHandwrittenNote: hasNote,
+    createdAt: p.createdAt,
+    updatedAt: p.updatedAt,
+  };
+}
 
 async function checkAuth(): Promise<boolean> {
   const cookieStore = await cookies();
@@ -68,89 +176,217 @@ async function checkAuth(): Promise<boolean> {
   return payload !== null;
 }
 
-// GET /api/admin/patients - Fetch all patients
-export async function GET() {
+// GET /api/admin/patients - Projected summary list, single detail (?id=), or full CSV export (?export=csv_full)
+export async function GET(request: Request) {
+  const ip = getClientIp(request);
   try {
     const authorized = await checkAuth();
     if (!authorized) {
-      return NextResponse.json({ ok: false, error: "Unauthorized" }, { status: 401 });
+      auditSecurityEvent("UNAUTHORIZED_ACCESS", {
+        route: "/api/admin/patients",
+        method: "GET",
+        ip,
+      });
+      return NextResponse.json(
+        { ok: false, error: "Unauthorized" },
+        { status: 401, headers: ADMIN_NO_STORE_HEADERS }
+      );
     }
 
-    const patients = await withLock(async () => {
-      const list = await readPatients();
-      const sequenceFixes = findOutOfSequencePatientUpdates(list);
+    const { searchParams } = new URL(request.url);
+    const singleId = searchParams.get("id")?.trim();
+    const exportMode = searchParams.get("export")?.trim();
+    const useFirestore = isServerFirestoreConfigured();
+    const source = useFirestore ? "firestore" : "local-api";
+
+    if (singleId) {
+      if (singleId.length > 128) {
+        return NextResponse.json(
+          { ok: false, error: "Invalid Patient ID" },
+          { status: 400, headers: ADMIN_NO_STORE_HEADERS }
+        );
+      }
+      const found = useFirestore
+        ? await fsGetPatient(singleId)
+        : await withLock(async () => {
+            const list = await readLocalPatients();
+            return list.find((p) => p.id === singleId) || null;
+          });
+
+      if (!found) {
+        return NextResponse.json(
+          { ok: false, error: "Patient record not found" },
+          { status: 404, headers: ADMIN_NO_STORE_HEADERS }
+        );
+      }
+
+      auditSecurityEvent("PATIENT_DETAIL_READ", {
+        ip,
+        patientId: singleId,
+        source,
+      });
+      return NextResponse.json(
+        { ok: true, patient: found, source },
+        { headers: ADMIN_NO_STORE_HEADERS }
+      );
+    }
+
+    const patients = useFirestore
+      ? await fsListPatients()
+      : await withLock(async () => {
+          const list = await readLocalPatients();
+          const sequenceFixes = findOutOfSequencePatientUpdates(list);
+          if (sequenceFixes.length > 0) {
+            const fixMap = new Map(sequenceFixes.map((u) => [u.id, u.patientNo]));
+            for (const p of list) {
+              const nextNo = fixMap.get(p.id);
+              if (nextNo) p.patientNo = nextNo;
+            }
+            await writeLocalPatients(list);
+          }
+          return list;
+        });
+
+    if (useFirestore) {
+      const sequenceFixes = findOutOfSequencePatientUpdates(patients);
       if (sequenceFixes.length > 0) {
         const fixMap = new Map(sequenceFixes.map((u) => [u.id, u.patientNo]));
-        for (const p of list) {
-          const nextNo = fixMap.get(p.id);
-          if (nextNo) p.patientNo = nextNo;
-        }
-        await writePatients(list);
+        await Promise.all(
+          patients
+            .filter((p) => fixMap.has(p.id))
+            .map(async (p) => {
+              p.patientNo = fixMap.get(p.id)!;
+              await fsSavePatient(p);
+            })
+        );
       }
-      return list;
-    });
-    // Sort newest first (breaking same-day ties by createdAt then patientNo)
+    }
+
     patients.sort((a, b) => {
-      const timeDiff = new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime();
+      const timeDiff =
+        new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime();
       if (timeDiff !== 0) return timeDiff;
       return (b.patientNo || "").localeCompare(a.patientNo || "");
     });
 
-    return NextResponse.json({ ok: true, patients });
+    if (exportMode === "csv_full") {
+      auditSecurityEvent("PATIENT_CSV_EXPORT", {
+        ip,
+        count: patients.length,
+        source,
+      });
+      const exportRows = patients.map((p) => ({
+        id: p.id,
+        patientNo: p.patientNo,
+        fullName: p.fullName,
+        age: p.age,
+        gender: p.gender,
+        phone: p.phone,
+        email: p.email || "",
+        address: p.address || "",
+        visitDate: p.visitDate,
+        chiefComplaints: p.chiefComplaints,
+        diagnosis: p.diagnosis,
+        prescription: p.prescription,
+        nextFollowUpDate: p.nextFollowUpDate || "",
+        totalVisits: p.visitHistory?.length || p.totalVisits || 1,
+      }));
+      return NextResponse.json(
+        { ok: true, patients: exportRows, source },
+        { headers: ADMIN_NO_STORE_HEADERS }
+      );
+    }
+
+    const page = Math.max(1, Number(searchParams.get("page") || 1) || 1);
+    const limit = Math.min(
+      500,
+      Math.max(1, Number(searchParams.get("limit") || 200) || 200)
+    );
+    const start = (page - 1) * limit;
+    const projected = patients.slice(start, start + limit).map(projectPatientSummary);
+
+    auditSecurityEvent("PATIENT_LIST", {
+      ip,
+      page,
+      returned: projected.length,
+      total: patients.length,
+      source,
+    });
+
+    return NextResponse.json(
+      {
+        ok: true,
+        patients: projected,
+        total: patients.length,
+        page,
+        limit,
+        source,
+      },
+      { headers: ADMIN_NO_STORE_HEADERS }
+    );
   } catch (error) {
-    const message = error instanceof Error ? error.message : "Failed to load patients";
-    return NextResponse.json({ ok: false, error: message }, { status: 500 });
+    logger.error("Failed to load patients", "admin-patients", error);
+    return NextResponse.json(
+      { ok: false, error: "Failed to load patients" },
+      { status: 500, headers: ADMIN_NO_STORE_HEADERS }
+    );
   }
 }
 
 // POST /api/admin/patients - Add new patient record
 export async function POST(request: Request) {
+  const ip = getClientIp(request);
   try {
-    const authorized = await checkAuth();
-    if (!authorized) {
-      return NextResponse.json({ ok: false, error: "Unauthorized" }, { status: 401 });
-    }
-
-    const body = await request.json();
-    const {
-      fullName,
-      age,
-      dob,
-      gender = "Female",
-      phone,
-      email,
-      address,
-      chiefComplaints,
-      pastMedicalHistory = "",
-      allergies = "",
-      visitDate,
-      diagnosis,
-      prescription,
-      nextFollowUpDate = "",
-      visitNotes = "",
-      handwrittenNote = "",
-      handwrittenStrokes = "",
-      extraFreeformNotes,
-    } = body;
-
-    if (!fullName || typeof fullName !== "string" || !fullName.trim()) {
+    if (!verifySameOrigin(request)) {
+      auditSecurityEvent("CSRF_BLOCKED", {
+        route: "/api/admin/patients",
+        method: "POST",
+        ip,
+      });
       return NextResponse.json(
-        { ok: false, error: "Patient Full Name is required" },
-        { status: 400 }
+        { ok: false, error: "Forbidden cross-origin request" },
+        { status: 403, headers: ADMIN_NO_STORE_HEADERS }
       );
     }
 
-    const patientPhone = phone ? String(phone).trim() : "Not Provided";
-    const patientComplaints = chiefComplaints?.trim() || "General clinical consultation";
-    const patientDiagnosis = diagnosis?.trim() || "Homoeopathic Case Evaluation";
-    const patientPrescription = prescription?.trim() || "Under observation";
+    const authorized = await checkAuth();
+    if (!authorized) {
+      auditSecurityEvent("UNAUTHORIZED_ACCESS", {
+        route: "/api/admin/patients",
+        method: "POST",
+        ip,
+      });
+      return NextResponse.json(
+        { ok: false, error: "Unauthorized" },
+        { status: 401, headers: ADMIN_NO_STORE_HEADERS }
+      );
+    }
+
+    const rawBody = await request.json().catch(() => null);
+    const parsed = createPatientSchema.safeParse(rawBody);
+    if (!parsed.success) {
+      return NextResponse.json(
+        {
+          ok: false,
+          error: parsed.error.issues[0]?.message || "Invalid patient payload",
+        },
+        { status: 400, headers: ADMIN_NO_STORE_HEADERS }
+      );
+    }
+
+    const data = parsed.data;
+    const patientPhone = data.phone ? data.phone : "Not Provided";
+    const patientComplaints =
+      data.chiefComplaints || "General clinical consultation";
+    const patientDiagnosis = data.diagnosis || "Homoeopathic Case Evaluation";
+    const patientPrescription = data.prescription || "Under observation";
 
     const nowIso = new Date().toISOString();
-    const recordVisitDate = visitDate || nowIso.slice(0, 10);
+    const recordVisitDate = data.visitDate || nowIso.slice(0, 10);
+    const useFirestore = isServerFirestoreConfigured();
 
-    const newPatient = await withLock(async () => {
-      const records = await readPatients();
-      const patientNo = generateNextPatientNo(records);
+    const buildRecord = (existingList: PatientRecord[]): PatientRecord => {
+      const patientNo = generateNextPatientNo(existingList);
       const id = `pt_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`;
 
       const initialVisit: ClinicalVisit = {
@@ -159,132 +395,268 @@ export async function POST(request: Request) {
         chiefComplaints: patientComplaints,
         diagnosis: patientDiagnosis,
         prescription: patientPrescription,
-        notes: visitNotes,
-        handwrittenNote: handwrittenNote || undefined,
-        handwrittenStrokes: handwrittenStrokes || undefined,
-        extraFreeformNotes: extraFreeformNotes || undefined,
-        nextFollowUpDate: nextFollowUpDate || undefined,
+        notes: data.visitNotes,
+        handwrittenNote: data.handwrittenNote || undefined,
+        handwrittenStrokes: data.handwrittenStrokes || undefined,
+        extraFreeformNotes: data.extraFreeformNotes || undefined,
+        nextFollowUpDate: data.nextFollowUpDate || undefined,
         recordedAt: nowIso,
       };
 
-      const patient: PatientRecord = {
+      return {
         id,
         patientNo,
-        fullName: fullName.trim(),
-        age: Number(age) || age,
-        dob: dob || undefined,
-        gender,
+        fullName: data.fullName,
+        age: data.age ?? "",
+        dob: data.dob || undefined,
+        gender: data.gender,
         phone: patientPhone,
-        email: email ? email.trim() : undefined,
-        address: address ? address.trim() : "",
+        email: data.email || undefined,
+        address: data.address || "",
         chiefComplaints: patientComplaints,
-        pastMedicalHistory: pastMedicalHistory ? pastMedicalHistory.trim() : "",
-        allergies: allergies ? allergies.trim() : "",
-        handwrittenNote: handwrittenNote || undefined,
-        handwrittenStrokes: handwrittenStrokes || undefined,
-        extraFreeformNotes: extraFreeformNotes || undefined,
+        pastMedicalHistory: data.pastMedicalHistory || "",
+        allergies: data.allergies || "",
+        handwrittenNote: data.handwrittenNote || undefined,
+        handwrittenStrokes: data.handwrittenStrokes || undefined,
+        extraFreeformNotes: data.extraFreeformNotes || undefined,
         noteHistory: buildInitialNoteHistory({
           visitDate: recordVisitDate,
           createdAt: nowIso,
           chiefComplaints: patientComplaints,
           diagnosis: patientDiagnosis,
           prescription: patientPrescription,
-          handwrittenNote: handwrittenNote || undefined,
-          handwrittenStrokes: handwrittenStrokes || undefined,
+          handwrittenNote: data.handwrittenNote || undefined,
+          handwrittenStrokes: data.handwrittenStrokes || undefined,
         }),
         visitDate: recordVisitDate,
         diagnosis: patientDiagnosis,
         prescription: patientPrescription,
-        nextFollowUpDate: nextFollowUpDate || undefined,
+        nextFollowUpDate: data.nextFollowUpDate || undefined,
         totalVisits: 1,
         visitHistory: [initialVisit],
         createdAt: nowIso,
         updatedAt: nowIso,
       };
+    };
 
-      records.unshift(patient);
-      await writePatients(records);
-      return patient;
+    const newPatient = useFirestore
+      ? await (async () => {
+          const existing = await fsListPatients();
+          const patient = buildRecord(existing);
+          await fsSavePatient(patient);
+          return patient;
+        })()
+      : await withLock(async () => {
+          const records = await readLocalPatients();
+          const patient = buildRecord(records);
+          records.unshift(patient);
+          await writeLocalPatients(records);
+          return patient;
+        });
+
+    auditSecurityEvent("PATIENT_CREATE", {
+      ip,
+      patientId: newPatient.id,
+      source: useFirestore ? "firestore" : "local-api",
     });
 
-    return NextResponse.json({ ok: true, patient: newPatient }, { status: 201 });
+    return NextResponse.json(
+      {
+        ok: true,
+        patient: projectPatientSummary(newPatient),
+        source: useFirestore ? "firestore" : "local-api",
+      },
+      { status: 201, headers: ADMIN_NO_STORE_HEADERS }
+    );
   } catch (error) {
-    const message = error instanceof Error ? error.message : "Failed to create patient";
-    return NextResponse.json({ ok: false, error: message }, { status: 500 });
+    logger.error("Failed to create patient", "admin-patients", error);
+    return NextResponse.json(
+      { ok: false, error: "Failed to create patient" },
+      { status: 500, headers: ADMIN_NO_STORE_HEADERS }
+    );
   }
 }
 
 // PUT /api/admin/patients - Update patient or append revisit
 export async function PUT(request: Request) {
+  const ip = getClientIp(request);
   try {
+    if (!verifySameOrigin(request)) {
+      auditSecurityEvent("CSRF_BLOCKED", {
+        route: "/api/admin/patients",
+        method: "PUT",
+        ip,
+      });
+      return NextResponse.json(
+        { ok: false, error: "Forbidden cross-origin request" },
+        { status: 403, headers: ADMIN_NO_STORE_HEADERS }
+      );
+    }
+
     const authorized = await checkAuth();
     if (!authorized) {
-      return NextResponse.json({ ok: false, error: "Unauthorized" }, { status: 401 });
-    }
-
-    const body = await request.json();
-    const { id, isRevisit, ...updateData } = body;
-
-    if (!id) {
-      return NextResponse.json({ ok: false, error: "Patient ID required" }, { status: 400 });
-    }
-
-    const updatedPatient = await withLock(async () => {
-      const records = await readPatients();
-      const index = records.findIndex((p) => p.id === id);
-
-      if (index === -1) {
-        throw new Error("Patient record not found");
-      }
-
-      const existing = records[index];
-      const nowIso = new Date().toISOString();
-
-      records[index] = mergePatientUpdateWithHistory(
-        existing,
-        updateData,
-        Boolean(isRevisit),
-        nowIso
+      auditSecurityEvent("UNAUTHORIZED_ACCESS", {
+        route: "/api/admin/patients",
+        method: "PUT",
+        ip,
+      });
+      return NextResponse.json(
+        { ok: false, error: "Unauthorized" },
+        { status: 401, headers: ADMIN_NO_STORE_HEADERS }
       );
+    }
 
-      await writePatients(records);
-      return records[index];
+    const rawBody = await request.json().catch(() => null);
+    const parsed = updatePatientSchema.safeParse(rawBody);
+    if (!parsed.success) {
+      return NextResponse.json(
+        {
+          ok: false,
+          error: parsed.error.issues[0]?.message || "Invalid update payload",
+        },
+        { status: 400, headers: ADMIN_NO_STORE_HEADERS }
+      );
+    }
+
+    const { id, isRevisit, ...updateData } = parsed.data;
+    const nowIso = new Date().toISOString();
+    const useFirestore = isServerFirestoreConfigured();
+
+    const updatedPatient = useFirestore
+      ? await (async () => {
+          const existing = await fsGetPatient(id);
+          if (!existing) return null;
+          const merged = mergePatientUpdateWithHistory(
+            existing,
+            updateData,
+            Boolean(isRevisit),
+            nowIso
+          );
+          await fsSavePatient(merged);
+          return merged;
+        })()
+      : await withLock(async () => {
+          const records = await readLocalPatients();
+          const index = records.findIndex((p) => p.id === id);
+          if (index === -1) return null;
+          records[index] = mergePatientUpdateWithHistory(
+            records[index],
+            updateData,
+            Boolean(isRevisit),
+            nowIso
+          );
+          await writeLocalPatients(records);
+          return records[index];
+        });
+
+    if (!updatedPatient) {
+      return NextResponse.json(
+        { ok: false, error: "Patient record not found" },
+        { status: 404, headers: ADMIN_NO_STORE_HEADERS }
+      );
+    }
+
+    auditSecurityEvent("PATIENT_UPDATE", {
+      ip,
+      patientId: id,
+      isRevisit: Boolean(isRevisit),
+      source: useFirestore ? "firestore" : "local-api",
     });
 
-    return NextResponse.json({ ok: true, patient: updatedPatient });
+    return NextResponse.json(
+      {
+        ok: true,
+        patient: projectPatientSummary(updatedPatient),
+        source: useFirestore ? "firestore" : "local-api",
+      },
+      { headers: ADMIN_NO_STORE_HEADERS }
+    );
   } catch (error) {
-    const message = error instanceof Error ? error.message : "Failed to update patient";
-    return NextResponse.json({ ok: false, error: message }, { status: 500 });
+    logger.error("Failed to update patient", "admin-patients", error);
+    return NextResponse.json(
+      { ok: false, error: "Failed to update patient" },
+      { status: 500, headers: ADMIN_NO_STORE_HEADERS }
+    );
   }
 }
 
 // DELETE /api/admin/patients - Delete patient by ID
 export async function DELETE(request: Request) {
+  const ip = getClientIp(request);
   try {
+    if (!verifySameOrigin(request)) {
+      auditSecurityEvent("CSRF_BLOCKED", {
+        route: "/api/admin/patients",
+        method: "DELETE",
+        ip,
+      });
+      return NextResponse.json(
+        { ok: false, error: "Forbidden cross-origin request" },
+        { status: 403, headers: ADMIN_NO_STORE_HEADERS }
+      );
+    }
+
     const authorized = await checkAuth();
     if (!authorized) {
-      return NextResponse.json({ ok: false, error: "Unauthorized" }, { status: 401 });
+      auditSecurityEvent("UNAUTHORIZED_ACCESS", {
+        route: "/api/admin/patients",
+        method: "DELETE",
+        ip,
+      });
+      return NextResponse.json(
+        { ok: false, error: "Unauthorized" },
+        { status: 401, headers: ADMIN_NO_STORE_HEADERS }
+      );
     }
 
     const { searchParams } = new URL(request.url);
-    const id = searchParams.get("id");
+    const id = searchParams.get("id")?.trim();
 
-    if (!id) {
-      return NextResponse.json({ ok: false, error: "Patient ID required" }, { status: 400 });
+    if (!id || id.length > 128) {
+      return NextResponse.json(
+        { ok: false, error: "Valid Patient ID required" },
+        { status: 400, headers: ADMIN_NO_STORE_HEADERS }
+      );
     }
 
-    await withLock(async () => {
-      const records = await readPatients();
-      const filtered = records.filter((p) => p.id !== id);
-      if (filtered.length === records.length) {
-        throw new Error("Patient not found");
-      }
-      await writePatients(filtered);
+    const useFirestore = isServerFirestoreConfigured();
+    const deleted = useFirestore
+      ? await fsDeletePatient(id)
+      : await withLock(async () => {
+          const records = await readLocalPatients();
+          const filtered = records.filter((p) => p.id !== id);
+          if (filtered.length === records.length) {
+            return false;
+          }
+          await writeLocalPatients(filtered);
+          return true;
+        });
+
+    if (!deleted) {
+      return NextResponse.json(
+        { ok: false, error: "Patient not found" },
+        { status: 404, headers: ADMIN_NO_STORE_HEADERS }
+      );
+    }
+
+    auditSecurityEvent("PATIENT_DELETE", {
+      ip,
+      patientId: id,
+      source: useFirestore ? "firestore" : "local-api",
     });
 
-    return NextResponse.json({ ok: true, message: "Patient deleted successfully" });
+    return NextResponse.json(
+      {
+        ok: true,
+        message: "Patient deleted successfully",
+      },
+      { headers: ADMIN_NO_STORE_HEADERS }
+    );
   } catch (error) {
-    const message = error instanceof Error ? error.message : "Failed to delete patient";
-    return NextResponse.json({ ok: false, error: message }, { status: 500 });
+    logger.error("Failed to delete patient", "admin-patients", error);
+    return NextResponse.json(
+      { ok: false, error: "Failed to delete patient" },
+      { status: 500, headers: ADMIN_NO_STORE_HEADERS }
+    );
   }
 }

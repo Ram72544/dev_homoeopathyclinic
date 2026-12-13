@@ -22,7 +22,10 @@ import {
   Download,
 } from "lucide-react";
 import { PatientRecord } from "@/lib/patient-types";
-import { isPlaceholderPrescription } from "@/lib/patient-history";
+import {
+  isPlaceholderPrescription,
+  isSafeImageDataUrl,
+} from "@/lib/patient-history";
 
 interface PatientDetailModalProps {
   isOpen: boolean;
@@ -383,7 +386,8 @@ export function PatientDetailModal({
                               • {rev.dateStr}
                             </span>
                           </div>
-                          {rev.handwrittenNote && (
+                          {rev.handwrittenNote &&
+                            isSafeImageDataUrl(rev.handwrittenNote) && (
                             <a
                               href={rev.handwrittenNote}
                               download={`${patient.patientNo || "patient"}_${rev.id}.png`}
@@ -411,7 +415,8 @@ export function PatientDetailModal({
                             )}
                           </div>
                         )}
-                        {rev.handwrittenNote && (
+                        {rev.handwrittenNote &&
+                          isSafeImageDataUrl(rev.handwrittenNote) && (
                           <figure className="p-3 bg-[#FFFDF9] flex justify-center">
                             {/* eslint-disable-next-line @next/next/no-img-element */}
                             <img
@@ -540,6 +545,7 @@ export function PatientDetailModal({
                         </div>
                       )}
                       {v.handwrittenNote &&
+                        isSafeImageDataUrl(v.handwrittenNote) &&
                         !allNoteRevisions.some(
                           (rev) => rev.handwrittenNote === v.handwrittenNote
                         ) && (

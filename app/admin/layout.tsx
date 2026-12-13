@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { AdminSessionWatcher } from "@/components/admin/admin-session-watcher";
 
 export const metadata: Metadata = {
   title: "Clinical Staff Portal | Dr. Sheetal's Homoeopathy Clinic",
@@ -29,6 +30,7 @@ export default function AdminLayout({
 
       {/* Admin Application Container */}
       <div className="relative z-10 w-full">
+        <AdminSessionWatcher />
         {children}
       </div>
     </div>

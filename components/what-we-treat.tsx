@@ -2,7 +2,7 @@
 
 import { useState, useEffect, useMemo } from "react";
 import { site, Service } from "@/lib/site-config";
-import { motion, AnimatePresence } from "framer-motion";
+import { m, AnimatePresence } from "framer-motion";
 import { DiseaseModal } from "./disease-modal";
 import { ArrowUpRight, ChevronDown, ChevronUp } from "lucide-react";
 
@@ -56,19 +56,17 @@ export function WhatWeTreat() {
 
   return (
     <section id="services" className="relative py-8 sm:py-12 md:py-16 bg-transparent overflow-hidden">
-      {/* Soft Ambient Radial Light (Day Mode Only) */}
       <div className="pointer-events-none absolute inset-0 overflow-hidden dark:hidden" aria-hidden="true">
-        <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 h-[700px] w-[1000px] rounded-full bg-radial from-[#F4EFE6]/70 via-[#F8F5EE]/30 to-transparent blur-3xl" />
+        <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 h-[700px] w-[1000px] rounded-full bg-radial from-[#F4EFE6]/70 via-[#F8F5EE]/30 to-transparent" />
       </div>
 
       <div className="relative z-10 mx-auto max-w-[1536px] px-3 sm:px-6 lg:px-10">
 
-        {/* Centered Editorial Header */}
-        <motion.div
-          initial={{ opacity: 0, y: 20 }}
+        <m.div
+          initial={{ opacity: 0, y: 16 }}
           whileInView={{ opacity: 1, y: 0 }}
-          viewport={{ once: true }}
-          transition={{ duration: 0.8, ease: [0.16, 1, 0.3, 1] }}
+          viewport={{ once: true, amount: 0.2 }}
+          transition={{ duration: 0.55, ease: [0.22, 1, 0.36, 1] }}
           className="mx-auto max-w-3xl text-center"
         >
           <h2 className="font-serif text-[clamp(2.25rem,4vw+0.5rem,3.75rem)] font-normal text-[#14221B] dark:text-[#FAF8F5] leading-tight tracking-tight">
@@ -78,7 +76,7 @@ export function WhatWeTreat() {
           <p className="mt-4 text-base sm:text-lg font-light leading-relaxed text-[#2C3B32] dark:text-[#CBD5E1]">
             Gentle homoeopathic remedies chosen specifically for your body and symptoms to heal health problems naturally without side effects.
           </p>
-        </motion.div>
+        </m.div>
 
         {/* Centered Horizontal Filter Pill Bar */}
         <div className="mt-8 flex flex-wrap items-center justify-center gap-2 sm:gap-3">
@@ -92,9 +90,9 @@ export function WhatWeTreat() {
                   setActiveCategory(cat.id);
                   if (cat.id !== "all") setShowAll(true);
                 }}
-                className={`rounded-full px-5 py-2.5 text-xs sm:text-[13px] font-medium tracking-wide transition-all duration-300 backdrop-blur-md cursor-pointer ${isSelected
+                className={`rounded-full px-5 py-2.5 text-xs sm:text-[13px] font-medium tracking-wide transition-[transform,background-color,border-color,color] duration-250 cursor-pointer ${isSelected
                     ? "border border-[#14221B] dark:border-[#C5A059]/45 bg-[#14221B] dark:bg-[#18201C] text-[#FAF8F5] shadow-md shadow-[#14221B]/10 scale-105"
-                    : "border border-[#14221B]/10 dark:border-white/10 bg-white/70 dark:bg-[#0E1310]/70 text-[#2C3B32] dark:text-[#A3ACA7] hover:border-[#14221B]/30 dark:hover:border-[#E5C583]/50 hover:bg-white dark:hover:bg-[#141A16]"
+                    : "border border-[#14221B]/10 dark:border-white/10 bg-white/85 dark:bg-[#0E1310]/85 text-[#2C3B32] dark:text-[#A3ACA7] hover:border-[#14221B]/30 dark:hover:border-[#E5C583]/50 hover:bg-white dark:hover:bg-[#141A16]"
                   }`}
               >
                 {cat.label}
@@ -103,23 +101,18 @@ export function WhatWeTreat() {
           })}
         </div>
 
-        {/* Symmetric 3-Column Luxury Treatment Grid */}
-        <motion.div
-          layout
-          className="mt-10 grid gap-5 sm:gap-6 sm:grid-cols-2 lg:grid-cols-3"
-        >
-          <AnimatePresence mode="popLayout">
+        <div className="mt-10 grid gap-5 sm:gap-6 sm:grid-cols-2 lg:grid-cols-3">
+          <AnimatePresence mode="wait">
             {filteredServices.map((service, index) => {
               const Icon = service.icon;
               const tagLabel = SERVICE_TAGS[service.id] || "Classical Care";
               return (
-                <motion.div
-                  key={service.id}
-                  layout
-                  initial={{ opacity: 0, scale: 0.97 }}
-                  animate={{ opacity: 1, scale: 1 }}
-                  exit={{ opacity: 0, scale: 0.97 }}
-                  transition={{ duration: 0.3, delay: index * 0.03 }}
+                <m.div
+                  key={`${activeCategory}-${service.id}`}
+                  initial={{ opacity: 0, y: 12 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  exit={{ opacity: 0 }}
+                  transition={{ duration: 0.25, delay: Math.min(index, 5) * 0.025, ease: [0.22, 1, 0.36, 1] }}
                 >
                   <div
                     onClick={() => setSelectedService(service)}
@@ -129,7 +122,7 @@ export function WhatWeTreat() {
                       if (e.key === "Enter" || e.key === " ") setSelectedService(service);
                     }}
                     aria-label={`View medical details for ${service.title}`}
-                    className="group relative flex h-full min-h-[250px] cursor-pointer flex-col justify-between rounded-[2rem] border border-[#14221B]/10 dark:border-[#C5A059]/30 bg-white/80 dark:bg-[#0E1310]/90 p-6 backdrop-blur-xl shadow-xs transition-all duration-300 active:scale-[0.98] hover:border-[#14221B]/30 dark:hover:border-[#E5C583] hover:bg-white dark:hover:bg-[#141A16] hover:shadow-lg hover:-translate-y-1"
+                    className="group relative flex h-full min-h-[250px] cursor-pointer flex-col justify-between rounded-[2rem] border border-[#14221B]/10 dark:border-[#C5A059]/30 bg-white/90 dark:bg-[#0E1310]/94 p-6 shadow-xs transition-[transform,border-color,background-color,box-shadow] duration-300 ease-out active:scale-[0.98] hover:border-[#14221B]/30 dark:hover:border-[#E5C583] hover:bg-white dark:hover:bg-[#141A16] hover:shadow-lg hover:-translate-y-1 [transform:translate3d(0,0,0)]"
                   >
                     <div>
                       {/* Header: Symmetrical Icon & Concise Medical Tag */}
@@ -162,11 +155,11 @@ export function WhatWeTreat() {
                       <ArrowUpRight className="h-3.5 w-3.5 transition-transform duration-300 group-hover:translate-x-0.5 group-hover:-translate-y-0.5 text-[#C5A059]" />
                     </div>
                   </div>
-                </motion.div>
+                </m.div>
               );
             })}
           </AnimatePresence>
-        </motion.div>
+        </div>
 
         {/* Smart Expand/Collapse Action for All Treatments */}
         {activeCategory === "all" && (
@@ -174,7 +167,7 @@ export function WhatWeTreat() {
             <button
               type="button"
               onClick={() => setShowAll(!showAll)}
-              className="group inline-flex items-center gap-2.5 rounded-full border border-[#14221B]/15 dark:border-[#C5A059]/35 bg-white/80 dark:bg-[#0E1310]/85 px-7 py-3.5 text-xs sm:text-sm font-medium text-[#14221B] dark:text-[#FAF8F5] shadow-xs backdrop-blur-md transition-all duration-300 hover:border-[#14221B]/40 dark:hover:border-[#E5C583] hover:bg-[#14221B] hover:text-[#FAF8F5] dark:hover:bg-[#18201C] dark:hover:text-[#E5C583] cursor-pointer"
+              className="group inline-flex items-center gap-2.5 rounded-full border border-[#14221B]/15 dark:border-[#C5A059]/35 bg-white/90 dark:bg-[#0E1310]/90 px-7 py-3.5 text-xs sm:text-sm font-medium text-[#14221B] dark:text-[#FAF8F5] shadow-xs transition-[background-color,border-color,color] duration-300 hover:border-[#14221B]/40 dark:hover:border-[#E5C583] hover:bg-[#14221B] hover:text-[#FAF8F5] dark:hover:bg-[#18201C] dark:hover:text-[#E5C583] cursor-pointer"
             >
               <span>{showAll ? "Show Less Treatments" : "Explore All 12 Treatments (6 more)"}</span>
               {showAll ? (

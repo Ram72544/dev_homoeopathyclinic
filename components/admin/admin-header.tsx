@@ -4,9 +4,8 @@ import Image from "next/image";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { LogOut, Cloud, ShieldCheck, ExternalLink, RefreshCw, BookOpenText, Compass } from "lucide-react";
-import { signOut } from "firebase/auth";
-import { auth } from "@/lib/firebase";
 import { ThemeToggle } from "@/components/theme-toggle";
+import { clearClinicalClientStorage } from "@/components/admin/admin-session-watcher";
 
 interface AdminHeaderProps {
   isFirestoreLive: boolean;
@@ -25,9 +24,7 @@ export function AdminHeader({
 
   async function handleLogout() {
     try {
-      if (auth) {
-        await signOut(auth).catch(() => {});
-      }
+      clearClinicalClientStorage();
       await fetch("/api/admin/logout", { method: "POST" });
       router.push("/admin/login");
       router.refresh();
@@ -38,7 +35,7 @@ export function AdminHeader({
 
   return (
     <header className="sticky top-3 sm:top-4 z-40 mx-auto w-full max-w-[1440px] px-4 sm:px-6 lg:px-10">
-      <div className="w-full flex flex-wrap items-center justify-between gap-4 rounded-2xl lg:rounded-full border border-[#E8E1D5]/90 dark:border-[#C5A059]/30 bg-[#FAF8F5]/95 dark:bg-[#0E1310]/95 px-5 sm:px-7 lg:px-9 py-3 sm:py-3.5 backdrop-blur-2xl shadow-[0_12px_36px_-14px_rgba(20,34,27,0.08)] dark:shadow-[0_16px_44px_-12px_rgba(0,0,0,0.6)] transition-colors duration-300">
+      <div className="w-full flex flex-wrap items-center justify-between gap-4 rounded-2xl lg:rounded-full border border-[#E8E1D5]/90 dark:border-[#C5A059]/30 bg-[#FAF8F5]/95 dark:bg-[#0E1310]/95 px-5 sm:px-7 lg:px-9 py-3 sm:py-3.5 backdrop-blur-md shadow-[0_12px_36px_-14px_rgba(20,34,27,0.08)] dark:shadow-[0_16px_44px_-12px_rgba(0,0,0,0.6)] transition-colors duration-300">
         {/* Brand & Crest (matching main website navbar lockup) */}
         <div className="flex items-center gap-3.5 sm:gap-4 min-w-0">
           <Link
@@ -120,23 +117,20 @@ export function AdminHeader({
             <button
               type="button"
               onClick={onOpenFirebaseModal}
-              className={`h-9 flex items-center gap-2 px-3 rounded-xl text-xs font-medium border transition-all cursor-pointer ${
-                isFirestoreLive
-                  ? "bg-emerald-50/55 dark:bg-emerald-950/25 border-emerald-200/75 dark:border-emerald-800/50 text-emerald-800 dark:text-emerald-300 hover:border-emerald-400"
-                  : "bg-amber-50/55 dark:bg-amber-950/25 border-amber-200/75 dark:border-amber-800/50 text-amber-800 dark:text-amber-300 hover:border-amber-400"
-              }`}
+              className={`h-9 flex items-center gap-2 px-3 rounded-xl text-xs font-medium border transition-all cursor-pointer ${isFirestoreLive
+                ? "bg-emerald-50/55 dark:bg-emerald-950/25 border-emerald-200/75 dark:border-emerald-800/50 text-emerald-800 dark:text-emerald-300 hover:border-emerald-400"
+                : "bg-amber-50/55 dark:bg-amber-950/25 border-amber-200/75 dark:border-amber-800/50 text-amber-800 dark:text-amber-300 hover:border-amber-400"
+                }`}
               title="View Firebase Firestore & Spark Plan Info"
             >
               <span className="relative flex h-2 w-2">
                 <span
-                  className={`animate-ping absolute inline-flex h-full w-full rounded-full opacity-75 ${
-                    isFirestoreLive ? "bg-emerald-400" : "bg-amber-400"
-                  }`}
+                  className={`animate-ping absolute inline-flex h-full w-full rounded-full opacity-75 ${isFirestoreLive ? "bg-emerald-400" : "bg-amber-400"
+                    }`}
                 />
                 <span
-                  className={`relative inline-flex rounded-full h-2 w-2 ${
-                    isFirestoreLive ? "bg-emerald-500" : "bg-amber-500"
-                  }`}
+                  className={`relative inline-flex rounded-full h-2 w-2 ${isFirestoreLive ? "bg-emerald-500" : "bg-amber-500"
+                    }`}
                 />
               </span>
               <Cloud className="w-3.5 h-3.5" aria-hidden="true" />

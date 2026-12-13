@@ -56,12 +56,12 @@ export const STUDY_BOOKS: StudyBookMeta[] = [
     shortTitle: "Boericke's Materia Medica & Repertory",
     author: "William Boericke, M.D. & Oscar E. Boericke, M.D.",
     category: "Best Overall Reference",
-    edition: "9th Edition (Complete A-Z + Repertory)",
-    pages: 760,
-    sizeLabel: "2.0 MB",
+    edition: "9th Edition (Unified A-Z + Alphabetical Index + Clinical Repertory)",
+    pages: 505,
+    sizeLabel: "2.6 MB",
     fileUrl: "/books/boericke-materia-medica-repertory.pdf",
     description:
-      "Concise remedy profiles paired with a complete clinical repertory — the gold-standard daily staple for fast remedy comparison and prescription verification.",
+      "Complete 9th-edition Preface, 688 deduplicated remedy profiles, Alphabetical Remedy Index, and continuous chapter-aligned Clinical Repertory.",
   },
   {
     id: "organon-of-medicine",
@@ -114,6 +114,19 @@ export const STUDY_BOOKS: StudyBookMeta[] = [
     fileUrl: "/books/kent-materia-medica.pdf",
     description:
       "Deep constitutional portraits, psychological rubrics, and profound miasmatic study of polychrest and rare remedies.",
+  },
+  {
+    id: "kent-homoeopathic-philosophy",
+    title: "Lectures on Homoeopathic Philosophy",
+    shortTitle: "Kent's Philosophy",
+    author: "James Tyler Kent, A.M., M.D.",
+    category: "Best Core Philosophy",
+    edition: "Complete 37 Lectures + Preface",
+    pages: 184,
+    sizeLabel: "0.5 MB",
+    fileUrl: "/books/kent-homoeopathic-philosophy.pdf",
+    description:
+      "Classic 37-lecture clinical commentary on Hahnemann's Organon — vital force, susceptibility, chronic miasms, potency selection, Kent's observations, prognosis, and the second prescription.",
   },
 ];
 

@@ -522,7 +522,3 @@ export const navLinks = [
   { label: "REVIEWS", href: "#testimonials" },
   { label: "CONTACT", href: "#contact-details" },
 ];
-
-export const whatsappHref = `https://wa.me/${site.whatsapp}?text=${encodeURIComponent(
-  "Hello Dr. Sheetal, I want to book an appointment for consultation."
-)}`;

@@ -1,10 +1,49 @@
 import type {
   ClinicalVisit,
+  ExtraFreeformNotes,
+  Gender,
   NoteRevision,
   PatientRecord,
 } from "./patient-types";
 
-export function cleanNoteRevision(rev: NoteRevision): NoteRevision {
+const SAFE_IMAGE_DATA_URL_RE =
+  /^data:image\/(?:png|jpeg|jpg|webp);base64,[A-Za-z0-9+/=]+$/i;
+
+export function isSafeImageDataUrl(value: unknown): value is string {
+  return (
+    typeof value === "string" &&
+    value.length <= 6_000_000 &&
+    SAFE_IMAGE_DATA_URL_RE.test(value.trim())
+  );
+}
+
+function pickSafeUpdateFields(
+  updateData: Partial<PatientRecord> & { visitNotes?: string }
+): Partial<PatientRecord> {
+  const safe: Partial<PatientRecord> = {};
+  if (typeof updateData.fullName === "string") safe.fullName = updateData.fullName;
+  if (updateData.age !== undefined) safe.age = updateData.age;
+  if (typeof updateData.dob === "string") safe.dob = updateData.dob;
+  if (updateData.gender === "Female" || updateData.gender === "Male" || updateData.gender === "Child") {
+    safe.gender = updateData.gender as Gender;
+  }
+  if (typeof updateData.phone === "string") safe.phone = updateData.phone;
+  if (typeof updateData.email === "string") safe.email = updateData.email;
+  if (typeof updateData.address === "string") safe.address = updateData.address;
+  if (typeof updateData.chiefComplaints === "string") safe.chiefComplaints = updateData.chiefComplaints;
+  if (typeof updateData.pastMedicalHistory === "string") safe.pastMedicalHistory = updateData.pastMedicalHistory;
+  if (typeof updateData.allergies === "string") safe.allergies = updateData.allergies;
+  if (typeof updateData.visitDate === "string") safe.visitDate = updateData.visitDate;
+  if (typeof updateData.diagnosis === "string") safe.diagnosis = updateData.diagnosis;
+  if (typeof updateData.prescription === "string") safe.prescription = updateData.prescription;
+  if (typeof updateData.nextFollowUpDate === "string") safe.nextFollowUpDate = updateData.nextFollowUpDate;
+  if (updateData.extraFreeformNotes && typeof updateData.extraFreeformNotes === "object") {
+    safe.extraFreeformNotes = updateData.extraFreeformNotes as ExtraFreeformNotes;
+  }
+  return safe;
+}
+
+function cleanNoteRevision(rev: NoteRevision): NoteRevision {
   const out: NoteRevision = {
     revisionId: rev.revisionId,
     savedAt: rev.savedAt,
@@ -135,9 +174,11 @@ export function mergePatientUpdateWithHistory(
       ? [...existing.visitHistory, newVisit]
       : [newVisit];
 
+    const safeUpdates = pickSafeUpdateFields(updateData);
+
     return {
       ...existing,
-      ...updateData,
+      ...safeUpdates,
       handwrittenNote: nextHandwrittenNote ?? existing.handwrittenNote,
       handwrittenStrokes: nextHandwrittenStrokes ?? existing.handwrittenStrokes,
       totalVisits: (existing.totalVisits || 1) + 1,
@@ -172,9 +213,11 @@ export function mergePatientUpdateWithHistory(
     }
   }
 
+  const safeUpdates = pickSafeUpdateFields(updateData);
+
   return {
     ...existing,
-    ...updateData,
+    ...safeUpdates,
     handwrittenNote: nextHandwrittenNote,
     handwrittenStrokes: nextHandwrittenStrokes,
     noteHistory: history.map(cleanNoteRevision),

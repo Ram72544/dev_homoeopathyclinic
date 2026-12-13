@@ -16,11 +16,18 @@ import {
   XCircle,
   RefreshCw,
   PenTool,
+  Loader2,
+  Bell,
+  CheckCircle2,
+  X,
 } from "lucide-react";
 import { PatientRecord, PatientFormData } from "@/lib/patient-types";
+import type { ConsultationBooking } from "@/lib/booking-store";
 import { isPlaceholderPrescription } from "@/lib/patient-history";
 import {
   getPatients,
+  getPatientById,
+  fetchFullPatientsForExport,
   createPatient,
   updatePatient,
   deletePatient,
@@ -41,10 +48,15 @@ type SeenFollowUpKeys = {
 
 export default function AdminDashboardPage() {
   const [patients, setPatients] = useState<PatientRecord[]>([]);
+  const [bookings, setBookings] = useState<ConsultationBooking[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const [isRefreshing, setIsRefreshing] = useState(false);
   const [isFirestoreLive, setIsFirestoreLive] = useState(false);
   const [firestoreError, setFirestoreError] = useState<string | null>(null);
+  const [dashboardError, setDashboardError] = useState<string | null>(null);
+  const [loadingFormPatientId, setLoadingFormPatientId] = useState<string | null>(null);
+  const [updatingBookingId, setUpdatingBookingId] = useState<string | null>(null);
+  const [activeBookingRef, setActiveBookingRef] = useState<string | null>(null);
 
   // Search & Filter State
   const [searchQuery, setSearchQuery] = useState("");
@@ -90,18 +102,26 @@ export default function AdminDashboardPage() {
   const [isDeleteOpen, setIsDeleteOpen] = useState(false);
   const [isFirebaseModalOpen, setIsFirebaseModalOpen] = useState(false);
 
-  // Load Patients
+  // Load Patients & Consultation Bookings
   async function loadPatients(showSpinner = true) {
     if (showSpinner) setIsLoading(true);
     else setIsRefreshing(true);
 
     try {
-      const result = await getPatients();
+      const [result, bookingsRes] = await Promise.all([
+        getPatients(),
+        fetch("/api/admin/bookings", { cache: "no-store" })
+          .then((r) => (r.ok ? r.json() : { bookings: [] }))
+          .catch(() => ({ bookings: [] })),
+      ]);
       setPatients(result.patients);
+      setBookings(Array.isArray(bookingsRes.bookings) ? bookingsRes.bookings : []);
       setIsFirestoreLive(result.source === "firestore");
       setFirestoreError(result.firestoreError || null);
+      setDashboardError(null);
     } catch (err) {
       console.error("Failed to load patient records:", err);
+      setDashboardError("Unable to load clinical records. Please refresh.");
     } finally {
       setIsLoading(false);
       setIsRefreshing(false);
@@ -112,10 +132,16 @@ export default function AdminDashboardPage() {
     let ignore = false;
     async function init() {
       try {
-        const result = await getPatients();
+        const [result, bookingsRes] = await Promise.all([
+          getPatients(),
+          fetch("/api/admin/bookings", { cache: "no-store" })
+            .then((r) => (r.ok ? r.json() : { bookings: [] }))
+            .catch(() => ({ bookings: [] })),
+        ]);
         if (!ignore) {
           setSeenFollowUps(readSeenFollowUpsFromStorage());
           setPatients(result.patients);
+          setBookings(Array.isArray(bookingsRes.bookings) ? bookingsRes.bookings : []);
           setIsFirestoreLive(result.source === "firestore");
           setFirestoreError(result.firestoreError || null);
           setIsLoading(false);
@@ -123,6 +149,7 @@ export default function AdminDashboardPage() {
       } catch (err) {
         if (!ignore) {
           console.error("Failed to load patient records:", err);
+          setDashboardError("Unable to load clinical records. Please refresh.");
           setIsLoading(false);
         }
       }
@@ -167,7 +194,7 @@ export default function AdminDashboardPage() {
     }
   }
 
-  function openPatientDetail(patient: PatientRecord) {
+  async function openPatientDetail(patient: PatientRecord) {
     setSelectedPatient(patient);
     setIsDetailOpen(true);
     if (patient.nextFollowUpDate) {
@@ -185,6 +212,103 @@ export default function AdminDashboardPage() {
         });
       }
     }
+    try {
+      const full = await getPatientById(patient.id);
+      setSelectedPatient((curr) => (curr?.id === full.id ? full : curr));
+    } catch {
+      // Keep summary record visible if detail fetch fails
+    }
+  }
+
+  async function openPatientFormWithFullData(
+    patient: PatientRecord,
+    mode: "edit" | "revisit"
+  ) {
+    if (loadingFormPatientId) return;
+    setDashboardError(null);
+    setLoadingFormPatientId(patient.id);
+    try {
+      const full = await getPatientById(patient.id);
+      setActiveBookingRef(null);
+      setSelectedPatient(full);
+      setFormMode(mode);
+      setIsFormOpen(true);
+    } catch (err) {
+      setDashboardError(
+        err instanceof Error
+          ? err.message
+          : "Could not load full patient chart before editing."
+      );
+    } finally {
+      setLoadingFormPatientId(null);
+    }
+  }
+
+  const pendingBookings = useMemo(
+    () => bookings.filter((b) => b.status === "pending"),
+    [bookings]
+  );
+
+  async function handleBookingStatus(
+    referenceId: string,
+    status: "confirmed" | "archived"
+  ): Promise<boolean> {
+    if (updatingBookingId === referenceId) return false;
+    setUpdatingBookingId(referenceId);
+    setDashboardError(null);
+    try {
+      const res = await fetch("/api/admin/bookings", {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ referenceId, status }),
+      });
+      const data = (await res.json().catch(() => null)) as {
+        ok?: boolean;
+        error?: string;
+      } | null;
+      if (!res.ok || !data?.ok) {
+        setDashboardError(
+          data?.error ||
+            "Unable to update consultation request status. Please refresh and try again."
+        );
+        return false;
+      }
+      setBookings((prev) =>
+        prev.map((b) => (b.referenceId === referenceId ? { ...b, status } : b))
+      );
+      return true;
+    } catch {
+      setDashboardError(
+        "Unable to update consultation request status. Please check your connection and try again."
+      );
+      return false;
+    } finally {
+      setUpdatingBookingId((prev) => (prev === referenceId ? null : prev));
+    }
+  }
+
+  function handleConvertBookingToPatient(b: ConsultationBooking) {
+    setActiveBookingRef(b.referenceId);
+    const todayIso = new Date().toISOString().slice(0, 10);
+    setSelectedPatient({
+      id: "",
+      patientNo: "",
+      fullName: b.name,
+      age: "",
+      gender: "Female",
+      phone: b.phone,
+      address: "",
+      chiefComplaints: b.notes || b.concernLabel,
+      visitDate: todayIso,
+      diagnosis: b.concernLabel,
+      prescription: "",
+      totalVisits: 1,
+      visitHistory: [],
+      createdAt: b.createdAt,
+      updatedAt: b.createdAt,
+    });
+    setFormMode("create");
+    setIsFormOpen(true);
   }
 
   // Filtered & Sorted Patients
@@ -260,6 +384,15 @@ export default function AdminDashboardPage() {
     if (formMode === "create") {
       const { patient } = await createPatient(formData);
       setPatients((prev) => [patient, ...prev]);
+      if (activeBookingRef) {
+        const confirmed = await handleBookingStatus(activeBookingRef, "confirmed");
+        setActiveBookingRef(null);
+        if (!confirmed) {
+          setDashboardError(
+            "Patient record was saved, but the incoming booking could not be marked Done automatically. Please mark it Done manually."
+          );
+        }
+      }
     } else if (formMode === "edit" && selectedPatient) {
       const { patient } = await updatePatient(selectedPatient.id, {
         ...formData,
@@ -286,9 +419,26 @@ export default function AdminDashboardPage() {
     setPatients((prev) => prev.filter((p) => p.id !== patientId));
   }
 
-  // Export to CSV Functionality
-  function exportToCSV() {
+  // Export to CSV Functionality (fetches audited full dataset, neutralizes CWE-1236 formulas)
+  async function exportToCSV() {
     if (patients.length === 0) return;
+
+    let exportRowsRaw: Array<Record<string, unknown>> = [];
+    try {
+      exportRowsRaw = await fetchFullPatientsForExport();
+    } catch (err) {
+      console.error("Failed to export patient CSV:", err);
+      return;
+    }
+    if (exportRowsRaw.length === 0) return;
+
+    const escapeCsvCell = (val: unknown): string => {
+      let str = String(val ?? "");
+      if (/^[=+\-@\t\r]/.test(str.trimStart())) {
+        str = `'${str}`;
+      }
+      return `"${str.replace(/"/g, '""')}"`;
+    };
 
     const headers = [
       "Patient No",
@@ -306,36 +456,40 @@ export default function AdminDashboardPage() {
       "Total Visits",
     ];
 
-    const rows = patients.map((p) => [
-      `"${p.patientNo}"`,
-      `"${p.fullName.replace(/"/g, '""')}"`,
-      `"${p.age || ""}"`,
-      `"${p.gender}"`,
-      `"${p.phone}"`,
-      `"${p.email || ""}"`,
-      `"${(p.address || "").replace(/"/g, '""')}"`,
-      `"${p.visitDate}"`,
-      `"${p.chiefComplaints.replace(/"/g, '""')}"`,
-      `"${p.diagnosis.replace(/"/g, '""')}"`,
-      `"${p.prescription.replace(/"/g, '""')}"`,
-      `"${p.nextFollowUpDate || ""}"`,
-      `"${p.totalVisits || p.visitHistory?.length || 1}"`,
-    ]);
-
-    const csvContent =
-      "data:text/csv;charset=utf-8," +
-      [headers.join(","), ...rows.map((e) => e.join(","))].join("\n");
-
-    const encodedUri = encodeURI(csvContent);
-    const link = document.createElement("a");
-    link.setAttribute("href", encodedUri);
-    link.setAttribute(
-      "download",
-      `SheetalClinic_Patients_${new Date().toISOString().slice(0, 10)}.csv`
+    const rows = exportRowsRaw.map((p) =>
+      [
+        p.patientNo,
+        p.fullName,
+        p.age || "",
+        p.gender,
+        p.phone,
+        p.email || "",
+        p.address || "",
+        p.visitDate,
+        p.chiefComplaints,
+        p.diagnosis,
+        p.prescription,
+        p.nextFollowUpDate || "",
+        p.totalVisits || 1,
+      ].map(escapeCsvCell)
     );
+
+    const csvBody = [
+      headers.map(escapeCsvCell).join(","),
+      ...rows.map((r) => r.join(",")),
+    ].join("\n");
+
+    const blob = new Blob(["\uFEFF" + csvBody], {
+      type: "text/csv;charset=utf-8;",
+    });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement("a");
+    link.href = url;
+    link.download = `SheetalClinic_Patients_${new Date().toISOString().slice(0, 10)}.csv`;
     document.body.appendChild(link);
     link.click();
     document.body.removeChild(link);
+    URL.revokeObjectURL(url);
   }
 
   // Helpers for follow-up status badges
@@ -384,8 +538,103 @@ export default function AdminDashboardPage() {
 
       {/* Main Content Area */}
       <main className="flex-1 max-w-[1440px] w-full mx-auto px-4 sm:px-6 lg:px-10 py-7 sm:py-9 space-y-6 sm:space-y-7">
+        {/* Error Banner */}
+        {dashboardError && (
+          <div className="flex items-center justify-between gap-3 px-4 py-3 rounded-2xl border border-red-200 dark:border-red-900/50 bg-red-50 dark:bg-red-950/30 text-xs text-red-700 dark:text-red-300">
+            <span>{dashboardError}</span>
+            <button
+              type="button"
+              onClick={() => setDashboardError(null)}
+              aria-label="Dismiss error"
+              className="p-1 rounded-lg hover:bg-red-100 dark:hover:bg-red-900/40 cursor-pointer"
+            >
+              <X className="w-3.5 h-3.5" />
+            </button>
+          </div>
+        )}
+
         {/* KPI Stats Strip */}
         <PatientStats patients={patients} />
+
+        {/* Incoming Zero-PHI Booking Requests Inbox */}
+        {pendingBookings.length > 0 && (
+          <section className="p-5 sm:p-6 rounded-3xl border border-[#C5A059]/40 bg-white/95 dark:bg-[#0D1411]/95 shadow-sm space-y-3">
+            <div className="flex items-center justify-between gap-2">
+              <div className="flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-[#967531] dark:text-[#E5C583]">
+                <Bell className="w-4 h-4 text-[#C5A059]" aria-hidden="true" />
+                <span>Incoming Consultation Requests ({pendingBookings.length})</span>
+              </div>
+              <span className="text-[11px] text-[#5C6B62] dark:text-[#A3ACA7]">
+                Encrypted queue from public booking form
+              </span>
+            </div>
+            <div className="grid gap-3 md:grid-cols-2 xl:grid-cols-3">
+              {pendingBookings.map((b) => (
+                <div
+                  key={b.referenceId}
+                  className="p-4 rounded-2xl border border-[#E8E1D5] dark:border-white/10 bg-[#FAF8F5]/80 dark:bg-[#070908] flex flex-col justify-between gap-3 text-xs"
+                >
+                  <div className="space-y-1">
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="font-mono text-[11px] font-bold text-[#0E7C7B] dark:text-[#2DD4BF]">
+                        {b.referenceId}
+                      </span>
+                      <span className="text-[10px] text-[#5C6B62] dark:text-[#A3ACA7]">
+                        {b.slot}
+                      </span>
+                    </div>
+                    <p className="font-semibold text-sm text-[#14221B] dark:text-[#FAF8F5]">
+                      {b.name}
+                    </p>
+                    <p className="text-[#5C6B62] dark:text-[#A3ACA7]">
+                      <a href={`tel:${b.phone}`} className="hover:underline font-medium">
+                        {b.phone}
+                      </a>{" "}
+                      • {b.concernLabel}
+                    </p>
+                    {b.notes && (
+                      <p className="text-[11px] text-[#4D5C53] dark:text-[#B8C2BC] line-clamp-2 italic">
+                        &ldquo;{b.notes}&rdquo;
+                      </p>
+                    )}
+                  </div>
+                  <div className="flex items-center gap-2 pt-2 border-t border-[#E8E1D5]/80 dark:border-white/10">
+                    <button
+                      type="button"
+                      onClick={() => handleConvertBookingToPatient(b)}
+                      className="flex-1 h-8 px-3 rounded-xl bg-[#0D2820] dark:bg-[#C5A059] text-white dark:text-[#08170F] text-[11px] font-semibold hover:opacity-90 cursor-pointer"
+                    >
+                      Register Patient
+                    </button>
+                    <button
+                      type="button"
+                      disabled={updatingBookingId === b.referenceId}
+                      onClick={() => handleBookingStatus(b.referenceId, "confirmed")}
+                      title="Mark confirmed"
+                      className="h-8 px-2.5 rounded-xl border border-[#0E7C7B]/35 text-[#0E7C7B] dark:text-[#2DD4BF] hover:bg-[#0E7C7B]/10 text-[11px] font-semibold inline-flex items-center gap-1 cursor-pointer disabled:opacity-50"
+                    >
+                      {updatingBookingId === b.referenceId ? (
+                        <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                      ) : (
+                        <CheckCircle2 className="w-3.5 h-3.5" />
+                      )}
+                      <span>Done</span>
+                    </button>
+                    <button
+                      type="button"
+                      disabled={updatingBookingId === b.referenceId}
+                      onClick={() => handleBookingStatus(b.referenceId, "archived")}
+                      title="Dismiss request"
+                      className="h-8 w-8 rounded-xl border border-[#E8E1D5] dark:border-white/15 text-[#5C6B62] hover:text-red-500 inline-flex items-center justify-center cursor-pointer disabled:opacity-50"
+                    >
+                      <X className="w-3.5 h-3.5" />
+                    </button>
+                  </div>
+                </div>
+              ))}
+            </div>
+          </section>
+        )}
 
         {/* Action & Filter Bar */}
         <div className="p-5 sm:p-6 rounded-3xl border border-[#E8E1D5]/90 dark:border-white/10 bg-white/90 dark:bg-[#0D1411]/90 backdrop-blur-xl shadow-[0_8px_28px_-16px_rgba(20,34,27,0.08)] dark:shadow-[inset_0_1px_0_rgba(255,255,255,0.05)] space-y-4">
@@ -574,7 +823,7 @@ export default function AdminDashboardPage() {
               <p className="text-xs sm:text-sm text-[#5C6B62] dark:text-[#A3ACA7] max-w-md mx-auto mt-1.5 leading-relaxed">
                 {searchQuery || genderFilter !== "all" || followUpFilter !== "all"
                   ? "No matching patients found for the active filters. Reset filters to view all records."
-                  : "Your clinical repository is ready. Start by registering a patient with the Manual Form or freeform Notepad."}
+                  : "Great cases begin with listening. Track them your way\u2014structured intake or fluid notes."}
               </p>
               <div className="mt-5 flex items-center justify-center gap-2.5">
                 {searchQuery || genderFilter !== "all" || followUpFilter !== "all" ? (
@@ -712,7 +961,8 @@ export default function AdminDashboardPage() {
                             >
                               {patient.prescription}
                             </p>
-                          ) : patient.handwrittenNote ||
+                          ) : patient.hasHandwrittenNote ||
+                            patient.handwrittenNote ||
                             patient.handwrittenStrokes ||
                             patient.noteHistory?.some((n) => n.handwrittenNote) ? (
                             <button
@@ -766,29 +1016,31 @@ export default function AdminDashboardPage() {
                             {/* Record Revisit */}
                             <button
                               type="button"
-                              onClick={() => {
-                                setSelectedPatient(patient);
-                                setFormMode("revisit");
-                                setIsFormOpen(true);
-                              }}
-                              className="p-2 rounded-xl text-[#0E7C7B] hover:bg-[#0E7C7B]/10 transition-colors cursor-pointer"
+                              disabled={loadingFormPatientId === patient.id}
+                              onClick={() => openPatientFormWithFullData(patient, "revisit")}
+                              className="p-2 rounded-xl text-[#0E7C7B] hover:bg-[#0E7C7B]/10 transition-colors cursor-pointer disabled:opacity-50"
                               title="Record Revisit Consultation"
                             >
-                              <PlusCircle className="w-4 h-4" />
+                              {loadingFormPatientId === patient.id ? (
+                                <Loader2 className="w-4 h-4 animate-spin" />
+                              ) : (
+                                <PlusCircle className="w-4 h-4" />
+                              )}
                             </button>
 
                             {/* Edit */}
                             <button
                               type="button"
-                              onClick={() => {
-                                setSelectedPatient(patient);
-                                setFormMode("edit");
-                                setIsFormOpen(true);
-                              }}
-                              className="p-2 rounded-xl text-[#9A7833] dark:text-[#C5A059] hover:bg-[#C5A059]/12 transition-colors cursor-pointer"
+                              disabled={loadingFormPatientId === patient.id}
+                              onClick={() => openPatientFormWithFullData(patient, "edit")}
+                              className="p-2 rounded-xl text-[#9A7833] dark:text-[#C5A059] hover:bg-[#C5A059]/12 transition-colors cursor-pointer disabled:opacity-50"
                               title="Edit Patient Details"
                             >
-                              <Edit className="w-4 h-4" />
+                              {loadingFormPatientId === patient.id ? (
+                                <Loader2 className="w-4 h-4 animate-spin" />
+                              ) : (
+                                <Edit className="w-4 h-4" />
+                              )}
                             </button>
 
                             {/* Delete */}
@@ -837,7 +1089,10 @@ export default function AdminDashboardPage() {
       {/* 1. Patient Form Modal (Create, Edit, Revisit) */}
       <PatientFormModal
         isOpen={isFormOpen}
-        onClose={() => setIsFormOpen(false)}
+        onClose={() => {
+          setIsFormOpen(false);
+          setActiveBookingRef(null);
+        }}
         onSubmit={handleFormSubmit}
         initialData={selectedPatient}
         mode={formMode}
@@ -849,18 +1104,16 @@ export default function AdminDashboardPage() {
         onClose={() => setIsDetailOpen(false)}
         patient={selectedPatient}
         onEdit={(p) => {
-          setSelectedPatient(p);
-          setFormMode("edit");
-          setIsFormOpen(true);
+          setIsDetailOpen(false);
+          openPatientFormWithFullData(p, "edit");
         }}
         onDelete={(p) => {
           setSelectedPatient(p);
           setIsDeleteOpen(true);
         }}
         onAddRevisit={(p) => {
-          setSelectedPatient(p);
-          setFormMode("revisit");
-          setIsFormOpen(true);
+          setIsDetailOpen(false);
+          openPatientFormWithFullData(p, "revisit");
         }}
       />
 
