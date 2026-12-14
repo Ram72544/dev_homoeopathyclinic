@@ -8,10 +8,11 @@ import { Testimonials } from "@/components/testimonials";
 import { Contact } from "@/components/contact";
 import { Footer } from "@/components/footer";
 import { MobileStickyBar } from "@/components/mobile-sticky-bar";
+import { SmoothScrollProvider } from "@/components/smooth-scroll-provider";
 
 export default function Home() {
   return (
-    <>
+    <SmoothScrollProvider>
       <Navbar />
       <main className="flex-1 w-full overflow-hidden">
         {/* 1. Hero Section */}
@@ -37,6 +38,6 @@ export default function Home() {
       </main>
       <Footer />
       <MobileStickyBar />
-    </>
+    </SmoothScrollProvider>
   );
 }

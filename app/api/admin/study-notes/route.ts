@@ -12,7 +12,7 @@ import {
   fsSaveStudyNote,
   isServerFirestoreConfigured,
 } from "@/lib/server-firestore";
-import type { StudyBookState } from "@/lib/study-books";
+import type { StudyBookState } from "@vitalis/lib/study-books";
 
 const BOOK_ID_RE = /^[a-zA-Z0-9_-]{2,80}$/;
 

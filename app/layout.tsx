@@ -5,7 +5,6 @@ import { DM_Sans, Playfair_Display, Cormorant_Garamond, Cinzel } from "next/font
 import "./globals.css";
 import { site } from "@/lib/site-config";
 import { ThemeProvider } from "@/components/theme-provider";
-import { SmoothScrollProvider } from "@/components/smooth-scroll-provider";
 import { PublicTelemetry } from "@/components/public-telemetry";
 
 const bodyFont = DM_Sans({
@@ -192,9 +191,7 @@ export default async function RootLayout({
           disableTransitionOnChange={false}
           nonce={nonce}
         >
-          <SmoothScrollProvider>
-            {children}
-          </SmoothScrollProvider>
+          {children}
         </ThemeProvider>
         <PublicTelemetry nonce={nonce} />
       </body>

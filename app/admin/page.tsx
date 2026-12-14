@@ -32,12 +32,26 @@ import {
   updatePatient,
   deletePatient,
 } from "@/lib/patient-service";
+import dynamic from "next/dynamic";
 import { AdminHeader } from "@/components/admin/admin-header";
 import { PatientStats } from "@/components/admin/patient-stats";
-import { PatientFormModal } from "@/components/admin/patient-form-modal";
-import { PatientDetailModal } from "@/components/admin/patient-detail-modal";
-import { DeleteConfirmModal } from "@/components/admin/delete-confirm-modal";
-import { FirebaseStatusModal } from "@/components/admin/firebase-status-modal";
+
+const PatientFormModal = dynamic(
+  () => import("@/components/admin/patient-form-modal").then((m) => m.PatientFormModal),
+  { ssr: false }
+);
+const PatientDetailModal = dynamic(
+  () => import("@/components/admin/patient-detail-modal").then((m) => m.PatientDetailModal),
+  { ssr: false }
+);
+const DeleteConfirmModal = dynamic(
+  () => import("@/components/admin/delete-confirm-modal").then((m) => m.DeleteConfirmModal),
+  { ssr: false }
+);
+const FirebaseStatusModal = dynamic(
+  () => import("@/components/admin/firebase-status-modal").then((m) => m.FirebaseStatusModal),
+  { ssr: false }
+);
 
 const SEEN_FOLLOWUP_STORAGE_KEY = "dsh_seen_followup_badges_v1";
 
@@ -1087,54 +1101,62 @@ export default function AdminDashboardPage() {
 
       {/* MODALS */}
       {/* 1. Patient Form Modal (Create, Edit, Revisit) */}
-      <PatientFormModal
-        isOpen={isFormOpen}
-        onClose={() => {
-          setIsFormOpen(false);
-          setActiveBookingRef(null);
-        }}
-        onSubmit={handleFormSubmit}
-        initialData={selectedPatient}
-        mode={formMode}
-      />
+      {isFormOpen && (
+        <PatientFormModal
+          isOpen={isFormOpen}
+          onClose={() => {
+            setIsFormOpen(false);
+            setActiveBookingRef(null);
+          }}
+          onSubmit={handleFormSubmit}
+          initialData={selectedPatient}
+          mode={formMode}
+        />
+      )}
 
       {/* 2. Patient Detail Modal (Full Medical File & Timeline) */}
-      <PatientDetailModal
-        isOpen={isDetailOpen}
-        onClose={() => setIsDetailOpen(false)}
-        patient={selectedPatient}
-        onEdit={(p) => {
-          setIsDetailOpen(false);
-          openPatientFormWithFullData(p, "edit");
-        }}
-        onDelete={(p) => {
-          setSelectedPatient(p);
-          setIsDeleteOpen(true);
-        }}
-        onAddRevisit={(p) => {
-          setIsDetailOpen(false);
-          openPatientFormWithFullData(p, "revisit");
-        }}
-      />
+      {isDetailOpen && (
+        <PatientDetailModal
+          isOpen={isDetailOpen}
+          onClose={() => setIsDetailOpen(false)}
+          patient={selectedPatient}
+          onEdit={(p) => {
+            setIsDetailOpen(false);
+            openPatientFormWithFullData(p, "edit");
+          }}
+          onDelete={(p) => {
+            setSelectedPatient(p);
+            setIsDeleteOpen(true);
+          }}
+          onAddRevisit={(p) => {
+            setIsDetailOpen(false);
+            openPatientFormWithFullData(p, "revisit");
+          }}
+        />
+      )}
 
       {/* 3. Delete Confirmation Modal */}
-      <DeleteConfirmModal
-        isOpen={isDeleteOpen}
-        onClose={() => setIsDeleteOpen(false)}
-        onConfirm={handleDeleteConfirm}
-        patient={selectedPatient}
-      />
+      {isDeleteOpen && (
+        <DeleteConfirmModal
+          isOpen={isDeleteOpen}
+          onClose={() => setIsDeleteOpen(false)}
+          onConfirm={handleDeleteConfirm}
+          patient={selectedPatient}
+        />
+      )}
 
       {/* 4. Firebase Spark Plan & Status Modal */}
-      <FirebaseStatusModal
-        isOpen={isFirebaseModalOpen}
-        onClose={() => setIsFirebaseModalOpen(false)}
-        patients={patients}
-        onSyncComplete={() => loadPatients(false)}
-        isFirestoreLive={isFirestoreLive}
-        firestoreError={firestoreError}
-        onRetry={() => loadPatients(true)}
-      />
+      {isFirebaseModalOpen && (
+        <FirebaseStatusModal
+          isOpen={isFirebaseModalOpen}
+          onClose={() => setIsFirebaseModalOpen(false)}
+          patients={patients}
+          onSyncComplete={() => loadPatients(false)}
+          isFirestoreLive={isFirestoreLive}
+          firestoreError={firestoreError}
+          onRetry={() => loadPatients(true)}
+        />
+      )}
     </div>
   );
 }

@@ -1,7 +1,7 @@
 import crypto from "node:crypto";
 import fs from "node:fs";
 import type { PatientRecord } from "@/lib/patient-types";
-import type { StudyBookState } from "@/lib/study-books";
+import type { StudyBookState } from "@vitalis/lib/study-books";
 import { decryptPatientRecord, encryptPatientRecord } from "@/lib/field-crypto";
 
 interface ServiceAccountCreds {

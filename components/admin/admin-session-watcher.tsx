@@ -6,7 +6,9 @@ import { usePathname } from "next/navigation";
 export function clearClinicalClientStorage(): void {
   try {
     window.sessionStorage.removeItem("clinic_repertory_clipboards_v1");
+    window.sessionStorage.removeItem("vitalis_repertory_clipboards_v2");
     window.localStorage.removeItem("clinic_repertory_clipboards_v1");
+    window.localStorage.removeItem("vitalis_repertory_clipboards_v2");
     window.localStorage.removeItem("dsh_seen_followup_badges_v1");
     for (let i = window.localStorage.length - 1; i >= 0; i--) {
       const k = window.localStorage.key(i);

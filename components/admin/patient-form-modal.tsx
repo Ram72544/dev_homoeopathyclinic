@@ -23,8 +23,13 @@ import {
   PatientFormData,
   Gender,
 } from "@/lib/patient-types";
-import { FreeformPencilPad } from "./freeform-pencil-pad";
+import dynamic from "next/dynamic";
 import { ModernDatePicker } from "@/components/ui/modern-date-picker";
+
+const FreeformPencilPad = dynamic(
+  () => import("./freeform-pencil-pad").then((m) => m.FreeformPencilPad),
+  { ssr: false }
+);
 
 interface PatientFormModalProps {
   isOpen: boolean;

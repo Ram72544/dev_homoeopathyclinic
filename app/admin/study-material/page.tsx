@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { StudyReader } from "@/components/admin/study-reader";
+import { StudyReader } from "@vitalis/components/study-reader";
 
 export const metadata: Metadata = {
   title: "Study Material & Homoeopathic Library | Dr. Sheetal's Homoeopathy Clinic",

@@ -17,8 +17,34 @@ const STATIC_BASELINE_CSP = [
 
 const nextConfig: NextConfig = {
   poweredByHeader: false,
+  experimental: {
+    optimizePackageImports: ["lucide-react", "framer-motion"],
+  },
   outputFileTracingIncludes: {
-    "/api/admin/repertory": ["./data/repertory/**/*"],
+    "/api/admin/repertory": [
+      "./vitalis/data/runtime/unified-rep.json.gz",
+      "./vitalis/data/runtime/boericke-mm.json.gz",
+      "./vitalis/data/runtime/study-mm.json.gz",
+      "./vitalis/data/runtime/classical-mm.json.gz",
+      "./vitalis/data/runtime/philosophy-corpus.json.gz",
+      "./vitalis/data/runtime/remedy-taxonomy.json.gz",
+      "./vitalis/data/runtime/repertory-crossrefs.json.gz",
+      "./vitalis/data/runtime/remedy-relations.json.gz",
+      "./vitalis/data/runtime/clinical-synonyms.json.gz",
+      "./vitalis/data/runtime/lexicon-seeds.json.gz",
+    ],
+    "/api/admin/clean-writing": [
+      "./vitalis/data/runtime/lexicon-seeds.json.gz",
+    ],
+  },
+  outputFileTracingExcludes: {
+    "*": [
+      "./vitalis/data/etl/**/*",
+      "./vitalis/scripts/**/*",
+      "./public/books/**/*",
+      "./reference-books/**/*",
+      "./testing/**/*",
+    ],
   },
   images: {
     qualities: [75, 85, 90, 95, 100],

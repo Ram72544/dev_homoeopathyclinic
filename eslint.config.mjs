@@ -14,7 +14,7 @@ const eslintConfig = defineConfig([
     "next-env.d.ts",
     ".claude/**",
     "Logo_Assets/**",
-    "scripts/**",
+    "vitalis/scripts/**",
     "testing/**",
     "public/pdf.worker.min.mjs",
   ]),

@@ -1,4 +1,4 @@
-import { getRepertoryLexiconSeeds } from "./repertory-engine";
+import { getVitalisLexiconSeeds } from "@vitalis/lib/lexicon-seeds";
 
 interface LexiconEntry {
   word: string;
@@ -139,16 +139,9 @@ function buildClinicalLexicon(): ClinicalLexicon {
     return globalForLex.__clinicalLexicon;
   }
 
-  const { remedies, rubricSearchList, mmSearchList } = getRepertoryLexiconSeeds();
+  const { entries, twoWordRemedies } = getVitalisLexiconSeeds();
   const freqMap = new Map<string, number>();
   const remedyWords = new Set<string>();
-  const twoWordRemedies: Array<{ first: string; second: string }> = [];
-  const seenPairs = new Set<string>();
-
-  const bump = (w: string, amount: number) => {
-    if (w.length < 5) return;
-    freqMap.set(w, (freqMap.get(w) || 0) + amount);
-  };
 
   for (const w of PROTECTED_CLINIC_WORDS) {
     freqMap.set(w, 10000);
@@ -157,42 +150,9 @@ function buildClinicalLexicon(): ClinicalLexicon {
     freqMap.set(w, (freqMap.get(w) || 0) + 5000);
   }
 
-  for (const rem of remedies) {
-    const cleanWords = rem.name
-      .toLowerCase()
-      .split(/[^a-z]+/)
-      .filter((w) => w.length >= 3);
-    for (const w of cleanWords) {
-      if (w.length >= 5) {
-        remedyWords.add(w);
-        bump(w, 600 + Math.min(2000, rem.totalRubrics));
-      }
-    }
-    if (cleanWords.length >= 2) {
-      const pairKey = `${cleanWords[0]} ${cleanWords[1]}`;
-      if (!seenPairs.has(pairKey)) {
-        seenPairs.add(pairKey);
-        twoWordRemedies.push({ first: cleanWords[0], second: cleanWords[1] });
-      }
-    }
-  }
-
-  for (const item of rubricSearchList) {
-    const words = item.lowerPath.split(/[^a-z]+/);
-    for (const w of words) {
-      if (w.length >= 5) {
-        bump(w, 1);
-      }
-    }
-  }
-
-  for (const mm of mmSearchList) {
-    const words = mm.lowerText.split(/[^a-z]+/);
-    for (const w of words) {
-      if (w.length >= 5) {
-        bump(w, 1);
-      }
-    }
+  for (const [word, freq, isRemFlag] of entries) {
+    freqMap.set(word, (freqMap.get(word) || 0) + freq);
+    if (isRemFlag === 1) remedyWords.add(word);
   }
 
   const exactWords = new Set<string>(PROTECTED_CLINIC_WORDS);
@@ -200,7 +160,7 @@ function buildClinicalLexicon(): ClinicalLexicon {
 
   for (const [word, freq] of freqMap.entries()) {
     const isRemedy = remedyWords.has(word);
-    // Require strong empirical backing in Repertory / Boericke MM (or official remedy list)
+    // Require strong empirical backing in Repertory / MM (or official remedy list)
     const minFreq = word.length >= 7 ? 8 : 25;
     if (!isRemedy && freq < minFreq) continue;
 

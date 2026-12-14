@@ -84,8 +84,9 @@ export function AdminHeader({
           >
             <Link
               href="/admin/repertory"
+              prefetch={true}
               title="Open Vitalis — Homoeopathic Repertory, Case Clipboards & Matrix Analysis"
-              className="h-8 px-3.5 rounded-xl bg-white/95 dark:bg-white/[0.07] hover:bg-white dark:hover:bg-white/[0.12] text-[#14221B] dark:text-[#FAF8F5] hover:text-[#0E7C7B] dark:hover:text-[#2DD4BF] text-xs font-semibold transition-all inline-flex items-center gap-1.5 shadow-[0_1px_2px_rgba(20,34,27,0.06)]"
+              className="h-8 px-3.5 rounded-xl bg-white/95 dark:bg-white/[0.07] hover:bg-white dark:hover:bg-white/[0.12] text-[#14221B] dark:text-[#FAF8F5] hover:text-[#0E7C7B] dark:hover:text-[#2DD4BF] text-xs font-semibold transition-all transform-gpu active:scale-[0.98] inline-flex items-center gap-1.5 shadow-[0_1px_2px_rgba(20,34,27,0.06)]"
             >
               <Compass className="w-3.5 h-3.5 text-[#0E7C7B] dark:text-[#2DD4BF]" aria-hidden="true" />
               <span>Vitalis</span>
@@ -93,8 +94,9 @@ export function AdminHeader({
 
             <Link
               href="/admin/study-material"
+              prefetch={true}
               title="Open Homoeopathic Study Material & PDF Reader"
-              className="h-8 px-3.5 rounded-xl hover:bg-white/95 dark:hover:bg-white/[0.08] text-[#4D5C53] dark:text-[#C8D0CB] hover:text-[#82611F] dark:hover:text-[#E5C583] text-xs font-semibold transition-all inline-flex items-center gap-1.5"
+              className="h-8 px-3.5 rounded-xl hover:bg-white/95 dark:hover:bg-white/[0.08] text-[#4D5C53] dark:text-[#C8D0CB] hover:text-[#82611F] dark:hover:text-[#E5C583] text-xs font-semibold transition-all transform-gpu active:scale-[0.98] inline-flex items-center gap-1.5"
             >
               <BookOpenText className="w-3.5 h-3.5 text-[#C5A059]" aria-hidden="true" />
               <span>Study Material</span>

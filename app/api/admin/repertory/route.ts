@@ -18,8 +18,8 @@ import {
   searchMateriaMedica,
   searchPhilosophy,
   searchRubrics,
-} from "@/lib/repertory-engine";
-import type { RepertoryAnalysisStrategy } from "@/lib/repertory-types";
+} from "@vitalis/lib/repertory-engine";
+import type { RepertoryAnalysisStrategy } from "@vitalis/lib/repertory-types";
 
 const clipboardPostSchema = z.object({
   items: z
