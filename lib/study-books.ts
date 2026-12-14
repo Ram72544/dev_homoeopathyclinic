@@ -128,6 +128,19 @@ export const STUDY_BOOKS: StudyBookMeta[] = [
     description:
       "Classic 37-lecture clinical commentary on Hahnemann's Organon — vital force, susceptibility, chronic miasms, potency selection, Kent's observations, prognosis, and the second prescription.",
   },
+  {
+    id: "kent-repertory",
+    title: "Repertory of the Homoeopathic Materia Medica",
+    shortTitle: "Kent's Repertory",
+    author: "James Tyler Kent, A.M., M.D.",
+    category: "Core Repertory Reference",
+    edition: "Complete 2,834-Page Repertory Edition",
+    pages: 2834,
+    sizeLabel: "14.1 MB",
+    fileUrl: "/books/kents-repertory.pdf",
+    description:
+      "Complete 2,834-page chapter-by-chapter clinical repertory of the homoeopathic materia medica by Dr. James Tyler Kent.",
+  },
 ];
 
 export const HIGHLIGHT_COLORS: Array<{

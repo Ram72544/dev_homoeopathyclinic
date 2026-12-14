@@ -148,6 +148,7 @@ vite.config.ts.timestamp-*
 # Runtime form data and local-only configuration (Never commit publicly)
 data/*
 !data/repertory/
+reference-books/
 .env.local
 .env*.local
 **/.env.local
