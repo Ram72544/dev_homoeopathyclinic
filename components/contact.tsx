@@ -38,12 +38,12 @@ const NEARBY_HUBS = [
 
 export function Contact() {
   return (
-    <section id="contact" className="relative py-4 sm:py-6 md:py-8 bg-transparent overflow-hidden scroll-mt-24 sm:scroll-mt-32">
+    <section id="contact" className="relative py-3 sm:py-4 lg:py-5 lg:min-h-[calc(100svh-5.75rem)] lg:flex lg:items-center bg-transparent overflow-hidden scroll-mt-20 sm:scroll-mt-[5.75rem]">
       <div className="pointer-events-none absolute inset-0 overflow-hidden dark:hidden" aria-hidden="true">
         <div className="absolute top-1/4 right-10 h-[600px] w-[600px] rounded-full bg-radial from-[#F4EFE6]/60 via-[#F8F5EE]/25 to-transparent" />
       </div>
 
-      <div className="relative z-10 mx-auto max-w-[1536px] px-3 sm:px-6 lg:px-10">
+      <div className="relative z-10 mx-auto w-full max-w-[1536px] px-3 sm:px-6 lg:px-10">
 
         <m.div
           initial={{ opacity: 0, y: 16 }}
@@ -52,83 +52,84 @@ export function Contact() {
           transition={{ duration: 0.55, ease: [0.22, 1, 0.36, 1] }}
           className="mx-auto max-w-5xl text-center"
         >
-          <h2 className="font-serif text-[clamp(2.25rem,4vw+0.5rem,3.75rem)] font-normal text-[#14221B] dark:text-[#FAF8F5] leading-tight tracking-tight">
+          <h2 className="font-serif text-[clamp(1.75rem,2.8vw+0.3rem,2.75rem)] font-normal text-[#14221B] dark:text-[#FAF8F5] leading-[1.12] tracking-tight">
             Book Doctor Consultation
           </h2>
-          <p className="mt-4 text-base sm:text-lg font-light leading-relaxed tracking-wide text-[#2C3B32] dark:text-[#CBD5E1]">
+          <p className="mt-1.5 text-xs sm:text-sm font-light leading-relaxed tracking-wide text-[#2C3B32] dark:text-[#CBD5E1]">
             Fill in your details below or call us directly. OPD Clinic Visits &amp; Online Consultations available.
           </p>
         </m.div>
 
-        <div className="mt-8 sm:mt-12 grid gap-8 lg:grid-cols-12 items-start">
+        <div className="mt-4 sm:mt-5 grid gap-4 lg:gap-5 lg:grid-cols-12 items-start">
 
           <m.div
             initial={{ opacity: 0, x: -20 }}
             whileInView={{ opacity: 1, x: 0 }}
             viewport={{ once: true, amount: 0.15 }}
             transition={{ duration: 0.55, ease: [0.22, 1, 0.36, 1] }}
-            className="lg:col-span-5 space-y-5 order-2 lg:order-1"
+            className="lg:col-span-5 space-y-3 order-2 lg:order-1"
           >
-            <div id="contact-details" className="scroll-mt-24 rounded-[2rem] sm:rounded-[2.5rem] border border-white/90 dark:border-[#C5A059]/35 bg-white/92 dark:bg-[#0E1310]/94 backdrop-blur-md shadow-[0_20px_60px_-15px_rgba(20,34,27,0.06),0_1px_2px_rgba(255,255,255,0.9)_inset] dark:shadow-[0_20px_60px_-15px_rgba(0,0,0,0.6)] overflow-hidden divide-y divide-[#EAE3DA]/80 dark:divide-[#C5A059]/20">
+            <div id="contact-details" className="glass-ceramic specular-border gloss-sheen scroll-mt-20 sm:scroll-mt-[6rem] rounded-[1.5rem] sm:rounded-[1.75rem] overflow-hidden divide-y divide-[#EAE3DA]/80 dark:divide-[#C5A059]/20">
 
-              {/* Phone */}
-              <div className="flex items-center gap-3.5 sm:gap-4 px-4.5 sm:px-6 py-3 sm:py-4.5 hover:bg-white/95 dark:hover:bg-[#141A16] transition-colors duration-200 group">
-                <div className="flex h-9 w-9 sm:h-10 sm:w-10 flex-shrink-0 items-center justify-center rounded-xl bg-[#14221B] dark:bg-[#18201C] border border-transparent dark:border-[#C5A059]/30 text-[#E5C583] shadow-xs">
-                  <Phone className="h-4 w-4" />
+              {/* Phone & Email side-by-side */}
+              <div className="grid sm:grid-cols-2 divide-y sm:divide-y-0 sm:divide-x divide-[#EAE3DA]/80 dark:divide-[#C5A059]/20">
+                <div className="flex items-center gap-2.5 px-4 py-2.5 hover:bg-white/60 dark:hover:bg-white/[0.04] transition-colors duration-200 group min-w-0">
+                  <div className="glass-medallion flex h-8 w-8 flex-shrink-0 items-center justify-center rounded-xl text-[#0E7C7B] dark:text-[#E5C583]">
+                    <Phone className="h-3.5 w-3.5" />
+                  </div>
+                  <div className="min-w-0">
+                    <p className="text-[9.5px] font-medium tracking-[0.16em] text-[#7A8A80] dark:text-[#E5C583] uppercase">Call Directly</p>
+                    <a href={`tel:${site.phone}`} className="text-xs font-light text-[#14221B] dark:text-[#FAF8F5] hover:text-[#0E7C7B] dark:hover:text-[#E5C583] transition-colors truncate block">
+                      {site.phoneDisplay}
+                    </a>
+                  </div>
                 </div>
-                <div>
-                  <p className="text-[10px] font-medium tracking-[0.2em] text-[#7A8A80] dark:text-[#E5C583] uppercase">Call Doctor Directly</p>
-                  <a href={`tel:${site.phone}`} className="text-sm font-light text-[#14221B] dark:text-[#FAF8F5] hover:text-[#0E7C7B] dark:hover:text-[#E5C583] transition-colors">
-                    {site.phoneDisplay}
-                  </a>
-                </div>
-              </div>
 
-              {/* Email */}
-              <div className="flex items-center gap-3.5 sm:gap-4 px-4.5 sm:px-6 py-3 sm:py-4.5 hover:bg-white/95 dark:hover:bg-[#141A16] transition-colors duration-200 group">
-                <div className="flex h-9 w-9 sm:h-10 sm:w-10 flex-shrink-0 items-center justify-center rounded-xl bg-[#14221B] dark:bg-[#18201C] border border-transparent dark:border-[#C5A059]/30 text-[#E5C583] shadow-xs">
-                  <Mail className="h-4 w-4" />
-                </div>
-                <div>
-                  <p className="text-[10px] font-medium tracking-[0.2em] text-[#7A8A80] dark:text-[#E5C583] uppercase">Direct Email</p>
-                  <a href={`mailto:${site.email}`} className="text-sm font-light text-[#14221B] dark:text-[#FAF8F5] hover:text-[#0E7C7B] dark:hover:text-[#E5C583] transition-colors">
-                    {site.email}
-                  </a>
+                <div className="flex items-center gap-2.5 px-4 py-2.5 hover:bg-white/60 dark:hover:bg-white/[0.04] transition-colors duration-200 group min-w-0">
+                  <div className="glass-medallion flex h-8 w-8 flex-shrink-0 items-center justify-center rounded-xl text-[#0E7C7B] dark:text-[#E5C583]">
+                    <Mail className="h-3.5 w-3.5" />
+                  </div>
+                  <div className="min-w-0">
+                    <p className="text-[9.5px] font-medium tracking-[0.16em] text-[#7A8A80] dark:text-[#E5C583] uppercase">Direct Email</p>
+                    <a href={`mailto:${site.email}`} className="text-xs font-light text-[#14221B] dark:text-[#FAF8F5] hover:text-[#0E7C7B] dark:hover:text-[#E5C583] transition-colors truncate block">
+                      {site.email}
+                    </a>
+                  </div>
                 </div>
               </div>
 
               {/* Address */}
-              <div className="flex items-start gap-3.5 sm:gap-4 px-4.5 sm:px-6 py-3 sm:py-4.5 hover:bg-white/95 dark:hover:bg-[#141A16] transition-colors duration-200 group">
-                <div className="flex h-9 w-9 sm:h-10 sm:w-10 flex-shrink-0 items-center justify-center rounded-xl bg-[#14221B] dark:bg-[#18201C] border border-transparent dark:border-[#C5A059]/30 text-[#E5C583] shadow-xs mt-0.5">
-                  <MapPin className="h-4 w-4" />
+              <div className="flex items-start gap-3 px-4 py-2.5 hover:bg-white/60 dark:hover:bg-white/[0.04] transition-colors duration-200 group">
+                <div className="glass-medallion flex h-8 w-8 flex-shrink-0 items-center justify-center rounded-xl text-[#0E7C7B] dark:text-[#E5C583] mt-0.5">
+                  <MapPin className="h-3.5 w-3.5" />
                 </div>
                 <div>
-                  <p className="text-[10px] font-medium tracking-[0.2em] text-[#7A8A80] dark:text-[#E5C583] uppercase">Clinic Location</p>
-                  <p className="text-xs font-light text-[#4A5D52] dark:text-[#A3ACA7] leading-relaxed mt-0.5">
+                  <p className="text-[9.5px] font-medium tracking-[0.16em] text-[#7A8A80] dark:text-[#E5C583] uppercase">Clinic Location</p>
+                  <p className="text-[11.5px] font-light text-[#4A5D52] dark:text-[#A3ACA7] leading-snug mt-0.5">
                     {site.address}
                   </p>
                 </div>
               </div>
 
               {/* Timings */}
-              <div className="flex items-start gap-3.5 sm:gap-4 px-4.5 sm:px-6 py-3 sm:py-4.5 hover:bg-white/95 dark:hover:bg-[#141A16] transition-colors duration-200 group">
-                <div className="flex h-9 w-9 sm:h-10 sm:w-10 flex-shrink-0 items-center justify-center rounded-xl bg-[#14221B] dark:bg-[#18201C] border border-transparent dark:border-[#C5A059]/30 text-[#E5C583] shadow-xs mt-0.5">
-                  <Clock className="h-4 w-4" />
+              <div className="flex items-start gap-3 px-4 py-2.5 hover:bg-white/60 dark:hover:bg-white/[0.04] transition-colors duration-200 group">
+                <div className="glass-medallion flex h-8 w-8 flex-shrink-0 items-center justify-center rounded-xl text-[#0E7C7B] dark:text-[#E5C583] mt-0.5">
+                  <Clock className="h-3.5 w-3.5" />
                 </div>
-                <div>
-                  <p className="text-[10px] font-medium tracking-[0.2em] text-[#7A8A80] dark:text-[#E5C583] uppercase">Consultation Timings</p>
+                <div className="min-w-0 flex-1">
+                  <p className="text-[9.5px] font-medium tracking-[0.16em] text-[#7A8A80] dark:text-[#E5C583] uppercase">Consultation Timings</p>
 
-                  <div className="mt-1 space-y-1 text-xs text-[#4A5D52] dark:text-[#A3ACA7]">
+                  <div className="mt-0.5 grid sm:grid-cols-2 gap-x-3 gap-y-0.5 text-[11px] leading-snug text-[#4A5D52] dark:text-[#A3ACA7]">
                     <div>
                       <p className="font-medium text-[#14221B] dark:text-[#FAF8F5]">Monday – Saturday:</p>
-                      <p className="font-light pl-2 mt-0.5">• Morning: 10:00 AM – 1:00 PM</p>
-                      <p className="font-light pl-2 mt-0.5">• Evening: 6:00 PM – 9:00 PM</p>
+                      <p className="font-light">• 10:00 AM – 1:00 PM</p>
+                      <p className="font-light">• 6:00 PM – 9:00 PM</p>
                     </div>
 
                     <div>
                       <p className="font-medium text-[#14221B] dark:text-[#FAF8F5]">Sunday:</p>
-                      <p className="font-light pl-2 mt-0.5">• Morning: 10:00 AM – 1:00 PM</p>
-                      <p className="font-light pl-2 mt-0.5">• Evening: 6:00 PM – 9:00 PM (Prior Appointment Only)</p>
+                      <p className="font-light">• 10:00 AM – 1:00 PM</p>
+                      <p className="font-light">• 6:00–9:00 PM (Prior Appt.)</p>
                     </div>
                   </div>
                 </div>
@@ -136,8 +137,8 @@ export function Contact() {
             </div>
 
             {/* Spatial Glass Map Card with Commute Landmarks */}
-            <div className="relative overflow-hidden rounded-[2.5rem] border border-white/90 dark:border-[#C5A059]/35 bg-white/92 dark:bg-[#0E1310]/94 p-3.5 shadow-[0_20px_60px_-15px_rgba(20,34,27,0.06),0_1px_2px_rgba(255,255,255,0.9)_inset] dark:shadow-[0_20px_60px_-15px_rgba(0,0,0,0.6)] group transition-[border-color,box-shadow] duration-300 hover:shadow-2xl dark:hover:border-[#E5C583]">
-              <div className="relative h-[220px] sm:h-[240px] w-full overflow-hidden rounded-[2rem] bg-[#0E7C7B]/10">
+            <div className="glass-ceramic specular-border gloss-sheen relative overflow-hidden rounded-[1.5rem] sm:rounded-[1.75rem] p-2.5 group transition-[border-color,box-shadow] duration-300 hover:shadow-2xl dark:hover:border-[#E5C583]">
+              <div className="relative h-[125px] sm:h-[135px] w-full overflow-hidden rounded-[1.15rem] bg-[#0E7C7B]/10">
                 <iframe
                   src={site.mapsEmbedUrl}
                   title="Dr. Sheetal's Homoeopathy Clinic location map"
@@ -163,8 +164,8 @@ export function Contact() {
               </div>
 
               {/* Quick Commute & Landmarks Guide */}
-              <div className="mt-3.5 pt-3.5 border-t border-[#EAE3DA]/80 dark:border-[#C5A059]/20">
-                <div className="flex items-center justify-between mb-2.5 px-1">
+              <div className="mt-2 pt-2 border-t border-[#EAE3DA]/80 dark:border-[#C5A059]/20">
+                <div className="flex items-center justify-between mb-1.5 px-1">
                   <p className="text-[10px] font-semibold tracking-[0.16em] text-[#0E7C7B] dark:text-[#E5C583] uppercase flex items-center gap-1.5 font-sans">
                     <Navigation className="h-3 w-3" />
                     <span>Travel Time from Nearby Hubs</span>
@@ -172,7 +173,7 @@ export function Contact() {
                   <span className="text-[10px] text-[#7A8A80] dark:text-[#A3ACA7] font-light">Tap to navigate ↗</span>
                 </div>
 
-                <div className="grid grid-cols-2 gap-2">
+                <div className="grid grid-cols-2 gap-1.5">
                   {NEARBY_HUBS.map((hub) => {
                     const Icon = hub.icon;
                     return (
@@ -181,21 +182,21 @@ export function Contact() {
                         href={hub.url}
                         target="_blank"
                         rel="noopener noreferrer"
-                        className="group/hub flex items-start gap-2 rounded-2xl border border-[#EAE3DA]/70 dark:border-[#C5A059]/30 bg-white/70 dark:bg-[#141A16]/80 p-2.5 transition-all hover:bg-white dark:hover:bg-[#1C2420] hover:border-[#0E7C7B]/40 dark:hover:border-[#E5C583]/60 hover:shadow-xs"
+                        className="group/hub flex items-start gap-2 rounded-xl border border-[#EAE3DA]/70 dark:border-[#C5A059]/30 bg-white/70 dark:bg-[#141A16]/80 px-2 py-1.5 transition-all hover:bg-white dark:hover:bg-[#1C2420] hover:border-[#0E7C7B]/40 dark:hover:border-[#E5C583]/60 hover:shadow-xs"
                       >
-                        <div className="flex h-6 w-6 shrink-0 items-center justify-center rounded-lg bg-[#0E7C7B]/10 dark:bg-[#C5A059]/15 text-[#0E7C7B] dark:text-[#E5C583] group-hover/hub:bg-[#0E7C7B] dark:group-hover/hub:bg-[#C5A059] group-hover/hub:text-white dark:group-hover/hub:text-[#14221B] transition-colors duration-200 mt-0.5">
-                          <Icon className="h-3.5 w-3.5" />
+                        <div className="flex h-5 w-5 shrink-0 items-center justify-center rounded-lg bg-[#0E7C7B]/10 dark:bg-[#C5A059]/15 text-[#0E7C7B] dark:text-[#E5C583] group-hover/hub:bg-[#0E7C7B] dark:group-hover/hub:bg-[#C5A059] group-hover/hub:text-white dark:group-hover/hub:text-[#14221B] transition-colors duration-200 mt-0.5">
+                          <Icon className="h-3 w-3" />
                         </div>
                         <div className="min-w-0 flex-1">
-                          <p className="text-[11px] font-medium text-[#14221B] dark:text-[#FAF8F5] truncate group-hover/hub:text-[#0E7C7B] dark:group-hover/hub:text-[#E5C583] transition-colors">{hub.name}</p>
-                          <p className="text-[10px] font-light text-[#7A8A80] dark:text-[#A3ACA7] mt-0.5">{hub.time} • {hub.dist}</p>
+                          <p className="text-[10.5px] font-medium text-[#14221B] dark:text-[#FAF8F5] truncate group-hover/hub:text-[#0E7C7B] dark:group-hover/hub:text-[#E5C583] transition-colors leading-tight">{hub.name}</p>
+                          <p className="text-[9.5px] font-light text-[#7A8A80] dark:text-[#A3ACA7]">{hub.time} • {hub.dist}</p>
                         </div>
                       </a>
                     );
                   })}
                 </div>
 
-                <p className="mt-2.5 text-[11px] font-light text-[#4A5D52] dark:text-[#A3ACA7] flex items-center gap-1.5 bg-[#FAF8F5] dark:bg-[#141A16]/80 rounded-xl px-3 py-1.5 border border-[#EAE3DA]/60 dark:border-[#C5A059]/30">
+                <p className="mt-1.5 text-[10.5px] font-light text-[#4A5D52] dark:text-[#A3ACA7] flex items-center gap-1.5 bg-[#FAF8F5] dark:bg-[#141A16]/80 rounded-xl px-2.5 py-1 border border-[#EAE3DA]/60 dark:border-[#C5A059]/30">
                   <MapPin className="h-3 w-3 text-[#C5A059] shrink-0" />
                   <span>Landmark: 2 mins from <strong>Kali Badi Mandir</strong> &amp; <strong>Love Kush Sweets</strong>, Saurabh Vihar</span>
                 </p>

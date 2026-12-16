@@ -520,5 +520,5 @@ export const navLinks = [
   { label: "TREATMENTS", href: "#services" },
   { label: "WHY US", href: "#why" },
   { label: "REVIEWS", href: "#testimonials" },
-  { label: "CONTACT", href: "#contact-details" },
+  { label: "CONTACT", href: "#contact" },
 ];

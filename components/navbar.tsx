@@ -15,9 +15,9 @@ export function Navbar() {
       initial={{ y: -28, opacity: 0 }}
       animate={{ y: 0, opacity: 1 }}
       transition={{ duration: 0.5, ease: [0.22, 1, 0.36, 1] }}
-      className="sticky top-2.5 sm:top-4 z-50 mx-auto w-full max-w-[1536px] px-3 sm:px-6 lg:px-10"
+      className="sticky top-2 sm:top-3 z-50 mx-auto w-full max-w-[1536px] px-3 sm:px-6 lg:px-10"
     >
-      <nav className="w-full flex items-center justify-between rounded-full border border-white/90 dark:border-[#C5A059]/35 bg-[#FAF8F5]/92 dark:bg-[#0E1310]/92 px-3.5 sm:px-7 lg:px-10 py-2.5 sm:py-3.5 lg:py-4 backdrop-blur-md shadow-[0_16px_48px_-12px_rgba(20,34,27,0.07),0_1px_2px_rgba(255,255,255,0.95)_inset] dark:shadow-[0_16px_48px_-12px_rgba(0,0,0,0.6)] [transform:translate3d(0,0,0)] [backface-visibility:hidden] bg-clip-padding transition-colors duration-300">
+      <nav className="w-full flex items-center justify-between rounded-full glass-ceramic-pill px-3.5 sm:px-7 lg:px-10 py-2 sm:py-2.5 lg:py-3 [transform:translate3d(0,0,0)] [backface-visibility:hidden] bg-clip-padding transition-colors duration-300">
 
         {/* Brand with Prominent Logo & Typography */}
         <a
@@ -25,7 +25,7 @@ export function Navbar() {
           className="flex items-center gap-3 sm:gap-3.5 shrink-0 group mr-2 sm:mr-6 lg:mr-8 min-w-0"
           aria-label={site.name}
         >
-          <div className="relative h-12 w-12 sm:h-14 sm:w-14 lg:h-15 lg:w-15 shrink-0 transition-transform duration-300 group-hover:scale-105 filter drop-shadow-[0_3px_14px_rgba(14,124,123,0.30)]">
+          <div className="relative h-11 w-11 sm:h-12 sm:w-12 lg:h-13 lg:w-13 shrink-0 transition-transform duration-300 group-hover:scale-105 filter drop-shadow-[0_3px_14px_rgba(14,124,123,0.30)]">
             <Image
               src="/logo-concept-1-transparent.png"
               alt="Dr. Sheetal's Homoeopathy Clinic Logo"
@@ -72,7 +72,7 @@ export function Navbar() {
           <div className="hidden xl:flex items-center shrink-0">
             <a
               href={site.bookingUrl}
-              className="group relative inline-flex items-center gap-2 rounded-full bg-[#14221B] dark:bg-[#18201C] border border-[#14221B] dark:border-[#C5A059]/45 px-6 sm:px-7 py-3 sm:py-3.5 font-sans text-xs font-semibold tracking-wider text-[#FAF8F5] uppercase shadow-md transition-[transform,background-color,border-color] duration-300 hover:bg-[#1C2C23] dark:hover:bg-[#222C27] dark:hover:border-[#E5C583] whitespace-nowrap shrink-0 hover:-translate-y-0.5 active:scale-95 cursor-pointer will-change-transform"
+              className="btn-satin-emerald group inline-flex items-center gap-2 rounded-full px-6 sm:px-7 py-2.5 sm:py-3 font-sans text-xs font-semibold tracking-wider text-[#FAF8F5] uppercase transition-[transform,box-shadow,border-color] duration-300 whitespace-nowrap shrink-0 hover:-translate-y-0.5 active:scale-95 cursor-pointer will-change-transform"
             >
               <Calendar className="h-3.5 w-3.5 text-[#E5C583]" />
               <span>BOOK CONSULTATION</span>
@@ -86,7 +86,7 @@ export function Navbar() {
             aria-expanded={open}
             aria-controls="mobile-menu"
             aria-label={open ? "Close Navigation Menu" : "Open Navigation Menu"}
-            className="flex h-11 w-11 sm:h-12 sm:w-12 items-center justify-center rounded-full border border-white/80 dark:border-[#C5A059]/30 bg-white/80 dark:bg-[#121714]/85 text-[#14221B] dark:text-[#FAF8F5] shadow-xs transition-[transform,background-color] duration-200 hover:bg-white dark:hover:bg-[#1A221E] active:scale-95 xl:hidden cursor-pointer"
+            className="glass-medallion flex h-11 w-11 sm:h-12 sm:w-12 items-center justify-center rounded-full text-[#14221B] dark:text-[#FAF8F5] transition-[transform,box-shadow] duration-200 hover:scale-105 active:scale-95 xl:hidden cursor-pointer"
           >
             {open ? <X className="h-5 w-5" /> : <Menu className="h-5 w-5" />}
           </button>
@@ -101,7 +101,7 @@ export function Navbar() {
             animate={{ opacity: 1, scale: 1, y: 0 }}
             exit={{ opacity: 0, scale: 0.97, y: -8 }}
             transition={{ duration: 0.22, ease: [0.22, 1, 0.36, 1] }}
-            className="absolute top-full left-3 right-3 sm:left-6 sm:right-6 mt-2.5 max-h-[80vh] overflow-y-auto rounded-3xl border border-white/90 dark:border-[#C5A059]/35 bg-[#FAF8F5]/96 dark:bg-[#0E1310]/96 p-5 shadow-2xl backdrop-blur-lg xl:hidden z-50 [transform:translate3d(0,0,0)]"
+            className="glass-ceramic specular-border gloss-sheen absolute top-full left-3 right-3 sm:left-6 sm:right-6 mt-2.5 max-h-[80vh] overflow-y-auto rounded-3xl p-5 xl:hidden z-50 [transform:translate3d(0,0,0)]"
           >
             <ul className="flex flex-col gap-2">
               {navLinks.map((link) => (
@@ -109,7 +109,7 @@ export function Navbar() {
                   <a
                     href={link.href}
                     onClick={() => setOpen(false)}
-                    className="block rounded-2xl px-4 py-3 text-xs font-medium tracking-wider text-[#14221B] dark:text-[#FAF8F5] uppercase transition-colors hover:bg-white dark:hover:bg-white/10 hover:text-[#0E7C7B] dark:hover:text-[#E5C583]"
+                    className="block rounded-2xl px-4 py-3 text-xs font-medium tracking-wider text-[#14221B] dark:text-[#FAF8F5] uppercase transition-colors hover:bg-white/75 dark:hover:bg-white/10 hover:text-[#0E7C7B] dark:hover:text-[#E5C583]"
                   >
                     {link.label}
                   </a>
@@ -119,7 +119,7 @@ export function Navbar() {
                 <a
                   href={site.bookingUrl}
                   onClick={() => setOpen(false)}
-                  className="flex items-center justify-center gap-2 rounded-full bg-[#14221B] dark:bg-[#18201C] border border-[#14221B] dark:border-[#C5A059]/45 px-6 py-3.5 text-xs font-medium tracking-wider text-[#FAF8F5] uppercase shadow-md transition-colors hover:bg-[#0E7C7B] dark:hover:bg-[#222C27] dark:hover:border-[#E5C583]"
+                  className="btn-satin-emerald flex items-center justify-center gap-2 rounded-full px-6 py-3.5 text-xs font-medium tracking-wider text-[#FAF8F5] uppercase transition-[transform,box-shadow] duration-300 active:scale-95"
                 >
                   <Calendar className="h-4 w-4 text-[#E5C583]" />
                   <span>Book Consultation</span>

@@ -297,19 +297,19 @@ export function AppointmentForm() {
       <form
         id="contact-form"
         onSubmit={handleSubmit(onSubmit)}
-        className="scroll-mt-36 rounded-[2.5rem] border border-white/90 dark:border-[#C5A059]/35 bg-white/92 dark:bg-[#0E1310]/94 p-6 sm:p-8 lg:p-9 shadow-[0_20px_60px_-15px_rgba(20,34,27,0.06),0_1px_2px_rgba(255,255,255,0.9)_inset] dark:shadow-[0_20px_60px_-15px_rgba(0,0,0,0.6)] backdrop-blur-md [transform:translate3d(0,0,0)] [backface-visibility:hidden] bg-clip-padding"
+        className="glass-ceramic specular-border gloss-sheen scroll-mt-24 sm:scroll-mt-[6rem] overflow-hidden rounded-[2rem] sm:rounded-[2.25rem] p-5 sm:p-6 lg:p-7 [transform:translate3d(0,0,0)] [backface-visibility:hidden] bg-clip-padding"
       >
         {/* Fast & Reassuring Header */}
-        <div className="flex items-center justify-between border-b border-[#EAE3DA]/80 dark:border-[#C5A059]/20 pb-5 mb-6">
-          <div className="flex items-center gap-3.5">
-            <div className="flex h-11 w-11 items-center justify-center rounded-2xl border border-white/40 dark:border-[#C5A059]/30 bg-gradient-to-br from-[#1A3828] to-[#0D1E16] text-[#E5C583] shadow-[inset_0_1px_2px_rgba(255,255,255,0.4)] backdrop-blur-md shrink-0">
-              <HeartPulse className="h-5 w-5" />
+        <div className="flex items-center justify-between border-b border-[#EAE3DA]/80 dark:border-[#C5A059]/20 pb-3.5 mb-4">
+          <div className="flex items-center gap-3">
+            <div className="glass-medallion flex h-10 w-10 items-center justify-center rounded-xl text-[#0E7C7B] dark:text-[#E5C583] shrink-0">
+              <HeartPulse className="h-4.5 w-4.5" />
             </div>
             <div>
               <span className="text-[10px] font-semibold tracking-[0.2em] text-[#967531] dark:text-[#E5C583] uppercase block">
                 Quick 30-Second Booking
               </span>
-              <h3 className="font-serif text-2xl sm:text-[1.75rem] font-normal text-[#14221B] dark:text-[#FAF8F5] mt-0.5 tracking-tight">
+              <h3 className="font-serif text-xl sm:text-2xl font-normal text-[#14221B] dark:text-[#FAF8F5] mt-0.5 tracking-tight">
                 Request a Consultation
               </h3>
             </div>
@@ -320,13 +320,13 @@ export function AppointmentForm() {
           </div>
         </div>
 
-        <div className="space-y-4 sm:space-y-4.5">
+        <div className="space-y-3 sm:space-y-3.5">
           {/* Field 1: Health Issue / Specialization */}
           <Field label="Health Concern / Treatment Needed" icon={<Stethoscope className="h-3.5 w-3.5 text-[#0E7C7B] dark:text-[#E5C583]" />}>
             <div className="relative group">
               <select
                 {...register("diseaseCategory")}
-                className="w-full appearance-none rounded-2xl border border-[#E8E1D5] dark:border-[#C5A059]/30 bg-[#FAF8F5]/85 dark:bg-[#141A16] pl-4 pr-11 py-3.5 text-sm font-light text-[#14221B] dark:text-[#FAF8F5] outline-none transition-all duration-300 hover:border-[#D5CCBE] dark:hover:border-[#E5C583]/60 focus:border-[#0E7C7B] dark:focus:border-[#E5C583] focus:bg-white dark:focus:bg-[#1C2420] focus:ring-4 focus:ring-[#C5A059]/10 shadow-[inset_0_1px_2px_rgba(0,0,0,0.02)] min-h-[48px] cursor-pointer"
+                className="w-full appearance-none rounded-2xl border border-[#E8E1D5] dark:border-[#C5A059]/30 bg-[#FAF8F5]/85 dark:bg-[#141A16] pl-4 pr-11 py-2.5 text-sm font-light text-[#14221B] dark:text-[#FAF8F5] outline-none transition-all duration-300 hover:border-[#D5CCBE] dark:hover:border-[#E5C583]/60 focus:border-[#0E7C7B] dark:focus:border-[#E5C583] focus:bg-white dark:focus:bg-[#1C2420] focus:ring-4 focus:ring-[#C5A059]/10 shadow-[inset_0_1px_2px_rgba(0,0,0,0.02)] min-h-[42px] cursor-pointer"
               >
                 <option value="">Select Condition (e.g. Skin, Asthma, PCOS/PCOD, Joints)</option>
                 {site.services.map((s) => (
@@ -365,7 +365,7 @@ export function AppointmentForm() {
                         .slice(0, 50);
                       field.onChange(cleaned);
                     }}
-                    className="w-full rounded-2xl border border-[#E8E1D5] dark:border-[#C5A059]/30 bg-[#FAF8F5]/85 dark:bg-[#141A16] px-4 py-3.5 text-sm font-light text-[#14221B] dark:text-[#FAF8F5] outline-none transition-all duration-300 hover:border-[#D5CCBE] dark:hover:border-[#E5C583]/60 focus:border-[#0E7C7B] dark:focus:border-[#E5C583] focus:bg-white dark:focus:bg-[#1C2420] focus:ring-4 focus:ring-[#C5A059]/10 shadow-[inset_0_1px_2px_rgba(0,0,0,0.02)] min-h-[48px]"
+                    className="w-full rounded-2xl border border-[#E8E1D5] dark:border-[#C5A059]/30 bg-[#FAF8F5]/85 dark:bg-[#141A16] px-4 py-2.5 text-sm font-light text-[#14221B] dark:text-[#FAF8F5] outline-none transition-all duration-300 hover:border-[#D5CCBE] dark:hover:border-[#E5C583]/60 focus:border-[#0E7C7B] dark:focus:border-[#E5C583] focus:bg-white dark:focus:bg-[#1C2420] focus:ring-4 focus:ring-[#C5A059]/10 shadow-[inset_0_1px_2px_rgba(0,0,0,0.02)] min-h-[42px]"
                     placeholder="Enter your full name"
                   />
                 </Field>
@@ -390,7 +390,7 @@ export function AppointmentForm() {
                       const digits = e.target.value.replace(/\D/g, "").slice(0, 10);
                       field.onChange(digits);
                     }}
-                    className="w-full rounded-2xl border border-[#E8E1D5] dark:border-[#C5A059]/30 bg-[#FAF8F5]/85 dark:bg-[#141A16] px-4 py-3.5 text-sm font-light text-[#14221B] dark:text-[#FAF8F5] outline-none transition-all duration-300 hover:border-[#D5CCBE] dark:hover:border-[#E5C583]/60 focus:border-[#0E7C7B] dark:focus:border-[#E5C583] focus:bg-white dark:focus:bg-[#1C2420] focus:ring-4 focus:ring-[#C5A059]/10 shadow-[inset_0_1px_2px_rgba(0,0,0,0.02)] min-h-[48px]"
+                    className="w-full rounded-2xl border border-[#E8E1D5] dark:border-[#C5A059]/30 bg-[#FAF8F5]/85 dark:bg-[#141A16] px-4 py-2.5 text-sm font-light text-[#14221B] dark:text-[#FAF8F5] outline-none transition-all duration-300 hover:border-[#D5CCBE] dark:hover:border-[#E5C583]/60 focus:border-[#0E7C7B] dark:focus:border-[#E5C583] focus:bg-white dark:focus:bg-[#1C2420] focus:ring-4 focus:ring-[#C5A059]/10 shadow-[inset_0_1px_2px_rgba(0,0,0,0.02)] min-h-[42px]"
                     placeholder="10-digit mobile number"
                   />
                 </Field>
@@ -506,7 +506,7 @@ export function AppointmentForm() {
           <button
             type="submit"
             disabled={isSubmitting}
-            className="w-full relative overflow-hidden flex items-center justify-center gap-2.5 rounded-full bg-[#14221B] dark:bg-[#18201C] border border-[#14221B] dark:border-[#C5A059]/45 px-8 py-4 text-xs sm:text-sm font-medium tracking-[0.14em] text-[#FAF8F5] uppercase shadow-md transition-all duration-300 hover:bg-[#0E7C7B] dark:hover:bg-[#222C27] dark:hover:border-[#E5C583] hover:scale-[1.01] active:scale-[0.99] disabled:opacity-50 cursor-pointer min-h-[52px] mt-3"
+            className="btn-satin-emerald w-full flex items-center justify-center gap-2.5 rounded-full px-8 py-3.5 text-xs sm:text-sm font-medium tracking-[0.14em] text-[#FAF8F5] uppercase transition-all duration-300 hover:scale-[1.01] active:scale-[0.99] disabled:opacity-50 cursor-pointer min-h-[46px] mt-1.5"
           >
             {isSubmitting ? (
               <Loader2 className="h-4 w-4 animate-spin text-[#E5C583]" />
@@ -575,7 +575,7 @@ export function AppointmentForm() {
           <div className="mt-5">
             <button
               type="button"
-              className="w-full rounded-full bg-[#14221B] dark:bg-[#18201C] border border-[#14221B] dark:border-[#C5A059]/45 py-3.5 text-xs font-medium tracking-widest text-[#FAF8F5] uppercase shadow-md transition-all hover:bg-[#0E7C7B] dark:hover:bg-[#222C27] dark:hover:border-[#E5C583] hover:scale-[1.01] active:scale-[0.99] cursor-pointer"
+              className="btn-satin-emerald w-full rounded-full py-3.5 text-xs font-medium tracking-widest text-[#FAF8F5] uppercase transition-all hover:scale-[1.01] active:scale-[0.99] cursor-pointer"
               onClick={() => setShowConfirmation(false)}
             >
               Done

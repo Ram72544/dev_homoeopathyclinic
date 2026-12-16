@@ -55,12 +55,12 @@ export function WhatWeTreat() {
   }, [activeCategory, showAll]);
 
   return (
-    <section id="services" className="relative py-8 sm:py-12 md:py-16 bg-transparent overflow-hidden">
+    <section id="services" className="relative scroll-mt-20 sm:scroll-mt-[5.75rem] py-4 sm:py-5 lg:py-6 lg:min-h-[calc(100svh-5.75rem)] lg:flex lg:items-center bg-transparent overflow-hidden">
       <div className="pointer-events-none absolute inset-0 overflow-hidden dark:hidden" aria-hidden="true">
         <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 h-[700px] w-[1000px] rounded-full bg-radial from-[#F4EFE6]/70 via-[#F8F5EE]/30 to-transparent" />
       </div>
 
-      <div className="relative z-10 mx-auto max-w-[1536px] px-3 sm:px-6 lg:px-10">
+      <div className="relative z-10 mx-auto w-full max-w-[1536px] px-3 sm:px-6 lg:px-10">
 
         <m.div
           initial={{ opacity: 0, y: 16 }}
@@ -69,17 +69,17 @@ export function WhatWeTreat() {
           transition={{ duration: 0.55, ease: [0.22, 1, 0.36, 1] }}
           className="mx-auto max-w-3xl text-center"
         >
-          <h2 className="font-serif text-[clamp(2.25rem,4vw+0.5rem,3.75rem)] font-normal text-[#14221B] dark:text-[#FAF8F5] leading-tight tracking-tight">
+          <h2 className="font-serif text-[clamp(1.75rem,2.8vw+0.3rem,2.75rem)] font-normal text-[#14221B] dark:text-[#FAF8F5] leading-[1.12] tracking-tight">
             Conditions We Treat
           </h2>
 
-          <p className="mt-4 text-base sm:text-lg font-light leading-relaxed text-[#2C3B32] dark:text-[#CBD5E1]">
+          <p className="mt-2 text-sm sm:text-base font-light leading-relaxed text-[#2C3B32] dark:text-[#CBD5E1]">
             Gentle homoeopathic remedies chosen specifically for your body and symptoms to heal health problems naturally without side effects.
           </p>
         </m.div>
 
         {/* Centered Horizontal Filter Pill Bar */}
-        <div className="mt-8 flex flex-wrap items-center justify-center gap-2 sm:gap-3">
+        <div className="mt-4 flex flex-wrap items-center justify-center gap-2">
           {CATEGORIES.map((cat) => {
             const isSelected = activeCategory === cat.id;
             return (
@@ -90,9 +90,9 @@ export function WhatWeTreat() {
                   setActiveCategory(cat.id);
                   if (cat.id !== "all") setShowAll(true);
                 }}
-                className={`rounded-full px-5 py-2.5 text-xs sm:text-[13px] font-medium tracking-wide transition-[transform,background-color,border-color,color] duration-250 cursor-pointer ${isSelected
-                    ? "border border-[#14221B] dark:border-[#C5A059]/45 bg-[#14221B] dark:bg-[#18201C] text-[#FAF8F5] shadow-md shadow-[#14221B]/10 scale-105"
-                    : "border border-[#14221B]/10 dark:border-white/10 bg-white/85 dark:bg-[#0E1310]/85 text-[#2C3B32] dark:text-[#A3ACA7] hover:border-[#14221B]/30 dark:hover:border-[#E5C583]/50 hover:bg-white dark:hover:bg-[#141A16]"
+                className={`rounded-full px-4 py-1.5 text-xs font-medium tracking-wide transition-[transform,background-color,border-color,color,box-shadow] duration-250 cursor-pointer ${isSelected
+                    ? "btn-satin-emerald text-[#FAF8F5] scale-105"
+                    : "glass-ceramic-pill text-[#2C3B32] dark:text-[#A3ACA7] hover:border-[#0E7C7B]/35 dark:hover:border-[#E5C583]/50 hover:text-[#14221B] dark:hover:text-[#FAF8F5]"
                   }`}
               >
                 {cat.label}
@@ -101,7 +101,7 @@ export function WhatWeTreat() {
           })}
         </div>
 
-        <div className="mt-10 grid gap-5 sm:gap-6 sm:grid-cols-2 lg:grid-cols-3">
+        <div className="mt-4 grid gap-3.5 sm:gap-4 sm:grid-cols-2 lg:grid-cols-3">
           <AnimatePresence mode="wait">
             {filteredServices.map((service, index) => {
               const Icon = service.icon;
@@ -122,35 +122,35 @@ export function WhatWeTreat() {
                       if (e.key === "Enter" || e.key === " ") setSelectedService(service);
                     }}
                     aria-label={`View medical details for ${service.title}`}
-                    className="group relative flex h-full min-h-[250px] cursor-pointer flex-col justify-between rounded-[2rem] border border-[#14221B]/10 dark:border-[#C5A059]/30 bg-white/90 dark:bg-[#0E1310]/94 p-6 shadow-xs transition-[transform,border-color,background-color,box-shadow] duration-300 ease-out active:scale-[0.98] hover:border-[#14221B]/30 dark:hover:border-[#E5C583] hover:bg-white dark:hover:bg-[#141A16] hover:shadow-lg hover:-translate-y-1 [transform:translate3d(0,0,0)]"
+                    className="glass-ceramic specular-border gloss-sheen group relative flex h-full min-h-[158px] cursor-pointer flex-col justify-between overflow-hidden rounded-[1.5rem] p-3.5 sm:p-4 transition-[transform,border-color,box-shadow] duration-300 ease-out active:scale-[0.98] hover:border-[#0E7C7B]/40 dark:hover:border-[#E5C583] hover:shadow-[0_18px_40px_-14px_rgba(15,118,110,0.18)] hover:-translate-y-1 [transform:translate3d(0,0,0)]"
                   >
                     <div>
                       {/* Header: Symmetrical Icon & Concise Medical Tag */}
                       <div className="flex items-center justify-between gap-3">
-                        <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-[#14221B] dark:bg-[#18201C] text-[#E5C583] shadow-xs group-hover:scale-105 transition-transform duration-300">
-                          <Icon className="h-5 w-5" />
+                        <div className="glass-medallion flex h-8.5 w-8.5 shrink-0 items-center justify-center rounded-xl text-[#0E7C7B] dark:text-[#E5C583] group-hover:scale-105 transition-transform duration-300">
+                          <Icon className="h-4 w-4" />
                         </div>
 
-                        <span className="text-[11px] font-semibold tracking-wide text-[#0E7C7B] dark:text-[#E5C583] bg-[#0E7C7B]/8 dark:bg-[#C5A059]/10 px-3 py-1 rounded-full border border-[#0E7C7B]/15 dark:border-[#C5A059]/20">
+                        <span className="glass-medallion text-[11px] font-semibold tracking-wide text-[#0E7C7B] dark:text-[#E5C583] px-2.5 py-0.5 rounded-full">
                           {tagLabel}
                         </span>
                       </div>
 
                       {/* Title with Consistent Alignment */}
-                      <div className="mt-4 min-h-[3rem] flex items-center">
-                        <h3 className="font-serif text-xl font-normal text-[#14221B] dark:text-[#FAF8F5] tracking-tight group-hover:text-[#0E7C7B] dark:group-hover:text-[#E5C583] transition-colors leading-snug">
+                      <div className="mt-2 min-h-[2rem] flex items-center">
+                        <h3 className="font-serif text-lg font-normal text-[#14221B] dark:text-[#FAF8F5] tracking-tight group-hover:text-[#0E7C7B] dark:group-hover:text-[#E5C583] transition-colors leading-snug">
                           {service.title}
                         </h3>
                       </div>
 
                       {/* Short Description */}
-                      <p className="mt-2 text-xs sm:text-[13px] font-light text-[#2C3B32] dark:text-[#CBD5E1] line-clamp-2 leading-relaxed min-h-[2.5rem]">
+                      <p className="mt-1 text-xs font-light text-[#2C3B32] dark:text-[#CBD5E1] line-clamp-2 leading-relaxed min-h-[2rem]">
                         {service.shortDesc}
                       </p>
                     </div>
 
                     {/* Action Link Locked at Bottom */}
-                    <div className="mt-5 pt-3.5 border-t border-[#14221B]/8 dark:border-white/10 flex items-center justify-between text-xs font-medium text-[#14221B] dark:text-[#E5C583] group-hover:underline">
+                    <div className="mt-2.5 pt-2 border-t border-[#14221B]/8 dark:border-white/10 flex items-center justify-between text-xs font-medium text-[#14221B] dark:text-[#E5C583] group-hover:underline">
                       <span>Clinical Overview</span>
                       <ArrowUpRight className="h-3.5 w-3.5 transition-transform duration-300 group-hover:translate-x-0.5 group-hover:-translate-y-0.5 text-[#C5A059]" />
                     </div>
@@ -163,11 +163,11 @@ export function WhatWeTreat() {
 
         {/* Smart Expand/Collapse Action for All Treatments */}
         {activeCategory === "all" && (
-          <div className="mt-10 flex justify-center">
+          <div className="mt-3.5 flex justify-center">
             <button
               type="button"
               onClick={() => setShowAll(!showAll)}
-              className="group inline-flex items-center gap-2.5 rounded-full border border-[#14221B]/15 dark:border-[#C5A059]/35 bg-white/90 dark:bg-[#0E1310]/90 px-7 py-3.5 text-xs sm:text-sm font-medium text-[#14221B] dark:text-[#FAF8F5] shadow-xs transition-[background-color,border-color,color] duration-300 hover:border-[#14221B]/40 dark:hover:border-[#E5C583] hover:bg-[#14221B] hover:text-[#FAF8F5] dark:hover:bg-[#18201C] dark:hover:text-[#E5C583] cursor-pointer"
+              className="glass-ceramic-pill group inline-flex items-center gap-2 rounded-full px-5 py-2 text-xs sm:text-sm font-medium text-[#14221B] dark:text-[#FAF8F5] transition-[transform,border-color,box-shadow,color] duration-300 hover:-translate-y-0.5 hover:border-[#0E7C7B]/40 dark:hover:border-[#E5C583] hover:text-[#0E7C7B] dark:hover:text-[#E5C583] cursor-pointer"
             >
               <span>{showAll ? "Show Less Treatments" : "Explore All 12 Treatments (6 more)"}</span>
               {showAll ? (

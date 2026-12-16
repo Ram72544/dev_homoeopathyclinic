@@ -48,12 +48,12 @@ export function Testimonials() {
   }, [emblaApi]);
 
   return (
-    <section id="testimonials" className="relative py-4 sm:py-6 md:py-8 bg-transparent overflow-hidden">
+    <section id="testimonials" className="relative scroll-mt-20 sm:scroll-mt-[5.75rem] py-4 sm:py-5 lg:py-6 lg:min-h-[calc(100svh-5.75rem)] lg:flex lg:items-center bg-transparent overflow-hidden">
       <div className="pointer-events-none absolute inset-0 overflow-hidden dark:hidden" aria-hidden="true">
         <div className="absolute bottom-10 left-10 h-[550px] w-[550px] rounded-full bg-radial from-[#F4EFE6]/60 via-[#F8F5EE]/25 to-transparent" />
       </div>
 
-      <div className="relative z-10 mx-auto max-w-[1536px] px-3 sm:px-6 lg:px-10">
+      <div className="relative z-10 mx-auto w-full max-w-[1536px] px-3 sm:px-6 lg:px-10">
 
         <m.div
           initial={{ opacity: 0, y: 16 }}
@@ -62,17 +62,17 @@ export function Testimonials() {
           transition={{ duration: 0.55, ease: [0.22, 1, 0.36, 1] }}
           className="mx-auto max-w-3xl text-center"
         >
-          <h2 className="font-serif text-[clamp(2.25rem,4vw+0.5rem,3.75rem)] font-normal text-[#14221B] dark:text-[#FAF8F5] leading-tight tracking-tight">
+          <h2 className="font-serif text-[clamp(1.85rem,3vw+0.35rem,3rem)] font-normal text-[#14221B] dark:text-[#FAF8F5] leading-[1.14] tracking-tight">
             Real Healing Experiences
           </h2>
-          <p className="mt-4 text-base sm:text-lg font-light leading-relaxed tracking-wide text-[#2C3B32] dark:text-[#CBD5E1]">
+          <p className="mt-2.5 text-sm sm:text-base font-light leading-relaxed tracking-wide text-[#2C3B32] dark:text-[#CBD5E1]">
             Read how patients across Delhi NCR recovered their health permanently with gentle homoeopathic remedies.
           </p>
         </m.div>
 
-        <div className="mt-10 sm:mt-12">
+        <div className="mt-5 sm:mt-6">
           {/* Embla Viewport */}
-          <div className="overflow-hidden py-8 -my-4" ref={emblaRef}>
+          <div className="overflow-hidden py-5 -my-2" ref={emblaRef}>
             <div className="flex">
               {site.testimonials.map((t, i) => {
                 const isActive = selectedIndex === i;
@@ -82,10 +82,10 @@ export function Testimonials() {
                     className="flex-[0_0_88%] px-2 sm:flex-[0_0_68%] lg:flex-[0_0_42%] xl:flex-[0_0_36%]"
                   >
                     <figure
-                      className={`relative flex h-full flex-col justify-between rounded-[2rem] border p-5 sm:p-8 transition-[transform,opacity,border-color] duration-400 ease-out [transform:translate3d(0,0,0)] ${
+                      className={`glass-ceramic specular-border gloss-sheen relative flex h-full flex-col justify-between overflow-hidden rounded-[2rem] p-5 sm:p-6 transition-[transform,opacity,border-color,box-shadow] duration-400 ease-out [transform:translate3d(0,0,0)] ${
                         isActive
-                          ? "border-[#C5A059] dark:border-[#E5C583] bg-[#FAF8F5] dark:bg-[#121815] shadow-xl shadow-[#14221B]/8 dark:shadow-[0_12px_40px_rgba(0,0,0,0.6)] opacity-100 scale-[1.01]"
-                          : "border-white/80 dark:border-[#C5A059]/30 bg-[#FAF8F5]/88 dark:bg-[#0E1310]/88 shadow-md shadow-[#14221B]/4 dark:shadow-black/20 opacity-60 scale-95 hover:dark:border-[#E5C583]/60"
+                          ? "border-[#C5A059] dark:border-[#E5C583] opacity-100 scale-[1.01] shadow-[inset_0_1px_0_rgba(255,255,255,0.95),0_20px_50px_-14px_rgba(20,34,27,0.12)] dark:shadow-[inset_0_1px_0_rgba(255,255,255,0.14),0_18px_45px_rgba(0,0,0,0.65)]"
+                          : "opacity-65 scale-95 hover:dark:border-[#E5C583]/60"
                       }`}
                     >
                       <Quote
@@ -98,12 +98,12 @@ export function Testimonials() {
                             <Star key={star} className="h-4 w-4 fill-current" />
                           ))}
                         </div>
-                        <blockquote className="relative mt-3.5 text-sm sm:text-base font-light leading-relaxed text-[#14221B] dark:text-[#FAF8F5]">
+                        <blockquote className="relative mt-3 text-sm sm:text-[15px] font-light leading-relaxed text-[#14221B] dark:text-[#FAF8F5]">
                           &ldquo;{t.quote}&rdquo;
                         </blockquote>
                       </div>
 
-                      <figcaption className="relative mt-5 sm:mt-7 flex items-center gap-3.5 border-t border-[#EAE3DA] dark:border-white/10 pt-3.5">
+                      <figcaption className="relative mt-4 sm:mt-5 flex items-center gap-3.5 border-t border-[#EAE3DA] dark:border-white/10 pt-3">
                         <div className="flex h-10 w-10 sm:h-11 sm:w-11 flex-shrink-0 items-center justify-center rounded-2xl border border-white/35 bg-gradient-to-br from-[#1A3828] to-[#0D1E16] font-serif text-sm font-normal text-[#E5C583] shadow-[inset_0_1px_2px_rgba(255,255,255,0.4)] backdrop-blur-md">
                           {initials(t.name)}
                         </div>
@@ -130,7 +130,7 @@ export function Testimonials() {
           </div>
 
           {/* Minimalist Sleek Pagination Indicator Dots (Fixed Scale) */}
-          <div className="mt-4 flex items-center justify-center gap-1">
+          <div className="mt-2 flex items-center justify-center gap-1">
             {site.testimonials.map((t, i) => (
               <button
                 key={`${t.name}-dot-${i}`}

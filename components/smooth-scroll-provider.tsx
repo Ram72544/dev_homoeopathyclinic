@@ -24,7 +24,11 @@ export function SmoothScrollProvider({ children }: { children: React.ReactNode }
       if (!targetElement) return;
 
       e.preventDefault();
-      targetElement.scrollIntoView({ behavior: "smooth", block: "start" });
+      if (targetId === "home") {
+        window.scrollTo({ top: 0, behavior: "smooth" });
+      } else {
+        targetElement.scrollIntoView({ behavior: "smooth", block: "start" });
+      }
 
       if (window.history.pushState) {
         window.history.pushState(null, "", `#${targetId}`);

@@ -45,7 +45,7 @@ export function Footer() {
       <div className="relative z-10 mx-auto max-w-[1536px] px-3 sm:px-6 lg:px-10">
 
         {/* Floating Minimalist Luxury Glass Footer Card */}
-        <div className="rounded-[2.5rem] border border-white/90 dark:border-[#C5A059]/35 bg-white/92 dark:bg-[#0E1310]/94 p-6 sm:p-8 lg:p-10 backdrop-blur-md shadow-[0_20px_60px_-15px_rgba(20,34,27,0.06),0_1px_2px_rgba(255,255,255,0.9)_inset] dark:shadow-[0_20px_60px_-15px_rgba(0,0,0,0.6)]">
+        <div className="glass-ceramic specular-border gloss-sheen overflow-hidden rounded-[2.5rem] p-6 sm:p-8 lg:p-10">
 
           {/* Top Brand & Action Row */}
           <div className="flex flex-col md:flex-row items-center justify-between gap-6 pb-8 border-b border-[#14221B]/10 dark:border-white/10">
@@ -82,7 +82,7 @@ export function Footer() {
                 href={site.whatsappUrl}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="inline-flex items-center gap-2 rounded-full border border-[#14221B]/15 dark:border-[#C5A059]/35 bg-white/80 dark:bg-[#141A16] px-4 py-2 text-xs font-medium text-[#14221B] dark:text-[#FAF8F5] shadow-xs transition-all hover:bg-[#14221B] hover:text-[#FAF8F5] dark:hover:bg-[#E5C583] dark:hover:text-[#14221B] cursor-pointer"
+                className="glass-ceramic-pill inline-flex items-center gap-2 rounded-full px-4 py-2 text-xs font-medium text-[#14221B] dark:text-[#FAF8F5] transition-all hover:-translate-y-0.5 hover:border-[#0E7C7B]/40 dark:hover:border-[#E5C583] hover:text-[#0E7C7B] dark:hover:text-[#E5C583] cursor-pointer"
               >
                 <MessageCircle className="h-3.5 w-3.5 text-[#25D366]" />
                 <span>WhatsApp Doctor</span>
@@ -90,7 +90,7 @@ export function Footer() {
 
               <a
                 href={`tel:${site.phone}`}
-                className="inline-flex items-center gap-2 rounded-full border border-[#14221B]/15 dark:border-[#C5A059]/35 bg-white/80 dark:bg-[#141A16] px-4 py-2 text-xs font-medium text-[#14221B] dark:text-[#FAF8F5] shadow-xs transition-all hover:bg-[#14221B] hover:text-[#FAF8F5] dark:hover:bg-[#E5C583] dark:hover:text-[#14221B] cursor-pointer"
+                className="glass-ceramic-pill inline-flex items-center gap-2 rounded-full px-4 py-2 text-xs font-medium text-[#14221B] dark:text-[#FAF8F5] transition-all hover:-translate-y-0.5 hover:border-[#0E7C7B]/40 dark:hover:border-[#E5C583] hover:text-[#0E7C7B] dark:hover:text-[#E5C583] cursor-pointer"
               >
                 <Phone className="h-3.5 w-3.5 text-[#C5A059] dark:text-[#E5C583]" />
                 <span>{site.phoneDisplay}</span>
@@ -100,7 +100,7 @@ export function Footer() {
                 type="button"
                 onClick={scrollToTop}
                 aria-label="Scroll to top of page"
-                className="inline-flex items-center justify-center h-9 w-9 rounded-full border border-[#14221B]/15 dark:border-white/15 bg-white/80 dark:bg-[#141A16] text-[#14221B] dark:text-[#FAF8F5] hover:bg-[#14221B] hover:text-[#FAF8F5] dark:hover:bg-[#E5C583] dark:hover:text-[#14221B] transition-all cursor-pointer shadow-xs"
+                className="glass-ceramic-pill inline-flex items-center justify-center h-9 w-9 rounded-full text-[#14221B] dark:text-[#FAF8F5] hover:-translate-y-0.5 hover:border-[#0E7C7B]/40 dark:hover:border-[#E5C583] hover:text-[#0E7C7B] dark:hover:text-[#E5C583] transition-all cursor-pointer"
                 title="Back to top"
               >
                 <ArrowUp className="h-3.5 w-3.5" />

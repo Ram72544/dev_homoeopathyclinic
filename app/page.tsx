@@ -9,12 +9,14 @@ import { Contact } from "@/components/contact";
 import { Footer } from "@/components/footer";
 import { MobileStickyBar } from "@/components/mobile-sticky-bar";
 import { SmoothScrollProvider } from "@/components/smooth-scroll-provider";
+import { LandingBackdrop } from "@/components/landing-backdrop";
 
 export default function Home() {
   return (
     <SmoothScrollProvider>
+      <LandingBackdrop />
       <Navbar />
-      <main className="flex-1 w-full overflow-hidden">
+      <main className="relative z-10 flex-1 w-full overflow-hidden">
         {/* 1. Hero Section */}
         <Hero />
 
