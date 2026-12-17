@@ -4,6 +4,7 @@ import Image from "next/image";
 import { GraduationCap, CheckCircle2, ShieldCheck, Microscope } from "lucide-react";
 import { site } from "@/lib/site-config";
 import { m } from "framer-motion";
+import { TrustRibbon } from "@/components/trust-ribbon";
 
 export function About() {
   const { about } = site;
@@ -75,7 +76,7 @@ export function About() {
             className="lg:col-span-6 relative w-full"
           >
             <div className="ceramic-plaque group/about relative overflow-hidden rounded-[2.25rem] sm:rounded-[2.5rem] p-3.5 sm:p-4.5 transition-transform duration-300 ease-out hover:-translate-y-0.5 [transform:translate3d(0,0,0)] [backface-visibility:hidden] bg-clip-padding">
-              <div className="relative min-h-[320px] sm:min-h-[380px] md:min-h-[420px] lg:min-h-0 lg:h-[clamp(340px,62vh,530px)] w-full overflow-hidden rounded-[1.75rem] sm:rounded-[2rem] bg-[#0E7C7B]/10 [transform:translate3d(0,0,0)] [backface-visibility:hidden]">
+              <div className="relative min-h-[300px] sm:min-h-[360px] md:min-h-[400px] lg:min-h-0 lg:h-[clamp(320px,55vh,490px)] w-full overflow-hidden rounded-[1.75rem] sm:rounded-[2rem] bg-[#0E7C7B]/10 [transform:translate3d(0,0,0)] [backface-visibility:hidden]">
                 <Image
                   src="/images/clinic-sanctuary-v2.png"
                   alt="Dr. Sheetal's Homoeopathy Clinic Consultation Sanctuary Interior"
@@ -103,6 +104,9 @@ export function About() {
           </m.div>
 
         </div>
+
+        {/* 4-Pillar Clinical Indicator Capsule anchored inside About */}
+        <TrustRibbon />
       </div>
     </section>
   );

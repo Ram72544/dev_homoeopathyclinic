@@ -9,7 +9,7 @@ export function Hero() {
   return (
     <section
       id="home"
-      className="relative scroll-mt-24 sm:scroll-mt-[6rem] pt-4 pb-3 md:pt-5 md:pb-4 bg-transparent overflow-hidden"
+      className="relative scroll-mt-24 sm:scroll-mt-[6rem] pt-4 pb-5 md:pt-5 md:pb-6 bg-transparent overflow-hidden"
     >
       <div className="pointer-events-none absolute inset-0 overflow-hidden dark:hidden" aria-hidden="true">
         <div className="absolute top-1/4 left-1/2 -translate-x-1/2 h-[700px] w-[1100px] rounded-full bg-radial from-[#F4EFE6]/90 via-[#F8F5EE]/45 to-transparent" />

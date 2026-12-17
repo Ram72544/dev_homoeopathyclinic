@@ -28,7 +28,7 @@ const TRUST_PILLARS = [
 
 export function TrustRibbon() {
   return (
-    <section className="relative z-20 -mt-1 sm:-mt-2 mb-6 sm:mb-8 mx-auto max-w-[1536px] px-3 sm:px-6 lg:px-10">
+    <div className="relative z-20 mt-5 sm:mt-6 lg:mt-7 w-full">
       <m.div
         initial={{ opacity: 0, y: 12 }}
         whileInView={{ opacity: 1, y: 0 }}
@@ -62,6 +62,6 @@ export function TrustRibbon() {
           })}
         </div>
       </m.div>
-    </section>
+    </div>
   );
 }

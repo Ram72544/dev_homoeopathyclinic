@@ -1,6 +1,5 @@
 import { Navbar } from "@/components/navbar";
 import { Hero } from "@/components/hero";
-import { TrustRibbon } from "@/components/trust-ribbon";
 import { About } from "@/components/about";
 import { WhatWeTreat } from "@/components/what-we-treat";
 import { WhyHomeopathy } from "@/components/why-homeopathy";
@@ -20,10 +19,7 @@ export default function Home() {
         {/* 1. Hero Section */}
         <Hero />
 
-        {/* 4-Pillar Clinical Indicator Floating Capsule */}
-        <TrustRibbon />
-
-        {/* 2. Meet Dr. Sheetal (Doctor Practitioner Profile) */}
+        {/* 2. Meet Dr. Sheetal (Doctor Practitioner Profile + 4-Pillar Trust Capsule) */}
         <About />
 
         {/* 3. Conditions & Specializations */}
