@@ -142,8 +142,8 @@ export function Testimonials() {
                 <span
                   className={`block h-1.5 rounded-full transition-all duration-300 ${
                     selectedIndex === i
-                      ? "w-7 bg-[#14221B]"
-                      : "w-2 bg-[#C8BFB2] hover:bg-[#0E7C7B]"
+                      ? "w-7 bg-[#14221B] dark:bg-emerald-400"
+                      : "w-2 bg-[#C8BFB2] dark:bg-white/25 hover:bg-[#0E7C7B] dark:hover:bg-emerald-300"
                   }`}
                 />
               </button>

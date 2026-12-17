@@ -9,6 +9,7 @@ import {
   X,
   Code2,
   RefreshCw,
+  AlertTriangle,
 } from "lucide-react";
 import { PatientRecord } from "@/lib/patient-types";
 
@@ -26,9 +27,18 @@ export function FirebaseStatusModal({
   isOpen,
   onClose,
   patients,
+  onSyncComplete,
   isFirestoreLive,
+  firestoreError,
   onRetry,
 }: FirebaseStatusModalProps) {
+  function handleRefresh() {
+    if (onRetry) {
+      onRetry();
+      return;
+    }
+    onSyncComplete();
+  }
   return (
     <Dialog.Root open={isOpen} onOpenChange={(open) => !open && onClose()}>
       <Dialog.Portal>
@@ -71,16 +81,14 @@ export function FirebaseStatusModal({
                       ? "Server-Side Cloud Firestore Sync Active"
                       : "Server-Side Encrypted Storage Active"}
                   </span>
-                  {onRetry && (
-                    <button
-                      type="button"
-                      onClick={onRetry}
-                      className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-[#0D2820] dark:bg-[#C5A059] text-white dark:text-[#08170F] text-[11px] font-medium transition-opacity hover:opacity-90 cursor-pointer"
-                    >
-                      <RefreshCw className="w-3 h-3" />
-                      <span>Refresh</span>
-                    </button>
-                  )}
+                  <button
+                    type="button"
+                    onClick={handleRefresh}
+                    className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-[#0D2820] dark:bg-[#C5A059] text-white dark:text-[#08170F] text-[11px] font-medium transition-opacity hover:opacity-90 cursor-pointer"
+                  >
+                    <RefreshCw className="w-3 h-3" />
+                    <span>Refresh</span>
+                  </button>
                 </div>
                 <p className="leading-relaxed opacity-90">
                   {isFirestoreLive
@@ -89,6 +97,16 @@ export function FirebaseStatusModal({
                 </p>
               </div>
             </div>
+
+            {firestoreError && (
+              <div className="p-4 rounded-2xl border border-amber-300 dark:border-amber-800 bg-amber-50 dark:bg-amber-950/40 text-amber-900 dark:text-amber-200 flex items-start gap-3">
+                <AlertTriangle className="w-5 h-5 text-amber-600 dark:text-amber-400 shrink-0 mt-0.5" />
+                <div className="space-y-1">
+                  <div className="font-bold text-xs">Firestore Sync Warning</div>
+                  <p className="text-[11px] leading-relaxed">{firestoreError}</p>
+                </div>
+              </div>
+            )}
 
             <div className="p-4 rounded-2xl border border-[#E8E1D5] dark:border-white/10 bg-[#FAF8F5] dark:bg-[#070908] space-y-2">
               <div className="flex items-center gap-2 font-bold text-[#C5A059] uppercase tracking-wider text-[11px]">

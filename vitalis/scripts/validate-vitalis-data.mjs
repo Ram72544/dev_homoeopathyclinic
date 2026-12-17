@@ -188,6 +188,13 @@ const guideIds = [
   'methodology-eliminating-symptoms',
 ];
 const missingGuides = guideIds.filter((id) => !philIds.has(id));
+const philLeakEntries = philEntries.filter(
+  (e) =>
+    /James\s+Tyler\s+Kent/i.test(e.title || '') ||
+    /James\s+Tyler\s+Kent/i.test(e.content || '') ||
+    /Nash\s+Remedy\s+Grouping/i.test(e.title || '') ||
+    /Nash\s+Remedy\s+Grouping/i.test(e.content || '')
+);
 const guideLeaks = philEntries
   .filter((e) => guideIds.includes(e.id))
   .filter(
@@ -206,8 +213,9 @@ assert(
     orgSuffixDups.length === 0 &&
     ['org-292', 'org-293', 'org-294'].every((id) => philIds.has(id)) &&
     missingGuides.length === 0 &&
-    guideLeaks.length === 0,
-  `philosophy-corpus entries=${philEntries.length} (uniqIds=${philIds.size}, uniqTitles=${philBookTitles.size}, orgDups=${orgSuffixDups.length}, clarke-prescriber=${prescriberCount}, missingGuides=${missingGuides.length}, guideLeaks=${guideLeaks.length})`
+    guideLeaks.length === 0 &&
+    philLeakEntries.length === 0,
+  `philosophy-corpus entries=${philEntries.length} (uniqIds=${philIds.size}, uniqTitles=${philBookTitles.size}, orgDups=${orgSuffixDups.length}, clarke-prescriber=${prescriberCount}, missingGuides=${missingGuides.length}, guideLeaks=${guideLeaks.length}, philLeaks=${philLeakEntries.length})`
 );
 const rels = JSON.parse(zlib.gunzipSync(fs.readFileSync('vitalis/data/runtime/remedy-relations.json.gz')).toString('utf8'));
 assert(Object.keys(rels.entries || {}).length >= 350, `remedy-relations remedies=${Object.keys(rels.entries || {}).length}`);
@@ -245,6 +253,24 @@ assert(
     uniDupLinks === 0 &&
     uniG4 >= 1000,
   `unified-rep chapters=${uni.chapters.length}, rubrics=${uni.rubrics.length}, uniqChapPaths=${uniChapPaths.size}, dupLinks=${uniDupLinks}, G4=${uniG4}`
+);
+
+const uniRubricIds = new Set(uni.rubrics.map((r) => r[0]));
+const xrefEntries = Object.entries(xrefs.entries || {});
+let xrefCanonicalResolved = 0;
+let xrefRepertoryIdLeaks = 0;
+for (const [srcId, xref] of xrefEntries) {
+  if (xref && Object.prototype.hasOwnProperty.call(xref, 'repertoryId')) {
+    xrefRepertoryIdLeaks++;
+  }
+  if (uniRubricIds.has(Number(srcId)) && uniRubricIds.has(Number(xref?.targetRubricId))) {
+    xrefCanonicalResolved++;
+  }
+}
+const xrefResolutionPct = xrefEntries.length > 0 ? (xrefCanonicalResolved / xrefEntries.length) * 100 : 0;
+assert(
+  xrefResolutionPct > 90 && xrefRepertoryIdLeaks === 0,
+  `repertory-crossrefs canonical resolution=${xrefCanonicalResolved}/${xrefEntries.length} (${xrefResolutionPct.toFixed(1)}% > 90%), repertoryIdLeaks=${xrefRepertoryIdLeaks}`
 );
 
 const syn = JSON.parse(zlib.gunzipSync(fs.readFileSync('vitalis/data/runtime/clinical-synonyms.json.gz')).toString('utf8'));

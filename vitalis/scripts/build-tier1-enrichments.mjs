@@ -256,8 +256,11 @@ function flushPhil() {
     kentPhilEntries.push({
       id: `phil-${kentPhilEntries.length + 1}`,
       book: 'kent-philosophy',
-      title: curLec,
-      content: curLecLines.join(' ').replace(/\s+/g, ' ').trim().slice(0, 6000),
+      title: curLec === 'Preface by Professor James Tyler Kent' ? 'Foundational Methodology Preface' : curLec,
+      content: curLecLines.join(' ').replace(/\s+/g, ' ').trim().slice(0, 6000)
+        .replace(/^Pr\s+James\s+Tyler\s+KENT\s*\([^)]*\)[\s\S]*?(?="These lectures were delivered)/i, '')
+        .replace(/\s*Docteur\s+James\s+Tyler\s+Kent[\s\S]*$/i, '')
+        .trim(),
     });
   }
 }
@@ -326,7 +329,7 @@ for (const p of nashPages) {
       nashIndexEntries.push({
         id: `nash-ref-${p.page}`,
         book: 'nash-index',
-        title: p.page <= 10 ? `Nash Remedy Grouping (p.${p.page})` : `Nash Therapeutic Index (p.${p.page})`,
+        title: p.page <= 10 ? `Clinical Remedy Grouping (p.${p.page})` : `Therapeutic Key Index (p.${p.page})`,
         content: clean,
       });
     }
@@ -547,7 +550,6 @@ for (const r of boerickeRep.rubrics) {
       targetRubricId: match.id,
       targetChapterId: match.chapterId,
       targetPath: match.fullpath,
-      repertoryId: 'boericke',
     };
   }
 }

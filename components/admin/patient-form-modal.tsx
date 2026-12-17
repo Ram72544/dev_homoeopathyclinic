@@ -22,9 +22,12 @@ import {
   PatientRecord,
   PatientFormData,
   Gender,
+  HandwrittenPage,
 } from "@/lib/patient-types";
+import { getLocalDateISO } from "@/lib/local-date";
 import dynamic from "next/dynamic";
 import { ModernDatePicker } from "@/components/ui/modern-date-picker";
+import type { FreeformPencilPadHandle } from "./freeform-pencil-pad";
 
 const FreeformPencilPad = dynamic(
   () => import("./freeform-pencil-pad").then((m) => m.FreeformPencilPad),
@@ -86,7 +89,7 @@ const QUICK_CASE_TAGS = [
 function getFutureDate(daysAhead: number): string {
   const d = new Date();
   d.setDate(d.getDate() + daysAhead);
-  return d.toISOString().slice(0, 10);
+  return getLocalDateISO(d);
 }
 
 function PatientFormInner({
@@ -108,7 +111,8 @@ function PatientFormInner({
 }) {
   const isRevisit = mode === "revisit";
   const isEdit = mode === "edit";
-  const todayIso = new Date().toISOString().slice(0, 10);
+  const todayIso = getLocalDateISO();
+  const pencilPadRef = useRef<FreeformPencilPadHandle | null>(null);
 
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -166,6 +170,9 @@ function PatientFormInner({
   const [handwrittenStrokes, setHandwrittenStrokes] = useState<string | undefined>(
     isRevisit ? undefined : initialData?.handwrittenStrokes
   );
+  const [handwrittenPages, setHandwrittenPages] = useState<HandwrittenPage[] | undefined>(
+    isRevisit ? undefined : initialData?.handwrittenPages
+  );
   const [hoveredCaseTagDetail, setHoveredCaseTagDetail] = useState<string | null>(
     null
   );
@@ -186,7 +193,8 @@ function PatientFormInner({
     email !== (initialData?.email || "") ||
     handwrittenNote !== (isRevisit ? undefined : initialData?.handwrittenNote) ||
     handwrittenStrokes !==
-      (isRevisit ? undefined : initialData?.handwrittenStrokes);
+      (isRevisit ? undefined : initialData?.handwrittenStrokes) ||
+    Boolean(handwrittenPages && handwrittenPages.length !== (isRevisit ? 0 : initialData?.handwrittenPages?.length || 0));
 
   function requestClose() {
     if (isSubmitting) return;
@@ -263,7 +271,14 @@ function PatientFormInner({
   async function handleSubmit(e?: React.FormEvent) {
     if (e) e.preventDefault();
 
-    const hasHandwrittenContent = Boolean(handwrittenNote || handwrittenStrokes);
+    const flushed = pencilPadRef.current?.flushExport();
+    const resolvedNote = flushed ? flushed.imageDataUrl : handwrittenNote;
+    const resolvedStrokes = flushed ? flushed.strokesJson : handwrittenStrokes;
+    const resolvedPages = flushed ? flushed.pages : handwrittenPages;
+
+    const hasHandwrittenContent = Boolean(
+      resolvedNote || resolvedStrokes || (resolvedPages && resolvedPages.length > 0)
+    );
     const trimmedName = fullName.trim();
 
     if (!trimmedName && !(noteMode === "notepad" && hasHandwrittenContent)) {
@@ -295,7 +310,7 @@ function PatientFormInner({
         gender,
         chiefComplaints:
           chiefComplaints.trim() ||
-          (handwrittenNote
+          (hasHandwrittenContent
             ? isRevisit
               ? "Revisit handwritten notepad note"
               : "Handwritten notepad case note"
@@ -304,12 +319,13 @@ function PatientFormInner({
               : "General consultation"),
         prescription:
           prescription.trim() ||
-          (handwrittenNote ? "See handwritten note" : "Under observation"),
+          (hasHandwrittenContent ? "See handwritten note" : "Under observation"),
         diagnosis: diagnosis.trim() || "Homoeopathic Evaluation",
         visitDate: todayIso,
         nextFollowUpDate: nextFollowUpDate || undefined,
-        handwrittenNote: handwrittenNote || undefined,
-        handwrittenStrokes: handwrittenStrokes || undefined,
+        handwrittenNote: resolvedNote || undefined,
+        handwrittenStrokes: resolvedStrokes || undefined,
+        handwrittenPages: resolvedPages && resolvedPages.length > 0 ? resolvedPages : undefined,
         allergies: allergies.trim(),
         pastMedicalHistory: pastMedicalHistory.trim(),
         address: address.trim(),
@@ -639,19 +655,20 @@ function PatientFormInner({
           {renderIdentityFields(false)}
 
           {/* Preserved older notes notice + Revisit continue option */}
-          {(isEdit || isRevisit) && initialData?.handwrittenNote && (
+          {(isEdit || isRevisit) && (initialData?.handwrittenNote || initialData?.activeNoteId || (initialData?.handwrittenPages && initialData.handwrittenPages.length > 0)) && (
             <div className="flex flex-wrap items-center justify-between gap-2 px-3 py-1.5 rounded-xl bg-[#0E7C7B]/10 border border-[#0E7C7B]/25 text-[11px] text-[#0E7C7B] dark:text-[#2DD4BF]">
               <span>
                 {isRevisit
                   ? "Fresh revisit sheet ready — previous note stays saved in Patient History."
                   : "Older notes preserved — write below directly. Refine is optional; Update saves everything."}
               </span>
-              {isRevisit && !handwrittenNote && (
+              {isRevisit && !handwrittenNote && !(handwrittenPages && handwrittenPages.length > 0) && (
                 <button
                   type="button"
                   onClick={() => {
                     setHandwrittenNote(initialData.handwrittenNote);
                     setHandwrittenStrokes(initialData.handwrittenStrokes);
+                    setHandwrittenPages(initialData.handwrittenPages);
                   }}
                   className="px-2.5 py-0.5 rounded-lg bg-[#0E7C7B] text-white font-semibold hover:opacity-90 cursor-pointer shrink-0"
                 >
@@ -673,11 +690,14 @@ function PatientFormInner({
           {/* Blank Freeform Sheet */}
           <div className="flex-1 min-w-0 h-full">
             <FreeformPencilPad
+              ref={pencilPadRef}
               value={handwrittenNote}
               strokesValue={handwrittenStrokes}
-              onChange={(pngUrl, strokesJson) => {
+              pagesValue={handwrittenPages}
+              onChange={(pngUrl, strokesJson, pages) => {
                 setHandwrittenNote(pngUrl);
                 setHandwrittenStrokes(strokesJson);
+                setHandwrittenPages(pages);
               }}
               onExtractedFields={(extracted) => {
                 if (extracted.patientName && !fullName.trim()) {
@@ -934,7 +954,7 @@ function PatientFormInner({
       </div>
 
       {/* Main Single-Screen Consultation Form */}
-      <form onSubmit={handleSubmit} className="flex-1 overflow-y-auto p-5 sm:p-6 space-y-4">
+      <form noValidate onSubmit={handleSubmit} className="flex-1 overflow-y-auto p-5 sm:p-6 space-y-4">
         {error && (
           <div className="p-2.5 rounded-xl bg-red-50 dark:bg-red-950/40 border border-red-200 dark:border-red-800 text-red-700 dark:text-red-300 text-xs font-medium">
             {error}
@@ -1107,7 +1127,11 @@ function PatientFormContent({
   mode: "create" | "edit" | "revisit";
 }) {
   const initialIsNotepad = Boolean(
-    mode !== "revisit" && (initialData?.handwrittenNote || initialData?.handwrittenStrokes)
+    mode !== "revisit" &&
+      (initialData?.handwrittenNote ||
+        initialData?.handwrittenStrokes ||
+        initialData?.activeNoteId ||
+        (initialData?.handwrittenPages && initialData.handwrittenPages.length > 0))
   );
   const [noteMode, setNoteMode] = useState<"notepad" | "manual">(
     initialIsNotepad ? "notepad" : "manual"
@@ -1151,7 +1175,7 @@ export function PatientFormModal({
   initialData,
   mode,
 }: PatientFormModalProps) {
-  const instanceKey = `${mode}-${initialData?.id || "new"}-${initialData?.updatedAt || ""}-${Boolean(initialData?.handwrittenNote)}-${Boolean(initialData?.handwrittenStrokes)}-${(initialData?.pastMedicalHistory || "").length}-${(initialData?.allergies || "").length}`;
+  const instanceKey = `${mode}-${initialData?.id || "new"}-${initialData?.updatedAt || ""}-${initialData?.activeNoteId || ""}-${initialData?.handwrittenPages?.length || 0}-${Boolean(initialData?.handwrittenNote)}-${Boolean(initialData?.handwrittenStrokes)}-${(initialData?.pastMedicalHistory || "").length}-${(initialData?.allergies || "").length}`;
 
   return (
     <Dialog.Root

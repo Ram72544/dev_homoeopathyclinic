@@ -39,6 +39,11 @@ const clipboardPostSchema = z.object({
     .default("totality"),
   minCovered: z.coerce.number().int().min(1).max(150).optional().default(1),
   limit: z.coerce.number().int().min(10).max(100).optional().default(45),
+  kingdom: z.enum(["Plant", "Mineral", "Animal", "Nosode", "Sarcode", "Imponderabilia", "Fungi"]).optional(),
+  family: z.string().trim().max(120).optional(),
+  periodicRow: z.coerce.number().int().min(1).max(7).optional(),
+  thermal: z.enum(["Hot", "Chilly", "Ambithermal"]).optional(),
+  miasm: z.enum(["Psora", "Sycosis", "Syphilis", "Tubercular"]).optional(),
 });
 
 async function requireAdminSession(): Promise<boolean> {
@@ -223,6 +228,11 @@ export async function POST(req: NextRequest) {
       strategy: parsed.data.strategy as RepertoryAnalysisStrategy,
       minCovered: parsed.data.minCovered,
       limit: parsed.data.limit,
+      kingdom: parsed.data.kingdom,
+      family: parsed.data.family,
+      periodicRow: parsed.data.periodicRow,
+      thermal: parsed.data.thermal,
+      miasm: parsed.data.miasm,
     });
 
     return NextResponse.json(

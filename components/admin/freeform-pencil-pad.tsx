@@ -1,8 +1,10 @@
 "use client";
 
 import {
+  forwardRef,
   useEffect,
   useId,
+  useImperativeHandle,
   useRef,
   useState,
   useCallback,
@@ -11,6 +13,7 @@ import {
   PenTool,
   Eraser,
   Undo2,
+  Redo2,
   Trash2,
   Maximize2,
   Minimize2,
@@ -23,7 +26,11 @@ import {
   Feather,
   Loader2,
   Sparkles,
+  ChevronLeft,
+  ChevronRight,
+  FilePlus2,
 } from "lucide-react";
+import type { HandwrittenPage } from "@/lib/patient-types";
 
 export interface ExtractedHandwritingFields {
   patientName?: string;
@@ -34,10 +41,23 @@ export interface ExtractedHandwritingFields {
   prescription?: string;
 }
 
+export interface FreeformPencilPadHandle {
+  flushExport: () => {
+    imageDataUrl?: string;
+    strokesJson?: string;
+    pages?: HandwrittenPage[];
+  };
+}
+
 interface FreeformPencilPadProps {
   value?: string;
   strokesValue?: string;
-  onChange: (dataUrl: string | undefined, strokesJson?: string) => void;
+  pagesValue?: HandwrittenPage[];
+  onChange: (
+    dataUrl: string | undefined,
+    strokesJson?: string,
+    pages?: HandwrittenPage[]
+  ) => void;
   onExtractedFields?: (fields: ExtractedHandwritingFields) => void;
   isExpanded?: boolean;
   onToggleExpand?: () => void;
@@ -79,6 +99,88 @@ interface PinchState {
 interface UndoSnapshot {
   strokes: VectorStroke[];
   legacyImage: HTMLImageElement | null;
+}
+
+interface PageCanvasState {
+  strokes: VectorStroke[];
+  legacyImage: HTMLImageElement | null;
+  undoStack: UndoSnapshot[];
+  redoStack: UndoSnapshot[];
+  cachedImageDataUrl?: string;
+  cachedStrokesJson?: string;
+  dirty: boolean;
+}
+
+function createEmptyPageState(): PageCanvasState {
+  return {
+    strokes: [],
+    legacyImage: null,
+    undoStack: [],
+    redoStack: [],
+    dirty: false,
+  };
+}
+
+function encodeCanvasCompact(canvas: HTMLCanvasElement): string {
+  const webpUrl = canvas.toDataURL("image/webp", 0.86);
+  if (webpUrl.startsWith("data:image/webp")) {
+    return webpUrl;
+  }
+  return canvas.toDataURL("image/png");
+}
+
+function renderPageStateToImageDataUrl(page: PageCanvasState): {
+  imageDataUrl?: string;
+  strokesJson?: string;
+} {
+  const bounds = computeContentBounds(page.strokes, page.legacyImage);
+  if (!bounds) {
+    return { imageDataUrl: undefined, strokesJson: undefined };
+  }
+
+  const pad = 48;
+  const cropX = bounds.minX - pad;
+  const cropY = bounds.minY - pad;
+  const rawW = Math.max(400, bounds.maxX - bounds.minX + pad * 2);
+  const rawH = Math.max(240, bounds.maxY - bounds.minY + pad * 2);
+
+  // Per-page crisp clinical resolution (no multi-page vertical blur)
+  const maxWidth = 1600;
+  const maxHeight = 2200;
+  const scale = Math.min(2, maxWidth / rawW, maxHeight / rawH);
+
+  const offscreen = document.createElement("canvas");
+  offscreen.width = Math.max(1, Math.round(rawW * scale));
+  offscreen.height = Math.max(1, Math.round(rawH * scale));
+  const oCtx = offscreen.getContext("2d");
+  if (!oCtx) {
+    return {
+      imageDataUrl: page.cachedImageDataUrl,
+      strokesJson: page.strokes.length > 0 ? JSON.stringify(page.strokes) : undefined,
+    };
+  }
+
+  oCtx.scale(scale, scale);
+  oCtx.translate(-cropX, -cropY);
+  if (page.legacyImage) {
+    oCtx.drawImage(page.legacyImage, 0, 0);
+  }
+  for (const s of page.strokes) {
+    drawVectorStroke(oCtx, s);
+  }
+
+  const imageDataUrl = encodeCanvasCompact(offscreen);
+  const strokesJson = page.strokes.length > 0 ? JSON.stringify(page.strokes) : undefined;
+  return { imageDataUrl, strokesJson };
+}
+
+function loadImageElement(src: string): Promise<HTMLImageElement | null> {
+  return new Promise((resolve) => {
+    const img = new Image();
+    img.onload = () => resolve(img);
+    img.onerror = () => resolve(null);
+    img.src = src;
+  });
 }
 
 const MIN_ZOOM = 0.01; // 1%
@@ -284,15 +386,19 @@ function computeContentBounds(
 /**
  * Infinite-zoom, scrollable vector notepad for stylus, mouse, and touch.
  */
-export function FreeformPencilPad({
+export const FreeformPencilPad = forwardRef<
+  FreeformPencilPadHandle,
+  FreeformPencilPadProps
+>(function FreeformPencilPad({
   value,
   strokesValue,
+  pagesValue,
   onChange,
   onExtractedFields,
   isExpanded = false,
   onToggleExpand,
   fullHeight = false,
-}: FreeformPencilPadProps) {
+}, ref) {
   const viewportId = useId();
   const viewportRef = useRef<HTMLDivElement | null>(null);
   const bgCanvasRef = useRef<HTMLCanvasElement | null>(null);
@@ -304,10 +410,16 @@ export function FreeformPencilPad({
     height: 360,
   });
 
+  const pagesRef = useRef<PageCanvasState[]>([createEmptyPageState()]);
+  const currentPageIdxRef = useRef<number>(0);
+
   const strokesRef = useRef<VectorStroke[]>([]);
   const activeStrokeRef = useRef<VectorStroke | null>(null);
   const undoStackRef = useRef<UndoSnapshot[]>([]);
+  const redoStackRef = useRef<UndoSnapshot[]>([]);
   const legacyImageRef = useRef<HTMLImageElement | null>(null);
+  const idleExportTimerRef = useRef<number | null>(null);
+  const idleCallbackRef = useRef<number | null>(null);
 
   const isDrawingRef = useRef(false);
   const isPanningRef = useRef(false);
@@ -323,6 +435,7 @@ export function FreeformPencilPad({
 
   const lastEmittedPngRef = useRef<string | undefined>(undefined);
   const lastEmittedStrokesRef = useRef<string | undefined>(undefined);
+  const lastEmittedPagesSigRef = useRef<string | undefined>(undefined);
   const rafDrawRef = useRef<number | null>(null);
   const pencilOnlyRef = useRef(false);
   const userOverrodeTouchModeRef = useRef(false);
@@ -336,7 +449,12 @@ export function FreeformPencilPad({
   const [showDotGrid, setShowDotGrid] = useState(true);
   const [zoomLabel, setZoomLabel] = useState("100%");
   const [canUndo, setCanUndo] = useState(false);
-  const [hasContent, setHasContent] = useState(Boolean(value || strokesValue));
+  const [canRedo, setCanRedo] = useState(false);
+  const [pageCount, setPageCount] = useState(1);
+  const [currentPageIdx, setCurrentPageIdx] = useState(0);
+  const [hasContent, setHasContent] = useState(
+    Boolean(value || strokesValue || (pagesValue && pagesValue.length > 0))
+  );
   const [isCleaningWriting, setIsCleaningWriting] = useState(false);
   const [cleanError, setCleanError] = useState<string | null>(null);
   const [detectedPen, setDetectedPen] = useState(false);
@@ -529,99 +647,304 @@ export function FreeformPencilPad({
     return () => observer.disconnect();
   }, [isExpanded, scheduleRender]);
 
-  // Load initial external strokes or legacy PNG image
+  const syncActiveRefsToPage = useCallback(() => {
+    const idx = currentPageIdxRef.current;
+    const page = pagesRef.current[idx];
+    if (!page) return;
+    page.strokes = strokesRef.current;
+    page.legacyImage = legacyImageRef.current;
+    page.undoStack = undoStackRef.current;
+    page.redoStack = redoStackRef.current;
+  }, []);
+
+  const loadPageIntoActiveRefs = useCallback((idx: number) => {
+    const page = pagesRef.current[idx] || createEmptyPageState();
+    currentPageIdxRef.current = idx;
+    strokesRef.current = page.strokes;
+    legacyImageRef.current = page.legacyImage;
+    undoStackRef.current = page.undoStack;
+    redoStackRef.current = page.redoStack;
+    setCurrentPageIdx(idx);
+    setCanUndo(page.undoStack.length > 0);
+    setCanRedo(page.redoStack.length > 0);
+  }, []);
+
+  const refreshAnyContentState = useCallback(() => {
+    syncActiveRefsToPage();
+    const anyContent = pagesRef.current.some(
+      (p) => p.strokes.length > 0 || Boolean(p.legacyImage) || Boolean(p.cachedImageDataUrl)
+    );
+    setHasContent(anyContent);
+    return anyContent;
+  }, [syncActiveRefsToPage]);
+
+  const flushExportAllPages = useCallback((): {
+    imageDataUrl?: string;
+    strokesJson?: string;
+    pages?: HandwrittenPage[];
+  } => {
+    if (idleExportTimerRef.current !== null) {
+      window.clearTimeout(idleExportTimerRef.current);
+      idleExportTimerRef.current = null;
+    }
+    if (
+      idleCallbackRef.current !== null &&
+      typeof window !== "undefined" &&
+      "cancelIdleCallback" in window
+    ) {
+      (window as unknown as { cancelIdleCallback: (id: number) => void }).cancelIdleCallback(
+        idleCallbackRef.current
+      );
+      idleCallbackRef.current = null;
+    }
+
+    syncActiveRefsToPage();
+
+    const exportedPages: HandwrittenPage[] = [];
+    for (let i = 0; i < pagesRef.current.length; i++) {
+      const p = pagesRef.current[i];
+      if (p.dirty || (!p.cachedImageDataUrl && (p.strokes.length > 0 || p.legacyImage))) {
+        const rendered = renderPageStateToImageDataUrl(p);
+        p.cachedImageDataUrl = rendered.imageDataUrl;
+        p.cachedStrokesJson = rendered.strokesJson;
+        p.dirty = false;
+      } else if (!p.dirty && p.strokes.length === 0 && !p.legacyImage) {
+        p.cachedImageDataUrl = undefined;
+        p.cachedStrokesJson = undefined;
+      }
+      if (p.cachedImageDataUrl || p.cachedStrokesJson) {
+        exportedPages.push({
+          pageIndex: exportedPages.length,
+          imageDataUrl: p.cachedImageDataUrl,
+          strokesJson: p.cachedStrokesJson,
+        });
+      }
+    }
+
+    if (exportedPages.length === 0) {
+      lastEmittedPngRef.current = undefined;
+      lastEmittedStrokesRef.current = undefined;
+      lastEmittedPagesSigRef.current = "";
+      setHasContent(false);
+      onChange(undefined, undefined, undefined);
+      return { imageDataUrl: undefined, strokesJson: undefined, pages: undefined };
+    }
+
+    const firstImg = exportedPages.find((p) => p.imageDataUrl)?.imageDataUrl;
+    const strokesPayload =
+      exportedPages.length === 1
+        ? exportedPages[0].strokesJson
+        : JSON.stringify({
+            format: "multipage-v1",
+            pages: exportedPages.map((pg) => ({
+              pageIndex: pg.pageIndex,
+              strokesJson: pg.strokesJson,
+              imageDataUrl: pg.strokesJson ? undefined : pg.imageDataUrl,
+            })),
+          });
+    const sig = exportedPages
+      .map((p) => `${p.pageIndex}:${p.imageDataUrl?.length || 0}:${p.strokesJson?.length || 0}`)
+      .join("|");
+
+    lastEmittedPngRef.current = firstImg;
+    lastEmittedStrokesRef.current = strokesPayload;
+    lastEmittedPagesSigRef.current = sig;
+    setHasContent(true);
+    onChange(firstImg, strokesPayload, exportedPages);
+    return {
+      imageDataUrl: firstImg,
+      strokesJson: strokesPayload,
+      pages: exportedPages,
+    };
+  }, [onChange, syncActiveRefsToPage]);
+
+  useImperativeHandle(
+    ref,
+    () => ({
+      flushExport: flushExportAllPages,
+    }),
+    [flushExportAllPages]
+  );
+
+  const scheduleAsyncExport = useCallback(() => {
+    const page = pagesRef.current[currentPageIdxRef.current];
+    if (page) {
+      page.dirty = true;
+    }
+    refreshAnyContentState();
+
+    // Immediately emit lightweight vector/dirty state so form unsaved tracking works at 0 ms,
+    // while deferring expensive canvas rasterization (WebP/PNG) to idle time.
+    if (idleExportTimerRef.current !== null) {
+      window.clearTimeout(idleExportTimerRef.current);
+    }
+    if (
+      idleCallbackRef.current !== null &&
+      typeof window !== "undefined" &&
+      "cancelIdleCallback" in window
+    ) {
+      (window as unknown as { cancelIdleCallback: (id: number) => void }).cancelIdleCallback(
+        idleExportTimerRef.current || idleCallbackRef.current
+      );
+      idleCallbackRef.current = null;
+    }
+
+    idleExportTimerRef.current = window.setTimeout(() => {
+      idleExportTimerRef.current = null;
+      const win = window as unknown as {
+        requestIdleCallback?: (cb: () => void, opts?: { timeout: number }) => number;
+      };
+      if (typeof win.requestIdleCallback === "function") {
+        idleCallbackRef.current = win.requestIdleCallback(
+          () => {
+            idleCallbackRef.current = null;
+            flushExportAllPages();
+          },
+          { timeout: 600 }
+        );
+      } else {
+        flushExportAllPages();
+      }
+    }, 320);
+  }, [flushExportAllPages, refreshAnyContentState]);
+
   useEffect(() => {
+    return () => {
+      if (idleExportTimerRef.current !== null) {
+        window.clearTimeout(idleExportTimerRef.current);
+      }
+      if (
+        idleCallbackRef.current !== null &&
+        typeof window !== "undefined" &&
+        "cancelIdleCallback" in window
+      ) {
+        (window as unknown as { cancelIdleCallback: (id: number) => void }).cancelIdleCallback(
+          idleCallbackRef.current
+        );
+      }
+    };
+  }, []);
+
+  // Load initial external pages, strokes, or legacy PNG image
+  useEffect(() => {
+    const incomingPagesSig = pagesValue
+      ? pagesValue
+          .map((p) => `${p.pageIndex}:${p.imageDataUrl?.length || 0}:${p.strokesJson?.length || 0}`)
+          .join("|")
+      : "";
     if (
       value === lastEmittedPngRef.current &&
-      strokesValue === lastEmittedStrokesRef.current
+      strokesValue === lastEmittedStrokesRef.current &&
+      (!pagesValue || incomingPagesSig === lastEmittedPagesSigRef.current)
     ) {
       return;
     }
 
-    undoStackRef.current = [];
-
-    if (strokesValue) {
-      try {
-        const parsed = JSON.parse(strokesValue) as VectorStroke[];
-        if (Array.isArray(parsed)) {
-          strokesRef.current = parsed;
-          legacyImageRef.current = null;
-          scheduleRender(true);
-          return;
-        }
-      } catch {
-        // Fallback to PNG image load below
-      }
-    }
-
-    strokesRef.current = [];
-    if (!value) {
-      legacyImageRef.current = null;
-      scheduleRender(true);
-      return;
-    }
-
     let cancelled = false;
-    const img = new Image();
-    img.onload = () => {
-      if (cancelled) return;
-      legacyImageRef.current = img;
-      setHasContent(true);
-      setCanUndo(false);
-      scheduleRender(true);
-    };
-    img.src = value;
 
+    async function hydrateExternal() {
+      const nextPages: PageCanvasState[] = [];
+
+      if (pagesValue && pagesValue.length > 0) {
+        for (const pg of pagesValue) {
+          const pageState = createEmptyPageState();
+          pageState.cachedImageDataUrl = pg.imageDataUrl;
+          pageState.cachedStrokesJson = pg.strokesJson;
+          if (pg.strokesJson) {
+            try {
+              const parsed = JSON.parse(pg.strokesJson) as VectorStroke[];
+              if (Array.isArray(parsed)) {
+                pageState.strokes = parsed;
+              }
+            } catch {
+              // fallback to image below
+            }
+          }
+          if (pageState.strokes.length === 0 && pg.imageDataUrl) {
+            pageState.legacyImage = await loadImageElement(pg.imageDataUrl);
+          }
+          nextPages.push(pageState);
+        }
+      } else if (strokesValue) {
+        try {
+          const parsed = JSON.parse(strokesValue) as
+            | VectorStroke[]
+            | {
+                format?: string;
+                pages?: Array<{
+                  pageIndex?: number;
+                  strokesJson?: string;
+                  imageDataUrl?: string;
+                }>;
+              };
+          if (Array.isArray(parsed)) {
+            const pageState = createEmptyPageState();
+            pageState.strokes = parsed;
+            pageState.cachedImageDataUrl = value;
+            pageState.cachedStrokesJson = strokesValue;
+            nextPages.push(pageState);
+          } else if (
+            parsed &&
+            typeof parsed === "object" &&
+            Array.isArray(parsed.pages) &&
+            parsed.pages.length > 0
+          ) {
+            for (const pg of parsed.pages) {
+              const pageState = createEmptyPageState();
+              pageState.cachedStrokesJson = pg.strokesJson;
+              pageState.cachedImageDataUrl = pg.imageDataUrl;
+              if (pg.strokesJson) {
+                try {
+                  const arr = JSON.parse(pg.strokesJson) as VectorStroke[];
+                  if (Array.isArray(arr)) pageState.strokes = arr;
+                } catch {
+                  // Ignore malformed page strokes
+                }
+              }
+              if (pageState.strokes.length === 0 && pg.imageDataUrl) {
+                pageState.legacyImage = await loadImageElement(pg.imageDataUrl);
+              }
+              nextPages.push(pageState);
+            }
+          }
+        } catch {
+          // Fallback to PNG load below
+        }
+      }
+
+      if (nextPages.length === 0 && value) {
+        const img = await loadImageElement(value);
+        if (img) {
+          const pageState = createEmptyPageState();
+          pageState.legacyImage = img;
+          pageState.cachedImageDataUrl = value;
+          nextPages.push(pageState);
+        }
+      }
+
+      if (cancelled) return;
+      if (nextPages.length === 0) {
+        nextPages.push(createEmptyPageState());
+      }
+
+      pagesRef.current = nextPages;
+      setPageCount(nextPages.length);
+      loadPageIntoActiveRefs(0);
+      setHasContent(
+        nextPages.some((p) => p.strokes.length > 0 || Boolean(p.legacyImage))
+      );
+      scheduleRender(true);
+    }
+
+    hydrateExternal();
     return () => {
       cancelled = true;
     };
-  }, [value, strokesValue, scheduleRender]);
+  }, [value, strokesValue, pagesValue, loadPageIntoActiveRefs, scheduleRender]);
 
   const exportNote = useCallback(() => {
-    const strokes = strokesRef.current;
-    const legacyImg = legacyImageRef.current;
-    const bounds = computeContentBounds(strokes, legacyImg);
-
-    if (!bounds) {
-      lastEmittedPngRef.current = undefined;
-      lastEmittedStrokesRef.current = undefined;
-      setHasContent(false);
-      onChange(undefined, undefined);
-      return;
-    }
-
-    const pad = 48;
-    const cropX = bounds.minX - pad;
-    const cropY = bounds.minY - pad;
-    const rawW = Math.max(400, bounds.maxX - bounds.minX + pad * 2);
-    const rawH = Math.max(240, bounds.maxY - bounds.minY + pad * 2);
-
-    const maxDim = 1800;
-    const scale = Math.min(2, maxDim / Math.max(rawW, rawH));
-
-    const offscreen = document.createElement("canvas");
-    offscreen.width = Math.max(1, Math.round(rawW * scale));
-    offscreen.height = Math.max(1, Math.round(rawH * scale));
-    const oCtx = offscreen.getContext("2d");
-    if (!oCtx) return;
-
-    oCtx.scale(scale, scale);
-    oCtx.translate(-cropX, -cropY);
-    if (legacyImg) {
-      oCtx.drawImage(legacyImg, 0, 0);
-    }
-    for (const s of strokes) {
-      drawVectorStroke(oCtx, s);
-    }
-
-    const pngUrl = offscreen.toDataURL("image/png");
-    const strokesJson = strokes.length > 0 ? JSON.stringify(strokes) : undefined;
-
-    lastEmittedPngRef.current = pngUrl;
-    lastEmittedStrokesRef.current = strokesJson;
-    setHasContent(true);
-    onChange(pngUrl, strokesJson);
-  }, [onChange]);
+    flushExportAllPages();
+  }, [flushExportAllPages]);
 
   // Wheel scroll + trackpad pinch / Ctrl+Wheel zoom
   useEffect(() => {
@@ -686,7 +1009,9 @@ export function FreeformPencilPad({
     if (undoStackRef.current.length > MAX_UNDO_STEPS) {
       undoStackRef.current.shift();
     }
+    redoStackRef.current = [];
     setCanUndo(true);
+    setCanRedo(false);
   }
 
   function cancelActiveTouchStroke() {
@@ -928,17 +1253,123 @@ export function FreeformPencilPad({
     }
 
     scheduleRender(true);
-    exportNote();
+    scheduleAsyncExport();
   }
 
-  function handleUndo() {
+  const handleUndo = useCallback(() => {
     const prev = undoStackRef.current.pop();
     if (!prev) return;
+    redoStackRef.current.push({
+      strokes: strokesRef.current.map((s) => ({ ...s, pts: [...s.pts] })),
+      legacyImage: legacyImageRef.current,
+    });
     strokesRef.current = prev.strokes;
     legacyImageRef.current = prev.legacyImage;
     setCanUndo(undoStackRef.current.length > 0);
+    setCanRedo(redoStackRef.current.length > 0);
     scheduleRender(true);
-    exportNote();
+    scheduleAsyncExport();
+  }, [scheduleAsyncExport, scheduleRender]);
+
+  const handleRedo = useCallback(() => {
+    const next = redoStackRef.current.pop();
+    if (!next) return;
+    undoStackRef.current.push({
+      strokes: strokesRef.current.map((s) => ({ ...s, pts: [...s.pts] })),
+      legacyImage: legacyImageRef.current,
+    });
+    strokesRef.current = next.strokes;
+    legacyImageRef.current = next.legacyImage;
+    setCanUndo(undoStackRef.current.length > 0);
+    setCanRedo(redoStackRef.current.length > 0);
+    scheduleRender(true);
+    scheduleAsyncExport();
+  }, [scheduleAsyncExport, scheduleRender]);
+
+  useEffect(() => {
+    const handleKeyDown = (e: KeyboardEvent) => {
+      const target = e.target as HTMLElement | null;
+      if (
+        target &&
+        (target.tagName === "INPUT" ||
+          target.tagName === "TEXTAREA" ||
+          target.tagName === "SELECT" ||
+          target.isContentEditable)
+      ) {
+        return;
+      }
+      const mod = e.metaKey || e.ctrlKey;
+      if (!mod) return;
+      const key = e.key.toLowerCase();
+      if (key === "z" && !e.shiftKey) {
+        e.preventDefault();
+        handleUndo();
+      } else if ((key === "z" && e.shiftKey) || key === "y") {
+        e.preventDefault();
+        handleRedo();
+      }
+    };
+    window.addEventListener("keydown", handleKeyDown);
+    return () => window.removeEventListener("keydown", handleKeyDown);
+  }, [handleUndo, handleRedo]);
+
+  function handleSelectPage(nextIdx: number) {
+    if (
+      nextIdx === currentPageIdxRef.current ||
+      nextIdx < 0 ||
+      nextIdx >= pagesRef.current.length
+    ) {
+      return;
+    }
+    syncActiveRefsToPage();
+    const curPage = pagesRef.current[currentPageIdxRef.current];
+    if (curPage && curPage.dirty) {
+      const rendered = renderPageStateToImageDataUrl(curPage);
+      curPage.cachedImageDataUrl = rendered.imageDataUrl;
+      curPage.cachedStrokesJson = rendered.strokesJson;
+      curPage.dirty = false;
+    }
+    loadPageIntoActiveRefs(nextIdx);
+    cameraRef.current = { x: 0, y: 0, zoom: 1 };
+    scheduleRender(true);
+    scheduleAsyncExport();
+  }
+
+  function handleAddPage() {
+    syncActiveRefsToPage();
+    const curPage = pagesRef.current[currentPageIdxRef.current];
+    if (curPage && curPage.dirty) {
+      const rendered = renderPageStateToImageDataUrl(curPage);
+      curPage.cachedImageDataUrl = rendered.imageDataUrl;
+      curPage.cachedStrokesJson = rendered.strokesJson;
+      curPage.dirty = false;
+    }
+    const newPage = createEmptyPageState();
+    pagesRef.current.push(newPage);
+    const nextIdx = pagesRef.current.length - 1;
+    setPageCount(pagesRef.current.length);
+    loadPageIntoActiveRefs(nextIdx);
+    cameraRef.current = { x: 0, y: 0, zoom: 1 };
+    scheduleRender(true);
+    flushExportAllPages();
+  }
+
+  function handleDeleteCurrentPage() {
+    if (pagesRef.current.length <= 1) return;
+    const idx = currentPageIdxRef.current;
+    const cur = pagesRef.current[idx];
+    const hasPageInk =
+      strokesRef.current.length > 0 ||
+      Boolean(legacyImageRef.current) ||
+      Boolean(cur?.cachedImageDataUrl);
+    if (hasPageInk) return;
+    pagesRef.current.splice(idx, 1);
+    const nextIdx = Math.max(0, Math.min(idx, pagesRef.current.length - 1));
+    setPageCount(pagesRef.current.length);
+    loadPageIntoActiveRefs(nextIdx);
+    cameraRef.current = { x: 0, y: 0, zoom: 1 };
+    scheduleRender(true);
+    flushExportAllPages();
   }
 
   function handleClear() {
@@ -947,12 +1378,17 @@ export function FreeformPencilPad({
     }
     strokesRef.current = [];
     legacyImageRef.current = null;
+    const curPage = pagesRef.current[currentPageIdxRef.current];
+    if (curPage) {
+      curPage.strokes = [];
+      curPage.legacyImage = null;
+      curPage.cachedImageDataUrl = undefined;
+      curPage.cachedStrokesJson = undefined;
+      curPage.dirty = false;
+    }
     setCleanError(null);
-    setHasContent(false);
-    lastEmittedPngRef.current = undefined;
-    lastEmittedStrokesRef.current = undefined;
-    onChange(undefined, undefined);
     scheduleRender(true);
+    flushExportAllPages();
   }
 
   async function renderCleanCursiveImage(
@@ -1600,6 +2036,7 @@ export function FreeformPencilPad({
             type="button"
             onClick={handleUndo}
             disabled={!canUndo}
+            title="Undo (Ctrl/Cmd+Z)"
             aria-label="Undo last stroke"
             className="min-h-8 min-w-8 px-2 py-1 rounded-lg border border-[#E8E1D5] dark:border-white/10 text-[#5C6B62] dark:text-[#A3ACA7] hover:text-[#14221B] dark:hover:text-[#FAF8F5] disabled:opacity-35 transition-colors cursor-pointer inline-flex items-center gap-1 text-[11px] font-medium"
           >
@@ -1609,14 +2046,72 @@ export function FreeformPencilPad({
 
           <button
             type="button"
+            onClick={handleRedo}
+            disabled={!canRedo}
+            title="Redo (Ctrl/Cmd+Shift+Z or Ctrl+Y)"
+            aria-label="Redo last undone stroke"
+            className="min-h-8 min-w-8 px-2 py-1 rounded-lg border border-[#E8E1D5] dark:border-white/10 text-[#5C6B62] dark:text-[#A3ACA7] hover:text-[#14221B] dark:hover:text-[#FAF8F5] disabled:opacity-35 transition-colors cursor-pointer inline-flex items-center gap-1 text-[11px] font-medium"
+          >
+            <Redo2 className="w-3.5 h-3.5" aria-hidden="true" />
+            <span className="hidden sm:inline">Redo</span>
+          </button>
+
+          <button
+            type="button"
             onClick={handleClear}
             disabled={!hasContent}
-            aria-label="Clear handwritten pad"
+            aria-label="Clear current handwritten page"
             className="min-h-8 min-w-8 px-2 py-1 rounded-lg border border-[#E8E1D5] dark:border-white/10 text-red-600 dark:text-red-400 hover:bg-red-50 dark:hover:bg-red-950/30 disabled:opacity-35 transition-colors cursor-pointer inline-flex items-center gap-1 text-[11px] font-medium"
           >
             <Trash2 className="w-3.5 h-3.5" aria-hidden="true" />
             <span className="hidden sm:inline">Clear</span>
           </button>
+
+          {/* Discrete Multi-Page Controls */}
+          <div className="inline-flex items-center rounded-lg border border-[#E8E1D5] dark:border-white/10 bg-[#FAF8F5] dark:bg-[#070908] overflow-hidden">
+            <button
+              type="button"
+              onClick={() => handleSelectPage(currentPageIdx - 1)}
+              disabled={currentPageIdx === 0}
+              aria-label="Previous prescription page"
+              className="min-h-8 px-1.5 text-[#5C6B62] dark:text-[#A3ACA7] hover:text-[#14221B] dark:hover:text-[#FAF8F5] disabled:opacity-35 cursor-pointer flex items-center justify-center"
+            >
+              <ChevronLeft className="w-3.5 h-3.5" aria-hidden="true" />
+            </button>
+            <span className="px-2 text-[11px] font-mono font-semibold text-[#14221B] dark:text-[#FAF8F5] whitespace-nowrap">
+              Page {currentPageIdx + 1} of {pageCount}
+            </span>
+            <button
+              type="button"
+              onClick={() => handleSelectPage(currentPageIdx + 1)}
+              disabled={currentPageIdx >= pageCount - 1}
+              aria-label="Next prescription page"
+              className="min-h-8 px-1.5 text-[#5C6B62] dark:text-[#A3ACA7] hover:text-[#14221B] dark:hover:text-[#FAF8F5] disabled:opacity-35 cursor-pointer flex items-center justify-center"
+            >
+              <ChevronRight className="w-3.5 h-3.5" aria-hidden="true" />
+            </button>
+            <button
+              type="button"
+              onClick={handleAddPage}
+              title="Add new prescription page"
+              aria-label="Add page"
+              className="min-h-8 px-2 border-l border-[#E8E1D5] dark:border-white/10 text-[#0E7C7B] dark:text-[#2DD4BF] hover:bg-[#0E7C7B]/10 text-[11px] font-semibold inline-flex items-center gap-1 cursor-pointer"
+            >
+              <FilePlus2 className="w-3.5 h-3.5" aria-hidden="true" />
+              <span className="hidden md:inline">+ Page</span>
+            </button>
+            {pageCount > 1 && strokesRef.current.length === 0 && !legacyImageRef.current && (
+              <button
+                type="button"
+                onClick={handleDeleteCurrentPage}
+                title="Delete empty page"
+                aria-label="Delete empty page"
+                className="min-h-8 px-2 border-l border-[#E8E1D5] dark:border-white/10 text-red-600 dark:text-red-400 hover:bg-red-50 dark:hover:bg-red-950/30 text-[11px] font-semibold cursor-pointer"
+              >
+                ×
+              </button>
+            )}
+          </div>
 
           {onToggleExpand && (
             <button
@@ -1776,4 +2271,4 @@ export function FreeformPencilPad({
       </div>
     </div>
   );
-}
+});

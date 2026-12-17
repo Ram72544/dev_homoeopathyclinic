@@ -42,6 +42,7 @@ import type {
   RepertoryStats,
 } from "@vitalis/lib/repertory-types";
 import type { PatientRecord } from "@/lib/patient-types";
+import { getLocalDateISO } from "@/lib/local-date";
 import { ChaptersPanel } from "./chapters-panel";
 
 const CLIPBOARDS_STORAGE_KEY = "vitalis_repertory_clipboards_v2";
@@ -388,6 +389,7 @@ export function RepertoryStudio() {
   const [minCovered, setMinCovered] = useState<number>(1);
   const [matrixResults, setMatrixResults] = useState<AnalyzedRemedyColumn[]>([]);
   const [matrixPolarities, setMatrixPolarities] = useState<PolarityPairSuggestion[]>([]);
+  const [availableMatrixFamilies, setAvailableMatrixFamilies] = useState<string[]>([]);
   const [totalMatrixCandidates, setTotalMatrixCandidates] = useState<number>(0);
   const [isAnalyzing, setIsAnalyzing] = useState<boolean>(false);
   const [compareIds, setCompareIds] = useState<number[]>([]);
@@ -638,10 +640,11 @@ export function RepertoryStudio() {
     }
 
     const controller = new AbortController();
+    // Set searching immediately before debounce so "(0)" / empty-state never flashes
+    setIsSearching(true);
+    setSearchError(null);
 
     searchTimerRef.current = setTimeout(async () => {
-      setIsSearching(true);
-      setSearchError(null);
       try {
         const res = await fetch(`/api/admin/repertory?${queryStr}`, {
           signal: controller.signal,
@@ -744,7 +747,7 @@ export function RepertoryStudio() {
     return Array.from(merged.values());
   }, [clipboards, activeClipboard, combineAllClipboards]);
 
-  // Re-run Vitalis Repertorization Matrix whenever clipboard items, strategy, or minCovered change
+  // Re-run Vitalis Repertorization Matrix whenever clipboard items, strategy, minCovered, or taxonomy/thermal filters change
   useEffect(() => {
     if (analysisItems.length === 0) {
       return;
@@ -766,6 +769,11 @@ export function RepertoryStudio() {
             strategy,
             minCovered: Math.min(minCovered, analysisItems.length),
             limit: 40,
+            ...(kingdomFilter !== "all" ? { kingdom: kingdomFilter } : {}),
+            ...(familyFilter !== "all" ? { family: familyFilter } : {}),
+            ...(periodicRowFilter !== "all" ? { periodicRow: Number(periodicRowFilter) } : {}),
+            ...(thermalFilter !== "all" ? { thermal: thermalFilter } : {}),
+            ...(miasmFilter !== "all" ? { miasm: miasmFilter } : {}),
           }),
         });
         if (!res.ok) return;
@@ -773,6 +781,7 @@ export function RepertoryStudio() {
         if (!cancelled) {
           setMatrixResults(data.results || []);
           setMatrixPolarities(data.polarities || []);
+          setAvailableMatrixFamilies(data.availableFamilies || []);
           setTotalMatrixCandidates(data.totalCandidates || 0);
         }
       } finally {
@@ -784,7 +793,16 @@ export function RepertoryStudio() {
     return () => {
       cancelled = true;
     };
-  }, [analysisItems, strategy, minCovered]);
+  }, [
+    analysisItems,
+    strategy,
+    minCovered,
+    kingdomFilter,
+    familyFilter,
+    periodicRowFilter,
+    thermalFilter,
+    miasmFilter,
+  ]);
 
   const clipboardRubricIds = new Set(
     (activeClipboard?.items || []).map((i) => i.rubricId)
@@ -840,6 +858,9 @@ export function RepertoryStudio() {
   const jumpCrossRef = useCallback((targetChapterId: number, targetPath: string) => {
     setSearchMode("rubric");
     setSearchTerms([]);
+    setSearchChapterId(0);
+    setFilterRemedyId(0);
+    setFilterRemedyQuery("");
     setActiveChapterId(targetChapterId);
     setMotherId(0);
     setSearchQuery(targetPath.split(",").slice(-1)[0].trim());
@@ -987,18 +1008,37 @@ export function RepertoryStudio() {
     setIsSavingToPatient(true);
     setPatientSaveFeedback(null);
     try {
-      const rubricSummary = analysisItems
-        .map(
-          (r) =>
-            `• ${r.fullpath} [×${r.weight}${r.eliminating ? ", Eliminating" : ""}]`
-        )
-        .join("\n");
       const topSummary = effectiveMatrixResults
         .slice(0, 5)
         .map((m) => `${m.abbrev} (${m.coveredCount}/${analysisItems.length}, Score ${m.totalScore})`)
         .join(", ");
 
-      const visitNotes = `Repertorization (${strategy}): ${topSummary}\nSelected Rubrics:\n${rubricSummary}`;
+      const header = `Repertorization (${strategy}): ${topSummary}\nSelected Rubrics:\n`;
+      const maxNotesLen = 2000;
+      const rubricLines = analysisItems.map(
+        (r) => `• ${r.fullpath} [×${r.weight}${r.eliminating ? ", Eliminating" : ""}]`
+      );
+      let visitNotes = `${header}${rubricLines.join("\n")}`;
+      if (visitNotes.length > maxNotesLen) {
+        const lines: string[] = [];
+        let len = header.length;
+        for (let i = 0; i < rubricLines.length; i++) {
+          const line = rubricLines[i];
+          const remaining = rubricLines.length - i;
+          const suffix = `\n... (+${remaining} more rubrics)`;
+          const addedLen = (lines.length > 0 ? 1 : 0) + line.length;
+          if (len + addedLen + suffix.length <= maxNotesLen) {
+            lines.push(line);
+            len += addedLen;
+          } else {
+            visitNotes = `${header}${lines.join("\n")}${suffix}`.slice(0, maxNotesLen);
+            break;
+          }
+        }
+        if (visitNotes.length > maxNotesLen) {
+          visitNotes = visitNotes.slice(0, maxNotesLen);
+        }
+      }
 
       const res = await fetch("/api/admin/patients", {
         method: "PUT",
@@ -1006,7 +1046,7 @@ export function RepertoryStudio() {
         body: JSON.stringify({
           id: patient.id,
           isRevisit: savePatientAsRevisit,
-          visitDate: new Date().toISOString().slice(0, 10),
+          visitDate: getLocalDateISO(),
           chiefComplaints: patient.chiefComplaints,
           diagnosis: patient.diagnosis,
           prescription: potencyNote.trim() || patientModalRemedy.name,
@@ -1038,13 +1078,16 @@ export function RepertoryStudio() {
   const effectivePhilHits = searchMode === "philosophy" ? philHits : [];
   const effectiveSearchTotal = hasActiveSearch ? searchTotal : 0;
   const rawMatrixResults = analysisItems.length > 0 ? matrixResults : [];
-  const matrixFamilies = Array.from(
-    new Set(
-      rawMatrixResults
-        .filter((c) => c.family && (kingdomFilter === "all" || c.kingdom === kingdomFilter))
-        .map((c) => c.family as string)
-    )
-  ).sort();
+  const matrixFamilies =
+    availableMatrixFamilies.length > 0
+      ? availableMatrixFamilies
+      : Array.from(
+          new Set(
+            rawMatrixResults
+              .filter((c) => c.family && (kingdomFilter === "all" || c.kingdom === kingdomFilter))
+              .map((c) => c.family as string)
+          )
+        ).sort();
   const effectiveMatrixResults = rawMatrixResults.filter((c) => {
     if (kingdomFilter !== "all" && c.kingdom !== kingdomFilter) return false;
     if (familyFilter !== "all" && c.family !== familyFilter) return false;
@@ -1053,18 +1096,8 @@ export function RepertoryStudio() {
     if (miasmFilter !== "all" && !(c.miasms || []).includes(miasmFilter)) return false;
     return true;
   });
-  const hasMatrixFilter =
-    kingdomFilter !== "all" ||
-    familyFilter !== "all" ||
-    periodicRowFilter !== "all" ||
-    thermalFilter !== "all" ||
-    miasmFilter !== "all";
   const effectiveTotalCandidates =
-    analysisItems.length > 0
-      ? !hasMatrixFilter
-        ? totalMatrixCandidates
-        : effectiveMatrixResults.length
-      : 0;
+    analysisItems.length > 0 ? totalMatrixCandidates : 0;
 
   const matchingFilterRemedies = useMemo(() => {
     const q = deferredRemedyQuery.trim().toLowerCase();
@@ -1463,11 +1496,19 @@ export function RepertoryStudio() {
               <div className="flex items-center gap-2 text-xs">
                 <Sparkles className="w-3.5 h-3.5 text-[#C5A059]" />
                 <span className="font-semibold">
-                  {searchMode === "philosophy"
-                    ? `Clinical Index & Methodology (${effectivePhilHits.length})`
-                    : searchMode === "mm"
-                    ? `Materia Medica Matches (${effectiveMmHits.length})`
-                    : `Vitalis Rubric Matches (${effectiveSearchTotal.toLocaleString()})`}
+                  {isSearching ? (
+                    searchMode === "philosophy"
+                      ? "Searching Philosophy & Clinical Index..."
+                      : searchMode === "mm"
+                      ? "Searching Materia Medica..."
+                      : "Searching Vitalis Rubrics..."
+                  ) : searchMode === "philosophy" ? (
+                    `Clinical Index & Methodology (${effectivePhilHits.length})`
+                  ) : searchMode === "mm" ? (
+                    `Materia Medica Matches (${effectiveMmHits.length})`
+                  ) : (
+                    `Vitalis Rubric Matches (${effectiveSearchTotal.toLocaleString()})`
+                  )}
                 </span>
                 {searchMode === "rubric" && searchChapterId > 0 && (
                   <button
@@ -1681,6 +1722,11 @@ export function RepertoryStudio() {
                 <div className="p-8 text-center text-xs text-[#5C6B62] dark:text-[#A3ACA7]">
                   Type a remedy name or clinical symptom above to search Vitalis Materia Medica.
                 </div>
+              ) : isSearching && effectiveMmHits.length === 0 ? (
+                <div className="p-8 text-center text-xs text-[#5C6B62] dark:text-[#A3ACA7] flex items-center justify-center gap-2">
+                  <Loader2 className="w-4 h-4 animate-spin text-[#C5A059]" />
+                  <span>Searching Vitalis Materia Medica...</span>
+                </div>
               ) : effectiveMmHits.length === 0 ? (
                 <div className="p-8 text-center text-xs text-[#5C6B62] dark:text-[#A3ACA7]">
                   No Materia Medica passages matched &ldquo;{searchQuery}&rdquo;.
@@ -1747,10 +1793,17 @@ export function RepertoryStudio() {
             ) : (hasActiveSearch ? searchRubricResults : branchRubrics).length === 0 ? (
               <div className="p-8 text-center text-xs text-[#5C6B62] dark:text-[#A3ACA7]">
                 {hasActiveSearch ? (
-                  <>
-                    No matching rubrics found. Try broader words (e.g.{" "}
-                    <code>pain stomach burning</code>).
-                  </>
+                  isSearching ? (
+                    <span className="inline-flex items-center gap-2">
+                      <Loader2 className="w-4 h-4 animate-spin text-[#C5A059]" />
+                      <span>Searching Vitalis rubrics...</span>
+                    </span>
+                  ) : (
+                    <>
+                      No matching rubrics found. Try broader words (e.g.{" "}
+                      <code>pain stomach burning</code>).
+                    </>
+                  )
                 ) : (
                   "Select a chapter from the left panel to browse Vitalis rubrics."
                 )}

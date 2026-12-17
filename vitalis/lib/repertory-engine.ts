@@ -134,8 +134,16 @@ interface MmStore {
     remedyId: number;
     abbrev: string;
     remedyName: string;
+    lowerAbbrev: string;
+    lowerAbbrevBare: string;
+    lowerName: string;
+    lowerAlt: string;
+    totalRubrics: number;
+    group: string;
     sectionHeading: string;
+    lowerHeading: string;
     content: string;
+    lowerContent: string;
     lowerText: string;
     kingdom: RemedyKingdom | null;
     family: string | null;
@@ -341,11 +349,14 @@ function loadRepCore(): RepCoreStore {
   // Re-anchor any cross-reference strictly inside unifiedIndex (no external IDs or source names)
   const crossRefMap = new Map<number, RubricCrossReference>();
   for (const [k, v] of Object.entries(xrefRaw.entries || {})) {
+    const srcId = Number(k);
+    if (!unifiedIndex.rubricById.has(srcId)) continue;
+    const directHit = unifiedIndex.rubricById.get(v.targetRubricId);
     const cleanTarget = v.targetPath.toLowerCase();
     const leafTarget = cleanTarget.split(",").pop()?.trim() || cleanTarget;
-    const hit = byPathLookup.get(cleanTarget) || byPathLookup.get(leafTarget);
+    const hit = directHit || byPathLookup.get(cleanTarget) || byPathLookup.get(leafTarget);
     if (hit) {
-      crossRefMap.set(Number(k), {
+      crossRefMap.set(srcId, {
         label: v.label,
         targetRubricId: hit[0],
         targetChapterId: hit[3],
@@ -500,14 +511,29 @@ function loadMmStore(): MmStore {
     const rem = core.remedyById.get(remId);
     if (!rem) continue;
     rem.hasClinicalProfile = true;
+    const lowerAbbrev = rem.abbrev.toLowerCase();
+    const lowerAbbrevBare = lowerAbbrev.replace(/\.$/, "");
+    const lowerName = rem.name.toLowerCase();
+    const lowerAlt = (rem.alt || "").toLowerCase();
     for (const sec of sections) {
-      const combined = `${rem.abbrev} ${rem.name} ${rem.kingdom || ""} ${rem.subkingdom || ""} ${rem.family || ""} ${rem.thermal || ""} ${(rem.miasms || []).join(" ")} ${sec.heading} ${sec.content}`.toLowerCase();
+      const sectionHeading = sec.heading || sec.group;
+      const lowerHeading = sectionHeading.toLowerCase();
+      const lowerContent = sec.content.toLowerCase();
+      const combined = `${lowerAbbrev} ${lowerName} ${lowerAlt} ${rem.kingdom || ""} ${rem.subkingdom || ""} ${rem.family || ""} ${rem.thermal || ""} ${(rem.miasms || []).join(" ")} ${lowerHeading} ${lowerContent}`.toLowerCase();
       mmSearchList.push({
         remedyId: rem.id,
         abbrev: rem.abbrev,
         remedyName: rem.name,
-        sectionHeading: sec.heading || sec.group,
+        lowerAbbrev,
+        lowerAbbrevBare,
+        lowerName,
+        lowerAlt,
+        totalRubrics: rem.totalRubrics || 0,
+        group: sec.group,
+        sectionHeading,
+        lowerHeading,
         content: sec.content,
+        lowerContent,
         lowerText: combined,
         kingdom: rem.kingdom ?? null,
         family: rem.family ?? null,
@@ -774,12 +800,38 @@ export function searchRubrics(opts: {
   };
 }
 
+function escapeRegExp(s: string): string {
+  return s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+}
+
+function countOccurrences(haystack: string, needle: string): number {
+  if (!needle) return 0;
+  let count = 0;
+  let pos = 0;
+  while ((pos = haystack.indexOf(needle, pos)) !== -1) {
+    count++;
+    pos += needle.length;
+  }
+  return count;
+}
+
 export function searchMateriaMedica(q: string, limit = 40): MmSearchHit[] {
   const mmStore = loadMmStore();
-  const tokens = q.trim().toLowerCase().split(/\s+/).filter(Boolean);
+  const cleanQ = q.trim().toLowerCase();
+  const cleanQBare = cleanQ.replace(/\.$/, "");
+  const tokens = cleanQ.split(/\s+/).filter(Boolean);
   if (tokens.length === 0) return [];
 
-  const hits: MmSearchHit[] = [];
+  const tokenBoundaryRes = tokens.map(
+    (tk) => new RegExp(`(?:^|[^a-z0-9])${escapeRegExp(tk)}(?:$|[^a-z0-9])`, "i")
+  );
+  const fullQueryBoundaryRe = new RegExp(
+    `(?:^|[^a-z0-9])${escapeRegExp(cleanQBare)}(?:$|[^a-z0-9])`,
+    "i"
+  );
+
+  const scored: Array<{ row: MmStore["mmSearchList"][number]; score: number }> = [];
+
   for (const row of mmStore.mmSearchList) {
     let ok = true;
     for (const tk of tokens) {
@@ -790,14 +842,77 @@ export function searchMateriaMedica(q: string, limit = 40): MmSearchHit[] {
     }
     if (!ok) continue;
 
-    const firstPos = row.content.toLowerCase().indexOf(tokens[0]);
+    let score = 0;
+    const nameAndAlt = `${row.lowerName} ${row.lowerAlt}`;
+    const prominenceBoost = Math.min(5000, Math.round(row.totalRubrics / 5));
+
+    // Tier 1: Exact remedy abbreviation or exact remedy name match
+    if (
+      row.lowerAbbrev === cleanQ ||
+      row.lowerAbbrevBare === cleanQBare ||
+      row.lowerName === cleanQ
+    ) {
+      score = 100_000 + prominenceBoost;
+    } else if (
+      // Tier 2: Prefix match on remedy name or abbreviation
+      row.lowerName.startsWith(cleanQ) ||
+      row.lowerAbbrevBare.startsWith(cleanQBare)
+    ) {
+      const primaryWordBoost =
+        row.lowerName.startsWith(cleanQ + " ") && !row.lowerAbbrevBare.includes("-")
+          ? 10_000
+          : 0;
+      score = 50_000 + primaryWordBoost + prominenceBoost;
+    } else if (
+      // Tier 3: Word-boundary match in remedy name / synonyms / common names
+      tokens.every((tk, idx) => tokenBoundaryRes[idx].test(nameAndAlt))
+    ) {
+      const phraseBoost = fullQueryBoundaryRe.test(nameAndAlt) ? 5_000 : 0;
+      score = 20_000 + phraseBoost + Math.round(prominenceBoost * 0.4);
+    } else if (tokens.every((tk) => nameAndAlt.includes(tk))) {
+      score = 12_000 + Math.round(prominenceBoost * 0.2);
+    } else {
+      // Tier 4: Body-text clinical matches ranked by term frequency / match density
+      let termHits = 0;
+      let headingHits = 0;
+      for (const tk of tokens) {
+        termHits += countOccurrences(row.lowerContent, tk);
+        headingHits += countOccurrences(row.lowerHeading, tk);
+      }
+      const density =
+        (termHits * 100) / Math.max(120, Math.min(row.content.length, 4000));
+      score = headingHits * 120 + Math.min(80, termHits) * 15 + Math.round(density * 40);
+    }
+
+    // Prefer Core Clinical Profile / Overview sections when multiple sections of the same remedy tie
+    if (row.group === "Core Clinical Profile") {
+      score += 300;
+      if (row.lowerHeading.includes("overview") || row.lowerHeading === "core clinical profile") {
+        score += 150;
+      }
+    } else if (row.group === "Guiding Keynotes") {
+      score += 200;
+    }
+
+    scored.push({ row, score });
+  }
+
+  scored.sort(
+    (a, b) =>
+      b.score - a.score ||
+      b.row.totalRubrics - a.row.totalRubrics ||
+      a.row.remedyName.localeCompare(b.row.remedyName)
+  );
+
+  return scored.slice(0, limit).map(({ row }) => {
+    const firstPos = row.lowerContent.indexOf(tokens[0]);
     const start = firstPos > 45 ? firstPos - 45 : 0;
     const snippet =
       (start > 0 ? "..." : "") +
       row.content.slice(start, start + 220).trim() +
       (start + 220 < row.content.length ? "..." : "");
 
-    hits.push({
+    return {
       remedyId: row.remedyId,
       abbrev: row.abbrev,
       remedyName: row.remedyName,
@@ -806,11 +921,8 @@ export function searchMateriaMedica(q: string, limit = 40): MmSearchHit[] {
       kingdom: row.kingdom,
       family: row.family,
       thermal: row.thermal,
-    });
-    if (hits.length >= limit) break;
-  }
-
-  return hits;
+    };
+  });
 }
 
 export function searchPhilosophy(q: string, limit = 40): PhilosophySearchHit[] {
@@ -1046,8 +1158,14 @@ export function analyzeClipboard(opts: {
   strategy: RepertoryAnalysisStrategy;
   minCovered?: number;
   limit?: number;
+  kingdom?: RemedyKingdom;
+  family?: string;
+  periodicRow?: number;
+  thermal?: RemedyThermal;
+  miasm?: RemedyMiasm;
 }): {
   totalCandidates: number;
+  availableFamilies: string[];
   results: AnalyzedRemedyColumn[];
   polarities: PolarityPairSuggestion[];
 } {
@@ -1055,7 +1173,7 @@ export function analyzeClipboard(opts: {
   const limit = Math.min(120, Math.max(10, opts.limit || 45));
   const activeItems = opts.items.filter((it) => eng.unifiedIndex.rubricById.has(it.rubricId));
   if (activeItems.length === 0) {
-    return { totalCandidates: 0, results: [], polarities: [] };
+    return { totalCandidates: 0, availableFamilies: [], results: [], polarities: [] };
   }
 
   const eliminatingIds = activeItems
@@ -1105,6 +1223,7 @@ export function analyzeClipboard(opts: {
 
   const minCovered = Math.max(1, opts.minCovered || 1);
   const rows: AnalyzedRemedyColumn[] = [];
+  const availableFamilySet = new Set<string>();
 
   for (const [remId, rec] of accum.entries()) {
     if (rec.coveredCount < minCovered) continue;
@@ -1120,6 +1239,16 @@ export function analyzeClipboard(opts: {
 
     const rem = eng.remedyById.get(remId);
     if (!rem) continue;
+
+    if (rem.family && (!opts.kingdom || rem.kingdom === opts.kingdom)) {
+      availableFamilySet.add(rem.family);
+    }
+
+    if (opts.kingdom && rem.kingdom !== opts.kingdom) continue;
+    if (opts.family && rem.family !== opts.family) continue;
+    if (opts.periodicRow && rem.periodicMetadata?.series_row !== opts.periodicRow) continue;
+    if (opts.thermal && rem.thermal !== opts.thermal) continue;
+    if (opts.miasm && !(rem.miasms || []).includes(opts.miasm)) continue;
 
     const divisor = Math.sqrt(Math.max(12, rem.totalRubrics));
     const smallRemedyScore = Number(((rec.totalScore * rec.coveredCount) / divisor).toFixed(2));
@@ -1182,6 +1311,7 @@ export function analyzeClipboard(opts: {
 
   return {
     totalCandidates: rows.length,
+    availableFamilies: Array.from(availableFamilySet).sort(),
     results: rows.slice(0, limit),
     polarities,
   };

@@ -2,7 +2,6 @@
 
 import { useState, useRef, useEffect, useMemo } from "react";
 import { ChevronLeft, ChevronRight, Calendar as CalendarIcon, Sparkles, X } from "lucide-react";
-import { m, AnimatePresence } from "framer-motion";
 
 type ModernDatePickerProps = {
   value: string; // YYYY-MM-DD
@@ -274,25 +273,22 @@ export function ModernDatePicker({
       </button>
 
       {/* Floating Modern Luxury Calendar Popover */}
-      <AnimatePresence>
-        {isOpen && (
-          <m.div
-            initial={{ opacity: 0, y: 8, scale: 0.97 }}
-            animate={{ opacity: 1, y: 0, scale: 1 }}
-            exit={{ opacity: 0, y: 6, scale: 0.97 }}
-            transition={{ duration: 0.18, ease: [0.22, 1, 0.36, 1] }}
-            className={`absolute z-50 border border-[#14221B]/15 dark:border-[#C5A059]/40 bg-[#FAF8F5]/98 dark:bg-[#0E1310]/98 shadow-[0_25px_70px_rgba(20,34,27,0.18)] dark:shadow-[0_25px_80px_rgba(0,0,0,0.85)] backdrop-blur-lg ${
-              popoverPlacement === "top-right"
-                ? "right-0 bottom-full mb-2"
-                : popoverPlacement === "top-left"
-                ? "left-0 bottom-full mb-2"
-                : "left-0 top-full mt-2.5"
-            } ${
-              compact
-                ? "w-[264px] sm:w-[288px] rounded-2xl p-3.5"
-                : "w-full sm:w-[350px] rounded-[2rem] p-5"
-            }`}
-          >
+      {isOpen && (
+        <div
+          role="dialog"
+          aria-label="Calendar date picker"
+          className={`absolute z-50 border border-[#14221B]/15 dark:border-[#C5A059]/40 bg-[#FAF8F5]/98 dark:bg-[#0E1310]/98 shadow-[0_25px_70px_rgba(20,34,27,0.18)] dark:shadow-[0_25px_80px_rgba(0,0,0,0.85)] backdrop-blur-lg transition-all duration-150 ease-out starting:opacity-0 starting:translate-y-2 starting:scale-[0.97] ${
+            popoverPlacement === "top-right"
+              ? "right-0 bottom-full mb-2 origin-bottom-right"
+              : popoverPlacement === "top-left"
+              ? "left-0 bottom-full mb-2 origin-bottom-left"
+              : "left-0 top-full mt-2.5 origin-top-left"
+          } ${
+            compact
+              ? "w-[264px] sm:w-[288px] rounded-2xl p-3.5"
+              : "w-full sm:w-[350px] rounded-[2rem] p-5"
+          }`}
+        >
             {/* Header: Month / Year Navigation */}
             <div className="flex items-center justify-between pb-3.5 border-b border-[#14221B]/10 dark:border-[#C5A059]/20">
               <button
@@ -414,9 +410,8 @@ export function ModernDatePicker({
                 <span>Today</span>
               </button>
             </div>
-          </m.div>
+          </div>
         )}
-      </AnimatePresence>
     </div>
   );
 }

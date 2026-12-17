@@ -23,6 +23,7 @@ import {
 } from "lucide-react";
 import { PatientRecord, PatientFormData } from "@/lib/patient-types";
 import type { ConsultationBooking } from "@/lib/booking-store";
+import { getLocalDateISO } from "@/lib/local-date";
 import { isPlaceholderPrescription } from "@/lib/patient-history";
 import {
   getPatients,
@@ -67,10 +68,16 @@ export default function AdminDashboardPage() {
   const [isRefreshing, setIsRefreshing] = useState(false);
   const [isFirestoreLive, setIsFirestoreLive] = useState(false);
   const [firestoreError, setFirestoreError] = useState<string | null>(null);
+  const [bookingsError, setBookingsError] = useState<string | null>(null);
   const [dashboardError, setDashboardError] = useState<string | null>(null);
   const [loadingFormPatientId, setLoadingFormPatientId] = useState<string | null>(null);
   const [updatingBookingId, setUpdatingBookingId] = useState<string | null>(null);
   const [activeBookingRef, setActiveBookingRef] = useState<string | null>(null);
+  const [activeTab, setActiveTab] = useState<"patients" | "bookings">("patients");
+  const [bookingStatusFilter, setBookingStatusFilter] = useState<
+    "all" | "pending" | "confirmed" | "archived"
+  >("all");
+  const [bookingSearchQuery, setBookingSearchQuery] = useState("");
 
   // Search & Filter State
   const [searchQuery, setSearchQuery] = useState("");
@@ -117,19 +124,48 @@ export default function AdminDashboardPage() {
   const [isFirebaseModalOpen, setIsFirebaseModalOpen] = useState(false);
 
   // Load Patients & Consultation Bookings
+  async function fetchBookingsWithStatus(): Promise<{
+    bookings: ConsultationBooking[];
+    error: string | null;
+  }> {
+    try {
+      const res = await fetch("/api/admin/bookings", { cache: "no-store" });
+      if (!res.ok) {
+        const body = (await res.json().catch(() => null)) as { error?: string } | null;
+        return {
+          bookings: [],
+          error: body?.error || `Failed to load consultation bookings (${res.status}).`,
+        };
+      }
+      const data = (await res.json().catch(() => null)) as {
+        bookings?: ConsultationBooking[];
+      } | null;
+      return {
+        bookings: Array.isArray(data?.bookings) ? data.bookings : [],
+        error: null,
+      };
+    } catch {
+      return {
+        bookings: [],
+        error: "Unable to reach the consultation bookings service.",
+      };
+    }
+  }
+
   async function loadPatients(showSpinner = true) {
     if (showSpinner) setIsLoading(true);
     else setIsRefreshing(true);
 
     try {
-      const [result, bookingsRes] = await Promise.all([
+      const [result, bookingsResult] = await Promise.all([
         getPatients(),
-        fetch("/api/admin/bookings", { cache: "no-store" })
-          .then((r) => (r.ok ? r.json() : { bookings: [] }))
-          .catch(() => ({ bookings: [] })),
+        fetchBookingsWithStatus(),
       ]);
       setPatients(result.patients);
-      setBookings(Array.isArray(bookingsRes.bookings) ? bookingsRes.bookings : []);
+      if (!bookingsResult.error) {
+        setBookings(bookingsResult.bookings);
+      }
+      setBookingsError(bookingsResult.error);
       setIsFirestoreLive(result.source === "firestore");
       setFirestoreError(result.firestoreError || null);
       setDashboardError(null);
@@ -146,16 +182,15 @@ export default function AdminDashboardPage() {
     let ignore = false;
     async function init() {
       try {
-        const [result, bookingsRes] = await Promise.all([
+        const [result, bookingsResult] = await Promise.all([
           getPatients(),
-          fetch("/api/admin/bookings", { cache: "no-store" })
-            .then((r) => (r.ok ? r.json() : { bookings: [] }))
-            .catch(() => ({ bookings: [] })),
+          fetchBookingsWithStatus(),
         ]);
         if (!ignore) {
           setSeenFollowUps(readSeenFollowUpsFromStorage());
           setPatients(result.patients);
-          setBookings(Array.isArray(bookingsRes.bookings) ? bookingsRes.bookings : []);
+          setBookings(bookingsResult.bookings);
+          setBookingsError(bookingsResult.error);
           setIsFirestoreLive(result.source === "firestore");
           setFirestoreError(result.firestoreError || null);
           setIsLoading(false);
@@ -175,7 +210,7 @@ export default function AdminDashboardPage() {
   }, []);
 
   const followUpKeys = useMemo(() => {
-    const todayStr = new Date().toISOString().slice(0, 10);
+    const todayStr = getLocalDateISO();
     const scheduled: string[] = [];
     const overdue: string[] = [];
     for (const p of patients) {
@@ -212,7 +247,7 @@ export default function AdminDashboardPage() {
     setSelectedPatient(patient);
     setIsDetailOpen(true);
     if (patient.nextFollowUpDate) {
-      const todayStr = new Date().toISOString().slice(0, 10);
+      const todayStr = getLocalDateISO();
       const key = `${patient.id}:${patient.nextFollowUpDate}`;
       if (patient.nextFollowUpDate >= todayStr && !seenFollowUps.scheduled.includes(key)) {
         persistSeenFollowUps({
@@ -263,6 +298,20 @@ export default function AdminDashboardPage() {
     [bookings]
   );
 
+  const filteredBookings = useMemo(() => {
+    const q = bookingSearchQuery.toLowerCase().trim();
+    return bookings.filter((b) => {
+      if (bookingStatusFilter !== "all" && b.status !== bookingStatusFilter) {
+        return false;
+      }
+      if (q) {
+        const hay = `${b.name} ${b.phone} ${b.referenceId} ${b.concernLabel} ${b.slot} ${b.notes || ""}`.toLowerCase();
+        if (!hay.includes(q)) return false;
+      }
+      return true;
+    });
+  }, [bookings, bookingStatusFilter, bookingSearchQuery]);
+
   async function handleBookingStatus(
     referenceId: string,
     status: "confirmed" | "archived"
@@ -303,7 +352,7 @@ export default function AdminDashboardPage() {
 
   function handleConvertBookingToPatient(b: ConsultationBooking) {
     setActiveBookingRef(b.referenceId);
-    const todayIso = new Date().toISOString().slice(0, 10);
+    const todayIso = getLocalDateISO();
     setSelectedPatient({
       id: "",
       patientNo: "",
@@ -328,7 +377,7 @@ export default function AdminDashboardPage() {
   // Filtered & Sorted Patients
   const filteredPatients = useMemo(() => {
     const q = searchQuery.toLowerCase().trim();
-    const todayStr = new Date().toISOString().slice(0, 10);
+    const todayStr = getLocalDateISO();
 
     return patients
       .filter((p) => {
@@ -499,7 +548,7 @@ export default function AdminDashboardPage() {
     const url = URL.createObjectURL(blob);
     const link = document.createElement("a");
     link.href = url;
-    link.download = `SheetalClinic_Patients_${new Date().toISOString().slice(0, 10)}.csv`;
+    link.download = `SheetalClinic_Patients_${getLocalDateISO()}.csv`;
     document.body.appendChild(link);
     link.click();
     document.body.removeChild(link);
@@ -515,7 +564,7 @@ export default function AdminDashboardPage() {
         </span>
       );
     }
-    const today = new Date().toISOString().slice(0, 10);
+    const today = getLocalDateISO();
     const isOverdue = dateStr < today;
     const isToday = dateStr === today;
 
@@ -570,8 +619,64 @@ export default function AdminDashboardPage() {
         {/* KPI Stats Strip */}
         <PatientStats patients={patients} />
 
-        {/* Incoming Zero-PHI Booking Requests Inbox */}
-        {pendingBookings.length > 0 && (
+        {/* Bookings Fetch Error Banner */}
+        {bookingsError && (
+          <div className="flex flex-wrap items-center justify-between gap-3 px-4 py-3 rounded-2xl border border-amber-300 dark:border-amber-800 bg-amber-50 dark:bg-amber-950/35 text-xs text-amber-900 dark:text-amber-200">
+            <span>{bookingsError}</span>
+            <button
+              type="button"
+              onClick={() => loadPatients(false)}
+              className="inline-flex items-center gap-1.5 px-3 py-1 rounded-xl bg-amber-900 dark:bg-amber-400 text-white dark:text-[#08170F] font-semibold hover:opacity-90 cursor-pointer"
+            >
+              <RefreshCw className="w-3 h-3" aria-hidden="true" />
+              <span>Retry</span>
+            </button>
+          </div>
+        )}
+
+        {/* Workspace Section Switcher: Patients vs Consultation Bookings */}
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <div
+            role="tablist"
+            aria-label="Clinical workspace view"
+            className="inline-flex items-center gap-1 rounded-2xl border border-[#E8E1D5] dark:border-white/10 p-1 bg-white/90 dark:bg-[#0D1411]/90"
+          >
+            <button
+              type="button"
+              role="tab"
+              aria-selected={activeTab === "patients"}
+              onClick={() => setActiveTab("patients")}
+              className={`px-4 py-2 rounded-xl text-xs font-semibold transition-all cursor-pointer ${
+                activeTab === "patients"
+                  ? "bg-[#0D2820] dark:bg-[#C5A059] text-white dark:text-[#08170F] shadow-xs"
+                  : "text-[#5C6B62] dark:text-[#A3ACA7] hover:text-[#14221B] dark:hover:text-[#FAF8F5]"
+              }`}
+            >
+              Patients ({patients.length})
+            </button>
+            <button
+              type="button"
+              role="tab"
+              aria-selected={activeTab === "bookings"}
+              onClick={() => setActiveTab("bookings")}
+              className={`px-4 py-2 rounded-xl text-xs font-semibold inline-flex items-center gap-1.5 transition-all cursor-pointer ${
+                activeTab === "bookings"
+                  ? "bg-[#0D2820] dark:bg-[#C5A059] text-white dark:text-[#08170F] shadow-xs"
+                  : "text-[#5C6B62] dark:text-[#A3ACA7] hover:text-[#14221B] dark:hover:text-[#FAF8F5]"
+              }`}
+            >
+              <span>Bookings ({bookings.length})</span>
+              {pendingBookings.length > 0 && (
+                <span className="inline-flex items-center justify-center min-w-[18px] h-[18px] px-1.5 rounded-full text-[10px] font-bold tabular-nums bg-[#C5A059] text-[#08170F]">
+                  {pendingBookings.length}
+                </span>
+              )}
+            </button>
+          </div>
+        </div>
+
+        {/* Incoming Zero-PHI Booking Requests Inbox (shown on Patients tab when pending requests exist) */}
+        {activeTab === "patients" && pendingBookings.length > 0 && (
           <section className="p-5 sm:p-6 rounded-3xl border border-[#C5A059]/40 bg-white/95 dark:bg-[#0D1411]/95 shadow-sm space-y-3">
             <div className="flex items-center justify-between gap-2">
               <div className="flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-[#967531] dark:text-[#E5C583]">
@@ -650,7 +755,147 @@ export default function AdminDashboardPage() {
           </section>
         )}
 
+        {/* Full Bookings Management View */}
+        {activeTab === "bookings" && (
+          <section className="p-5 sm:p-6 rounded-3xl border border-[#E8E1D5]/90 dark:border-white/10 bg-white/95 dark:bg-[#0D1411]/95 shadow-sm space-y-5">
+            <div className="flex flex-col md:flex-row md:items-center justify-between gap-3">
+              <div>
+                <h2 className="font-serif text-base font-bold text-[#14221B] dark:text-[#FAF8F5]">
+                  Consultation Bookings Management
+                </h2>
+                <p className="text-xs text-[#5C6B62] dark:text-[#A3ACA7]">
+                  Filter, search, convert to patient chart, confirm, or archive requests.
+                </p>
+              </div>
+              <div className="flex flex-wrap items-center gap-2">
+                <div className="relative">
+                  <Search
+                    className="absolute left-3 top-1/2 -translate-y-1/2 w-3.5 h-3.5 text-[#C5A059]"
+                    aria-hidden="true"
+                  />
+                  <input
+                    type="text"
+                    value={bookingSearchQuery}
+                    onChange={(e) => setBookingSearchQuery(e.target.value)}
+                    placeholder="Search bookings by name, phone, ref..."
+                    className="h-9 pl-9 pr-3 rounded-xl border border-[#E8E1D5] dark:border-white/10 bg-[#FAF8F5] dark:bg-[#070908] text-xs text-[#14221B] dark:text-[#FAF8F5] focus:outline-none focus:ring-2 focus:ring-[#C5A059]/60"
+                  />
+                </div>
+                <div
+                  role="group"
+                  aria-label="Booking status filter"
+                  className="inline-flex rounded-xl border border-[#E8E1D5] dark:border-white/10 p-1 bg-[#FAF8F5] dark:bg-[#070908]"
+                >
+                  {(
+                    [
+                      { id: "all", label: "All" },
+                      { id: "pending", label: "Pending" },
+                      { id: "confirmed", label: "Confirmed" },
+                      { id: "archived", label: "Archived" },
+                    ] as const
+                  ).map((st) => (
+                    <button
+                      key={st.id}
+                      type="button"
+                      onClick={() => setBookingStatusFilter(st.id)}
+                      aria-pressed={bookingStatusFilter === st.id}
+                      className={`px-3 py-1 rounded-lg text-[11px] font-medium transition-colors cursor-pointer ${
+                        bookingStatusFilter === st.id
+                          ? "bg-[#0D2820] dark:bg-[#C5A059] text-white dark:text-[#08170F] font-semibold"
+                          : "text-[#5C6B62] dark:text-[#A3ACA7] hover:text-[#14221B] dark:hover:text-[#FAF8F5]"
+                      }`}
+                    >
+                      {st.label}
+                    </button>
+                  ))}
+                </div>
+              </div>
+            </div>
+
+            {filteredBookings.length === 0 ? (
+              <div className="py-12 text-center text-xs text-[#5C6B62] dark:text-[#A3ACA7] border border-dashed border-[#E8E1D5] dark:border-white/10 rounded-2xl">
+                No consultation bookings match the active filter.
+              </div>
+            ) : (
+              <div className="grid gap-3 md:grid-cols-2 xl:grid-cols-3">
+                {filteredBookings.map((b) => (
+                  <div
+                    key={b.referenceId}
+                    className="p-4 rounded-2xl border border-[#E8E1D5] dark:border-white/10 bg-[#FAF8F5]/80 dark:bg-[#070908] flex flex-col justify-between gap-3 text-xs"
+                  >
+                    <div className="space-y-1">
+                      <div className="flex items-center justify-between gap-2">
+                        <span className="font-mono text-[11px] font-bold text-[#0E7C7B] dark:text-[#2DD4BF]">
+                          {b.referenceId}
+                        </span>
+                        <span
+                          className={`px-2 py-0.5 rounded-full text-[10px] font-bold uppercase ${
+                            b.status === "confirmed"
+                              ? "bg-emerald-100 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-300"
+                              : b.status === "archived"
+                                ? "bg-zinc-200 dark:bg-zinc-800 text-zinc-700 dark:text-zinc-300"
+                                : "bg-amber-100 dark:bg-amber-950/60 text-amber-800 dark:text-amber-300"
+                          }`}
+                        >
+                          {b.status}
+                        </span>
+                      </div>
+                      <p className="font-semibold text-sm text-[#14221B] dark:text-[#FAF8F5]">
+                        {b.name}
+                      </p>
+                      <p className="text-[#5C6B62] dark:text-[#A3ACA7]">
+                        <a href={`tel:${b.phone}`} className="hover:underline font-medium">
+                          {b.phone}
+                        </a>{" "}
+                        • {b.concernLabel} • {b.slot}
+                      </p>
+                      {b.notes && (
+                        <p className="text-[11px] text-[#4D5C53] dark:text-[#B8C2BC] line-clamp-2 italic">
+                          &ldquo;{b.notes}&rdquo;
+                        </p>
+                      )}
+                    </div>
+                    <div className="flex items-center gap-2 pt-2 border-t border-[#E8E1D5]/80 dark:border-white/10">
+                      <button
+                        type="button"
+                        onClick={() => handleConvertBookingToPatient(b)}
+                        className="flex-1 h-8 px-3 rounded-xl bg-[#0D2820] dark:bg-[#C5A059] text-white dark:text-[#08170F] text-[11px] font-semibold hover:opacity-90 cursor-pointer"
+                      >
+                        Register Patient
+                      </button>
+                      {b.status !== "confirmed" && (
+                        <button
+                          type="button"
+                          disabled={updatingBookingId === b.referenceId}
+                          onClick={() => handleBookingStatus(b.referenceId, "confirmed")}
+                          className="h-8 px-2.5 rounded-xl border border-[#0E7C7B]/35 text-[#0E7C7B] dark:text-[#2DD4BF] hover:bg-[#0E7C7B]/10 text-[11px] font-semibold inline-flex items-center gap-1 cursor-pointer disabled:opacity-50"
+                        >
+                          <CheckCircle2 className="w-3.5 h-3.5" />
+                          <span>Confirm</span>
+                        </button>
+                      )}
+                      {b.status !== "archived" && (
+                        <button
+                          type="button"
+                          disabled={updatingBookingId === b.referenceId}
+                          onClick={() => handleBookingStatus(b.referenceId, "archived")}
+                          title="Archive request"
+                          className="h-8 px-2.5 rounded-xl border border-[#E8E1D5] dark:border-white/15 text-[#5C6B62] hover:text-red-500 text-[11px] font-semibold cursor-pointer disabled:opacity-50"
+                        >
+                          Archive
+                        </button>
+                      )}
+                    </div>
+                  </div>
+                ))}
+              </div>
+            )}
+          </section>
+        )}
+
         {/* Action & Filter Bar */}
+        {activeTab === "patients" && (
+        <>
         <div className="p-5 sm:p-6 rounded-3xl border border-[#E8E1D5]/90 dark:border-white/10 bg-white/90 dark:bg-[#0D1411]/90 backdrop-blur-xl shadow-[0_8px_28px_-16px_rgba(20,34,27,0.08)] dark:shadow-[inset_0_1px_0_rgba(255,255,255,0.05)] space-y-4">
           <div className="flex flex-col md:flex-row items-stretch md:items-center justify-between gap-3.5">
             {/* Search Input */}
@@ -954,13 +1199,19 @@ export default function AdminDashboardPage() {
                             >
                               {patient.chiefComplaints}
                             </p>
-                            {(patient.handwrittenNote ||
+                            {(patient.hasHandwrittenNote ||
+                              patient.handwrittenNote ||
                               patient.handwrittenStrokes ||
                               (patient.extraFreeformNotes &&
                                 Object.values(patient.extraFreeformNotes).some(Boolean))) && (
                               <span className="inline-flex items-center gap-1 mt-0.5 px-2 py-0.5 rounded-md text-[10px] font-semibold bg-[#C5A059]/12 text-[#8C6A28] dark:text-[#E5C583] border border-[#C5A059]/25">
                                 <PenTool className="w-2.5 h-2.5" aria-hidden="true" />
-                                <span>Notepad</span>
+                                <span>
+                                  Notepad
+                                  {patient.notePageCount && patient.notePageCount > 1
+                                    ? ` (${patient.notePageCount}p)`
+                                    : ""}
+                                </span>
                               </span>
                             )}
                           </div>
@@ -1097,6 +1348,8 @@ export default function AdminDashboardPage() {
               : "Local JSON Storage Active • Firestore Standby"}
           </span>
         </div>
+        </>
+        )}
       </main>
 
       {/* MODALS */}

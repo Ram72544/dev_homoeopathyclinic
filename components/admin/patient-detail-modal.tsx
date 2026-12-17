@@ -20,8 +20,10 @@ import {
   ShieldCheck,
   PenTool,
   Download,
+  Loader2,
 } from "lucide-react";
-import { PatientRecord } from "@/lib/patient-types";
+import { HandwrittenPage, PatientRecord } from "@/lib/patient-types";
+import { getHandwrittenNoteById } from "@/lib/patient-service";
 import {
   isPlaceholderPrescription,
   isSafeImageDataUrl,
@@ -68,9 +70,42 @@ export function PatientDetailModal({
   onDelete,
   onAddRevisit,
 }: PatientDetailModalProps) {
-  const [selectedNoteIdx, setSelectedNoteIdx] = useState<number | "all">("all");
+  const [selectedNoteState, setSelectedNoteState] = useState<{
+    patientId: string;
+    idx: number | "all";
+  }>({ patientId: patient?.id || "", idx: "all" });
+  const [loadedNotePages, setLoadedNotePages] = useState<
+    Record<string, HandwrittenPage[]>
+  >({});
+  const [loadingNoteRefId, setLoadingNoteRefId] = useState<string | null>(null);
 
   if (!patient) return null;
+
+  const selectedNoteIdx =
+    selectedNoteState.patientId === patient.id ? selectedNoteState.idx : "all";
+
+  function setSelectedNoteIdx(idx: number | "all") {
+    if (!patient) return;
+    setSelectedNoteState({ patientId: patient.id, idx });
+  }
+
+  async function handleLoadNoteRef(noteRefId: string) {
+    if (!patient || loadedNotePages[noteRefId] || loadingNoteRefId === noteRefId) {
+      return;
+    }
+    setLoadingNoteRefId(noteRefId);
+    try {
+      const note = await getHandwrittenNoteById(patient.id, noteRefId);
+      setLoadedNotePages((prev) => ({
+        ...prev,
+        [noteRefId]: note.pages || [],
+      }));
+    } catch {
+      // Keep UI responsive if historical note fetch fails
+    } finally {
+      setLoadingNoteRefId((curr) => (curr === noteRefId ? null : curr));
+    }
+  }
 
   function handlePrint() {
     window.print();
@@ -87,14 +122,22 @@ export function PatientDetailModal({
       prescription?: string;
       chiefComplaints?: string;
       handwrittenNote?: string;
+      noteRefId?: string;
+      notePageCount?: number;
+      pages?: HandwrittenPage[];
     }> = [];
-    const seenImgs = new Set<string>();
+    const seenKeys = new Set<string>();
 
     const rawRevs = patient.noteHistory || [];
     for (let i = 0; i < rawRevs.length; i++) {
       const r = rawRevs[i];
-      if (!r.handwrittenNote) continue;
-      seenImgs.add(r.handwrittenNote);
+      if (!r.handwrittenNote && !r.noteRefId) continue;
+      const dedupeKey = r.noteRefId || r.handwrittenNote!;
+      seenKeys.add(dedupeKey);
+      const resolvedPages = r.noteRefId
+        ? loadedNotePages[r.noteRefId] ||
+          (r.noteRefId === patient.activeNoteId ? patient.handwrittenPages : undefined)
+        : undefined;
       items.push({
         id: r.revisionId || `rev_${i}`,
         label:
@@ -116,13 +159,21 @@ export function PatientDetailModal({
         prescription: r.prescription,
         chiefComplaints: r.chiefComplaints,
         handwrittenNote: r.handwrittenNote,
+        noteRefId: r.noteRefId,
+        notePageCount: r.notePageCount,
+        pages: resolvedPages,
       });
     }
 
     for (let i = 0; i < visits.length; i++) {
       const v = visits[i];
-      if (v.handwrittenNote && !seenImgs.has(v.handwrittenNote)) {
-        seenImgs.add(v.handwrittenNote);
+      const dedupeKey = v.noteRefId || v.handwrittenNote;
+      if (dedupeKey && !seenKeys.has(dedupeKey)) {
+        seenKeys.add(dedupeKey);
+        const resolvedPages = v.noteRefId
+          ? loadedNotePages[v.noteRefId] ||
+            (v.noteRefId === patient.activeNoteId ? patient.handwrittenPages : undefined)
+          : undefined;
         items.push({
           id: v.visitId || `visit_${i}`,
           label: `Visit #${i + 1}`,
@@ -130,11 +181,15 @@ export function PatientDetailModal({
           prescription: v.prescription,
           chiefComplaints: v.chiefComplaints,
           handwrittenNote: v.handwrittenNote,
+          noteRefId: v.noteRefId,
+          notePageCount: v.notePageCount,
+          pages: resolvedPages,
         });
       }
     }
 
-    if (patient.handwrittenNote && !seenImgs.has(patient.handwrittenNote)) {
+    const activeKey = patient.activeNoteId || patient.handwrittenNote;
+    if (activeKey && !seenKeys.has(activeKey)) {
       items.push({
         id: "latest_note",
         label: "Latest Note",
@@ -150,6 +205,11 @@ export function PatientDetailModal({
         prescription: patient.prescription,
         chiefComplaints: patient.chiefComplaints,
         handwrittenNote: patient.handwrittenNote,
+        noteRefId: patient.activeNoteId,
+        notePageCount: patient.notePageCount || patient.handwrittenPages?.length,
+        pages:
+          (patient.activeNoteId ? loadedNotePages[patient.activeNoteId] : undefined) ||
+          patient.handwrittenPages,
       });
     }
 
@@ -415,22 +475,73 @@ export function PatientDetailModal({
                             )}
                           </div>
                         )}
-                        {rev.handwrittenNote &&
-                          isSafeImageDataUrl(rev.handwrittenNote) && (
-                          <figure className="p-3 bg-[#FFFDF9] flex justify-center">
-                            {/* eslint-disable-next-line @next/next/no-img-element */}
-                            <img
-                              src={rev.handwrittenNote}
-                              alt={`${rev.label} handwritten clinical note for ${patient.fullName}`}
-                              className="w-auto max-w-full max-h-[520px] h-auto block object-contain rounded-lg"
-                              style={{
-                                backgroundImage:
-                                  "radial-gradient(rgba(148, 138, 120, 0.38) 1.15px, transparent 1.15px)",
-                                backgroundSize: "24px 24px",
-                              }}
-                            />
-                          </figure>
-                        )}
+                          {rev.pages && rev.pages.length > 0 ? (
+                            <div className="p-3 bg-[#FFFDF9] space-y-3">
+                              {rev.pages.map((pg, pgIdx) =>
+                                pg.imageDataUrl && isSafeImageDataUrl(pg.imageDataUrl) ? (
+                                  <figure key={`${rev.id}_pg_${pg.pageIndex ?? pgIdx}`} className="space-y-1">
+                                    {rev.pages!.length > 1 && (
+                                      <figcaption className="text-[10px] font-mono font-semibold text-[#5C6B62] flex items-center justify-between">
+                                        <span>Page {pgIdx + 1} of {rev.pages!.length}</span>
+                                        <a
+                                          href={pg.imageDataUrl}
+                                          download={`${patient.patientNo || "patient"}_${rev.id}_p${pgIdx + 1}.webp`}
+                                          className="inline-flex items-center gap-1 text-[#0E7C7B] hover:underline"
+                                        >
+                                          <Download className="w-3 h-3" aria-hidden="true" />
+                                          <span>Save Page</span>
+                                        </a>
+                                      </figcaption>
+                                    )}
+                                    {/* eslint-disable-next-line @next/next/no-img-element */}
+                                    <img
+                                      src={pg.imageDataUrl}
+                                      alt={`${rev.label} page ${pgIdx + 1} for ${patient.fullName}`}
+                                      className="w-auto max-w-full max-h-[560px] h-auto block mx-auto object-contain rounded-lg border border-[#E8E1D5]/70"
+                                      style={{
+                                        backgroundImage:
+                                          "radial-gradient(rgba(148, 138, 120, 0.38) 1.15px, transparent 1.15px)",
+                                        backgroundSize: "24px 24px",
+                                      }}
+                                    />
+                                  </figure>
+                                ) : null
+                              )}
+                            </div>
+                          ) : rev.handwrittenNote &&
+                            isSafeImageDataUrl(rev.handwrittenNote) ? (
+                            <figure className="p-3 bg-[#FFFDF9] flex justify-center">
+                              {/* eslint-disable-next-line @next/next/no-img-element */}
+                              <img
+                                src={rev.handwrittenNote}
+                                alt={`${rev.label} handwritten clinical note for ${patient.fullName}`}
+                                className="w-auto max-w-full max-h-[520px] h-auto block object-contain rounded-lg"
+                                style={{
+                                  backgroundImage:
+                                    "radial-gradient(rgba(148, 138, 120, 0.38) 1.15px, transparent 1.15px)",
+                                  backgroundSize: "24px 24px",
+                                }}
+                              />
+                            </figure>
+                          ) : rev.noteRefId ? (
+                            <div className="p-4 flex items-center justify-between gap-2 text-xs text-[#5C6B62] dark:text-[#A3ACA7]">
+                              <span>
+                                Saved multi-page handwritten note
+                                {rev.notePageCount ? ` (${rev.notePageCount} pages)` : ""}
+                              </span>
+                              <button
+                                type="button"
+                                onClick={() => handleLoadNoteRef(rev.noteRefId!)}
+                                disabled={loadingNoteRefId === rev.noteRefId}
+                                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-[#0E7C7B] text-white text-[11px] font-semibold hover:opacity-90 cursor-pointer disabled:opacity-50"
+                              >
+                                {loadingNoteRefId === rev.noteRefId && (
+                                  <Loader2 className="w-3 h-3 animate-spin" aria-hidden="true" />
+                                )}
+                                <span>Load Pages</span>
+                              </button>
+                            </div>
+                          ) : null}
                       </div>
                     ))}
                   </div>

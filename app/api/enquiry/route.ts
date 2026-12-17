@@ -1,12 +1,19 @@
 import { NextResponse } from "next/server";
 import fs from "fs/promises";
 import path from "path";
+import crypto from "node:crypto";
 import {
   auditSecurityEvent,
   checkRateLimitAsync,
   getClientIp,
   timingSafeEqualStrings,
 } from "@/lib/security";
+import {
+  fsListEnquiries,
+  fsSaveEnquiry,
+  isServerFirestoreConfigured,
+  type StoredEnquiryDoc,
+} from "@/lib/server-firestore";
 import { logger } from "@/lib/logger";
 
 const DATA_DIR = path.join(process.cwd(), "data");
@@ -24,7 +31,7 @@ type EnquiryRecord = {
   createdAt: string;
 };
 
-const NAME_RE = /^[A-Za-z\s'-]+$/;
+const NAME_RE = /^[A-Za-z\s'.-]+$/;
 const PHONE_RE = /^\d{10}$/;
 const MAX_MESSAGE_WORDS = 300;
 const MAX_MESSAGE_CHARS = 2000;
@@ -39,7 +46,7 @@ function toIndiaDate(date = new Date()): string {
   });
 }
 
-async function readRecords(): Promise<EnquiryRecord[]> {
+async function readLocalRecords(): Promise<EnquiryRecord[]> {
   try {
     const raw = await fs.readFile(ENQUIRIES_FILE, "utf8");
     const parsed = JSON.parse(raw);
@@ -59,6 +66,16 @@ function isENOENT(error: unknown): error is NodeJS.ErrnoException {
     (error as NodeJS.ErrnoException).code === "ENOENT"
   );
 }
+
+function isReadOnlyFsError(error: unknown): error is NodeJS.ErrnoException {
+  if (typeof error !== "object" || error === null || !("code" in error)) {
+    return false;
+  }
+  const code = (error as NodeJS.ErrnoException).code;
+  return code === "EROFS" || code === "EACCES" || code === "EPERM";
+}
+
+class StorageUnavailableError extends Error {}
 
 function withLock<T>(fn: () => Promise<T>): Promise<T> {
   const job = writeQueue.then(() => fn());
@@ -123,7 +140,7 @@ function validateBody(body: unknown): {
   return { name: trimmedName, phone: trimmedPhone, message: trimmedMessage };
 }
 
-function generatePatientNo(records: EnquiryRecord[], dateKey: string): string {
+function generatePatientNo(records: Array<{ date: string }>, dateKey: string): string {
   let count = 1;
   for (let i = 0; i < records.length; i++) {
     if (records[i].date === dateKey) {
@@ -153,29 +170,69 @@ export async function POST(request: Request) {
 
     const now = new Date();
     const date = toIndiaDate(now);
+    const createdAt = now.toISOString();
 
-    const record = await withLock(async () => {
-      if (!isDataDirEnsured) {
-        await fs.mkdir(DATA_DIR, { recursive: true });
-        isDataDirEnsured = true;
-      }
-      const records = await readRecords();
-      const patientNo = generatePatientNo(records, date);
-      const newRecord: EnquiryRecord = {
+    if (isServerFirestoreConfigured()) {
+      const existing = await fsListEnquiries();
+      const patientNo = generatePatientNo(existing, date);
+      const doc: StoredEnquiryDoc = {
+        id: `enq_${now.getTime()}_${crypto.randomBytes(4).toString("hex")}`,
         name,
         phone,
         message,
         patientNo,
         date,
-        createdAt: now.toISOString(),
+        createdAt,
       };
-      records.push(newRecord);
-      const bounded =
-        records.length > MAX_ENQUIRY_RECORDS
-          ? records.slice(-MAX_ENQUIRY_RECORDS)
-          : records;
-      await fs.writeFile(ENQUIRIES_FILE, JSON.stringify(bounded, null, 2));
-      return newRecord;
+      await fsSaveEnquiry(doc);
+      const record: EnquiryRecord = {
+        name: doc.name,
+        phone: doc.phone,
+        message: doc.message,
+        patientNo: doc.patientNo,
+        date: doc.date,
+        createdAt: doc.createdAt,
+      };
+      return NextResponse.json({ ok: true, record });
+    }
+
+    if (process.env.VERCEL) {
+      throw new StorageUnavailableError(
+        "Enquiry persistence is unavailable in this environment"
+      );
+    }
+
+    const record = await withLock(async () => {
+      try {
+        if (!isDataDirEnsured) {
+          await fs.mkdir(DATA_DIR, { recursive: true });
+          isDataDirEnsured = true;
+        }
+        const records = await readLocalRecords();
+        const patientNo = generatePatientNo(records, date);
+        const newRecord: EnquiryRecord = {
+          name,
+          phone,
+          message,
+          patientNo,
+          date,
+          createdAt,
+        };
+        records.push(newRecord);
+        const bounded =
+          records.length > MAX_ENQUIRY_RECORDS
+            ? records.slice(-MAX_ENQUIRY_RECORDS)
+            : records;
+        await fs.writeFile(ENQUIRIES_FILE, JSON.stringify(bounded, null, 2));
+        return newRecord;
+      } catch (err) {
+        if (isReadOnlyFsError(err)) {
+          throw new StorageUnavailableError(
+            "Local filesystem is read-only and Firestore is not configured"
+          );
+        }
+        throw err;
+      }
     });
 
     return NextResponse.json({ ok: true, record });
@@ -184,6 +241,13 @@ export async function POST(request: Request) {
       return NextResponse.json(
         { ok: false, error: error.message },
         { status: 400 }
+      );
+    }
+    if (error instanceof StorageUnavailableError) {
+      logger.error("Enquiry storage unavailable", "enquiry", error);
+      return NextResponse.json(
+        { ok: false, error: "Enquiry service is temporarily unavailable" },
+        { status: 503 }
       );
     }
     logger.error("Failed to save enquiry", "enquiry", error);
@@ -213,7 +277,9 @@ export async function GET(request: Request) {
       );
     }
 
-    const records = await readRecords();
+    const records: Array<{ createdAt?: string }> = isServerFirestoreConfigured()
+      ? await fsListEnquiries()
+      : await readLocalRecords();
     const byDay: Record<string, number> = {};
     for (const record of records) {
       const key = record.createdAt?.slice(0, 10) ?? "unknown";

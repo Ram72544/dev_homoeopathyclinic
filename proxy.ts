@@ -110,6 +110,9 @@ export async function proxy(request: NextRequest) {
   const requestHeaders = new Headers(request.headers);
   requestHeaders.set("x-nonce", nonce);
   requestHeaders.set("Content-Security-Policy", cspHeaderValue);
+  if (isAdminPage) {
+    requestHeaders.set("x-admin-pathname", pathname);
+  }
 
   const response = NextResponse.next({
     request: {
@@ -128,9 +131,13 @@ export async function proxy(request: NextRequest) {
 
 export const config = {
   matcher: [
+    // Always enforce auth, security headers, and nonces on /admin/* and /api/admin/*
+    // even when next-router-prefetch or purpose: prefetch headers are sent.
+    "/admin/:path*",
+    "/api/admin/:path*",
     {
       source:
-        "/((?!_next/static|_next/image|favicon.ico|books/|logo-.*\\.png|pdf\\.worker\\.min\\.mjs|robots\\.txt|sitemap\\.xml).*)",
+        "/((?!_next/static|_next/image|favicon.ico|books/|logo-.*\\.png|pdf\\.worker\\.min\\.mjs|robots\\.txt|sitemap\\.xml|admin(?:/|$)|api/admin(?:/|$)).*)",
       missing: [
         { type: "header", key: "next-router-prefetch" },
         { type: "header", key: "purpose", value: "prefetch" },

@@ -5,6 +5,7 @@ import type {
   NoteRevision,
   PatientRecord,
 } from "./patient-types";
+import { getLocalDateISO } from "./local-date";
 
 const SAFE_IMAGE_DATA_URL_RE =
   /^data:image\/(?:png|jpeg|jpg|webp);base64,[A-Za-z0-9+/=]+$/i;
@@ -54,6 +55,11 @@ function cleanNoteRevision(rev: NoteRevision): NoteRevision {
   if (rev.chiefComplaints) out.chiefComplaints = rev.chiefComplaints;
   if (rev.diagnosis) out.diagnosis = rev.diagnosis;
   if (rev.prescription) out.prescription = rev.prescription;
+  if (rev.noteRefId) {
+    out.noteRefId = rev.noteRefId;
+    if (typeof rev.notePageCount === "number") out.notePageCount = rev.notePageCount;
+    return out;
+  }
   if (rev.handwrittenNote) out.handwrittenNote = rev.handwrittenNote;
   if (rev.handwrittenStrokes) out.handwrittenStrokes = rev.handwrittenStrokes;
   return out;
@@ -67,11 +73,15 @@ export function buildInitialNoteHistory(
     | "chiefComplaints"
     | "diagnosis"
     | "prescription"
+    | "activeNoteId"
+    | "notePageCount"
     | "handwrittenNote"
     | "handwrittenStrokes"
   >
 ): NoteRevision[] {
+  const hasNoteRef = Boolean(patient.activeNoteId);
   if (
+    !hasNoteRef &&
     !patient.handwrittenNote &&
     !patient.handwrittenStrokes &&
     !patient.chiefComplaints &&
@@ -83,43 +93,54 @@ export function buildInitialNoteHistory(
     cleanNoteRevision({
       revisionId: `rev_init_${Date.now()}`,
       savedAt: patient.createdAt || new Date().toISOString(),
-      visitDate: patient.visitDate || new Date().toISOString().slice(0, 10),
+      visitDate: patient.visitDate || getLocalDateISO(),
       type: "initial",
       label: "Initial Consultation Note",
       chiefComplaints: patient.chiefComplaints,
       diagnosis: patient.diagnosis,
       prescription: patient.prescription,
-      handwrittenNote: patient.handwrittenNote || undefined,
-      handwrittenStrokes: patient.handwrittenStrokes || undefined,
+      noteRefId: patient.activeNoteId || undefined,
+      notePageCount: patient.activeNoteId ? patient.notePageCount : undefined,
+      handwrittenNote: patient.activeNoteId ? undefined : patient.handwrittenNote || undefined,
+      handwrittenStrokes: patient.activeNoteId ? undefined : patient.handwrittenStrokes || undefined,
     }),
   ];
+}
+
+export interface NoteStorageMeta {
+  activeNoteId?: string;
+  notePageCount?: number;
+  noteChanged?: boolean;
+  clearedNote?: boolean;
 }
 
 export function mergePatientUpdateWithHistory(
   existing: PatientRecord,
   updateData: Partial<PatientRecord> & { visitNotes?: string },
   isRevisit: boolean,
-  nowIso: string
+  nowIso: string,
+  noteMeta?: NoteStorageMeta
 ): PatientRecord {
-  const visitDate = updateData.visitDate || existing.visitDate || nowIso.slice(0, 10);
+  const visitDate = updateData.visitDate || existing.visitDate || getLocalDateISO(new Date(nowIso));
 
   // Backfill noteHistory if existing patient was recorded before revision tracking
   let history: NoteRevision[] = Array.isArray(existing.noteHistory)
-    ? [...existing.noteHistory]
+    ? existing.noteHistory.map(cleanNoteRevision)
     : [];
   if (history.length === 0) {
     history = buildInitialNoteHistory(existing);
   }
 
-  // Also ensure any existing visitHistory items with handwritten notes aren't forgotten
-  const nextHandwrittenNote =
-    "handwrittenNote" in updateData
-      ? updateData.handwrittenNote || undefined
-      : existing.handwrittenNote || undefined;
-  const nextHandwrittenStrokes =
-    "handwrittenStrokes" in updateData
-      ? updateData.handwrittenStrokes || undefined
-      : existing.handwrittenStrokes || undefined;
+  const nextActiveNoteId = noteMeta
+    ? noteMeta.clearedNote
+      ? undefined
+      : noteMeta.activeNoteId ?? existing.activeNoteId
+    : existing.activeNoteId;
+  const nextNotePageCount = noteMeta
+    ? noteMeta.clearedNote
+      ? 0
+      : noteMeta.notePageCount ?? existing.notePageCount
+    : existing.notePageCount;
 
   const nextComplaints =
     updateData.chiefComplaints ?? existing.chiefComplaints ?? "";
@@ -127,13 +148,16 @@ export function mergePatientUpdateWithHistory(
   const nextPrescription = updateData.prescription ?? existing.prescription ?? "";
 
   const noteChanged =
-    nextHandwrittenNote !== (existing.handwrittenNote || undefined) ||
-    nextHandwrittenStrokes !== (existing.handwrittenStrokes || undefined) ||
+    Boolean(noteMeta?.noteChanged) ||
+    Boolean(noteMeta?.clearedNote && existing.activeNoteId) ||
     nextComplaints !== (existing.chiefComplaints || "") ||
     nextDiagnosis !== (existing.diagnosis || "") ||
     nextPrescription !== (existing.prescription || "");
 
   if (isRevisit) {
+    const visitNoteRefId = noteMeta?.clearedNote ? undefined : noteMeta?.activeNoteId;
+    const visitNotePageCount = visitNoteRefId ? noteMeta?.notePageCount : undefined;
+
     const newVisit: ClinicalVisit = {
       visitId: `v_${Date.now()}`,
       visitDate,
@@ -141,14 +165,12 @@ export function mergePatientUpdateWithHistory(
       diagnosis: nextDiagnosis || existing.diagnosis,
       prescription: nextPrescription || existing.prescription,
       notes: updateData.visitNotes || "",
-      handwrittenNote: nextHandwrittenNote,
-      handwrittenStrokes: nextHandwrittenStrokes,
+      ...(visitNoteRefId ? { noteRefId: visitNoteRefId, notePageCount: visitNotePageCount } : {}),
       extraFreeformNotes: updateData.extraFreeformNotes,
       nextFollowUpDate: updateData.nextFollowUpDate,
       recordedAt: nowIso,
     };
 
-    const revCount = history.length + 1;
     history.push(
       cleanNoteRevision({
         revisionId: `rev_${Date.now()}`,
@@ -159,28 +181,35 @@ export function mergePatientUpdateWithHistory(
         chiefComplaints: nextComplaints,
         diagnosis: nextDiagnosis,
         prescription: nextPrescription,
-        handwrittenNote: nextHandwrittenNote,
-        handwrittenStrokes: nextHandwrittenStrokes,
+        noteRefId: visitNoteRefId,
+        notePageCount: visitNotePageCount,
       })
     );
 
-    // Trim oldest stroke vectors if history grows large (keeps all PNG snapshots intact up to 16 entries)
-    if (history.length > 16) {
-      history = history.slice(-16);
+    if (history.length > 50) {
+      history = history.slice(-50);
     }
-    void revCount;
 
     const updatedHistory = existing.visitHistory
       ? [...existing.visitHistory, newVisit]
       : [newVisit];
 
     const safeUpdates = pickSafeUpdateFields(updateData);
+    const hasAnyNote = Boolean(
+      nextActiveNoteId ||
+        history.some((n) => Boolean(n.noteRefId || n.handwrittenNote || n.handwrittenStrokes)) ||
+        updatedHistory.some((v) => Boolean(v.noteRefId || v.handwrittenNote || v.handwrittenStrokes))
+    );
 
     return {
       ...existing,
       ...safeUpdates,
-      handwrittenNote: nextHandwrittenNote ?? existing.handwrittenNote,
-      handwrittenStrokes: nextHandwrittenStrokes ?? existing.handwrittenStrokes,
+      handwrittenNote: undefined,
+      handwrittenStrokes: undefined,
+      handwrittenPages: undefined,
+      activeNoteId: nextActiveNoteId,
+      notePageCount: nextNotePageCount,
+      hasHandwrittenNote: hasAnyNote,
       totalVisits: (existing.totalVisits || 1) + 1,
       visitHistory: updatedHistory,
       noteHistory: history.map(cleanNoteRevision),
@@ -191,7 +220,7 @@ export function mergePatientUpdateWithHistory(
   // General Edit Details: preserve previous note revision whenever notes/prescription changed
   if (
     noteChanged &&
-    (nextHandwrittenNote || nextComplaints || nextPrescription)
+    (nextActiveNoteId || nextComplaints || nextPrescription)
   ) {
     const revNum = history.length + 1;
     history.push(
@@ -204,22 +233,33 @@ export function mergePatientUpdateWithHistory(
         chiefComplaints: nextComplaints,
         diagnosis: nextDiagnosis,
         prescription: nextPrescription,
-        handwrittenNote: nextHandwrittenNote,
-        handwrittenStrokes: nextHandwrittenStrokes,
+        noteRefId: nextActiveNoteId,
+        notePageCount: nextActiveNoteId ? nextNotePageCount : undefined,
       })
     );
-    if (history.length > 16) {
-      history = history.slice(-16);
+    if (history.length > 50) {
+      history = history.slice(-50);
     }
   }
 
   const safeUpdates = pickSafeUpdateFields(updateData);
+  const hasAnyNote = Boolean(
+    nextActiveNoteId ||
+      history.some((n) => Boolean(n.noteRefId || n.handwrittenNote || n.handwrittenStrokes)) ||
+      (existing.visitHistory || []).some((v) =>
+        Boolean(v.noteRefId || v.handwrittenNote || v.handwrittenStrokes)
+      )
+  );
 
   return {
     ...existing,
     ...safeUpdates,
-    handwrittenNote: nextHandwrittenNote,
-    handwrittenStrokes: nextHandwrittenStrokes,
+    handwrittenNote: undefined,
+    handwrittenStrokes: undefined,
+    handwrittenPages: undefined,
+    activeNoteId: nextActiveNoteId,
+    notePageCount: nextNotePageCount,
+    hasHandwrittenNote: hasAnyNote,
     noteHistory: history.map(cleanNoteRevision),
     updatedAt: nowIso,
   };

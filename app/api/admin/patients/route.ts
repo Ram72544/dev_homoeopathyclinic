@@ -11,8 +11,9 @@ import {
   verifySameOrigin,
 } from "@/lib/security";
 import { logger } from "@/lib/logger";
-import { PatientRecord, ClinicalVisit } from "@/lib/patient-types";
+import { PatientRecord, ClinicalVisit, HandwrittenPage } from "@/lib/patient-types";
 import { INITIAL_SAMPLE_PATIENTS } from "@/lib/sample-patients";
+import { getLocalDateISO } from "@/lib/local-date";
 import {
   buildInitialNoteHistory,
   mergePatientUpdateWithHistory,
@@ -21,13 +22,18 @@ import {
   isSafeImageDataUrl,
 } from "@/lib/patient-history";
 import {
+  decryptField,
   decryptPatientRecord,
+  encryptField,
   encryptPatientRecord,
 } from "@/lib/field-crypto";
 import {
+  FirestoreError,
   fsDeletePatient,
+  fsGetHandwrittenNote,
   fsGetPatient,
   fsListPatients,
+  fsSaveHandwrittenNote,
   fsSavePatient,
   isServerFirestoreConfigured,
 } from "@/lib/server-firestore";
@@ -36,6 +42,7 @@ const DATA_DIR = process.env.VERCEL
   ? path.join("/tmp", "clinic-data")
   : path.join(process.cwd(), "data");
 const PATIENTS_FILE = path.join(DATA_DIR, "patients.json");
+const HANDWRITTEN_DIR = path.join(DATA_DIR, "handwritten-notes");
 
 let isDataDirEnsured = false;
 let writeQueue: Promise<unknown> = Promise.resolve();
@@ -63,6 +70,19 @@ const handwrittenNoteSchema = z
   .optional()
   .default("");
 
+const handwrittenPageSchema = z.object({
+  pageIndex: z.number().int().min(0).max(49),
+  imageDataUrl: z
+    .string()
+    .max(2_000_000)
+    .refine(
+      (v) => v === "" || isSafeImageDataUrl(v),
+      "Invalid handwritten page image format"
+    )
+    .optional(),
+  strokesJson: z.string().max(1_000_000).optional(),
+});
+
 const patientPayloadBase = {
   age: z
     .union([z.number().min(0).max(150), z.string().trim().max(20)])
@@ -81,7 +101,8 @@ const patientPayloadBase = {
   nextFollowUpDate: z.string().trim().max(30).optional().default(""),
   visitNotes: z.string().trim().max(2000).optional().default(""),
   handwrittenNote: handwrittenNoteSchema,
-  handwrittenStrokes: z.string().max(2_000_000).optional().default(""),
+  handwrittenStrokes: z.string().max(4_000_000).optional().default(""),
+  handwrittenPages: z.array(handwrittenPageSchema).max(20).optional(),
   extraFreeformNotes: extraFreeformSchema,
 };
 
@@ -141,10 +162,17 @@ async function writeLocalPatients(records: PatientRecord[]): Promise<void> {
 
 function projectPatientSummary(p: PatientRecord): PatientRecord {
   const hasNote = Boolean(
-    p.handwrittenNote ||
+    p.hasHandwrittenNote ||
+      p.activeNoteId ||
+      (p.notePageCount && p.notePageCount > 0) ||
+      p.handwrittenNote ||
       p.handwrittenStrokes ||
-      p.noteHistory?.some((n) => Boolean(n.handwrittenNote || n.handwrittenStrokes)) ||
-      p.visitHistory?.some((v) => Boolean(v.handwrittenNote || v.handwrittenStrokes))
+      p.noteHistory?.some((n) =>
+        Boolean(n.noteRefId || n.handwrittenNote || n.handwrittenStrokes)
+      ) ||
+      p.visitHistory?.some((v) =>
+        Boolean(v.noteRefId || v.handwrittenNote || v.handwrittenStrokes)
+      )
   );
   return {
     id: p.id,
@@ -154,7 +182,7 @@ function projectPatientSummary(p: PatientRecord): PatientRecord {
     dob: p.dob,
     gender: p.gender,
     phone: p.phone,
-    address: "",
+    address: p.address || "",
     chiefComplaints: p.chiefComplaints || "",
     visitDate: p.visitDate,
     diagnosis: p.diagnosis || "",
@@ -162,10 +190,121 @@ function projectPatientSummary(p: PatientRecord): PatientRecord {
     nextFollowUpDate: p.nextFollowUpDate,
     totalVisits: p.visitHistory?.length || p.totalVisits || 1,
     visitHistory: [],
+    activeNoteId: p.activeNoteId,
+    notePageCount: p.notePageCount,
     hasHandwrittenNote: hasNote,
     createdAt: p.createdAt,
     updatedAt: p.updatedAt,
   };
+}
+
+interface LocalStoredNote {
+  noteId: string;
+  patientId: string;
+  pageCount: number;
+  pages: HandwrittenPage[];
+  updatedAt: string;
+}
+
+function getLocalNoteFile(patientId: string, noteId: string): string {
+  const safePid = patientId.replace(/[^a-zA-Z0-9_-]/g, "_");
+  const safeNid = noteId.replace(/[^a-zA-Z0-9_-]/g, "_");
+  return path.join(HANDWRITTEN_DIR, safePid, `${safeNid}.json`);
+}
+
+async function saveLocalHandwrittenNote(
+  patientId: string,
+  noteId: string,
+  pages: HandwrittenPage[],
+  updatedAt: string
+): Promise<void> {
+  const filePath = getLocalNoteFile(patientId, noteId);
+  await fs.mkdir(path.dirname(filePath), { recursive: true });
+  const encryptedPages = pages.map((pg, idx) => ({
+    pageIndex: Number.isFinite(pg.pageIndex) ? pg.pageIndex : idx,
+    imageDataUrl: pg.imageDataUrl ? encryptField(pg.imageDataUrl) : undefined,
+    strokesJson: pg.strokesJson ? encryptField(pg.strokesJson) : undefined,
+  }));
+  const payload: LocalStoredNote = {
+    noteId,
+    patientId,
+    pageCount: encryptedPages.length,
+    pages: encryptedPages,
+    updatedAt,
+  };
+  await fs.writeFile(filePath, JSON.stringify(payload, null, 2));
+}
+
+async function readLocalHandwrittenNote(
+  patientId: string,
+  noteId: string
+): Promise<LocalStoredNote | null> {
+  try {
+    const raw = await fs.readFile(getLocalNoteFile(patientId, noteId), "utf8");
+    const parsed = JSON.parse(raw) as LocalStoredNote;
+    if (!parsed || !Array.isArray(parsed.pages)) return null;
+    return {
+      ...parsed,
+      pages: parsed.pages.map((pg, idx) => ({
+        pageIndex: Number.isFinite(pg.pageIndex) ? pg.pageIndex : idx,
+        imageDataUrl: pg.imageDataUrl ? decryptField(pg.imageDataUrl) : undefined,
+        strokesJson: pg.strokesJson ? decryptField(pg.strokesJson) : undefined,
+      })),
+    };
+  } catch (error) {
+    if (isENOENT(error)) return null;
+    throw error;
+  }
+}
+
+async function deleteLocalHandwrittenNotes(patientId: string): Promise<void> {
+  const safePid = patientId.replace(/[^a-zA-Z0-9_-]/g, "_");
+  const dir = path.join(HANDWRITTEN_DIR, safePid);
+  await fs.rm(dir, { recursive: true, force: true }).catch(() => undefined);
+}
+
+function normalizeIncomingPages(data: {
+  handwrittenPages?: HandwrittenPage[];
+  handwrittenNote?: string;
+  handwrittenStrokes?: string;
+}): HandwrittenPage[] {
+  if (Array.isArray(data.handwrittenPages) && data.handwrittenPages.length > 0) {
+    return data.handwrittenPages
+      .map((p, idx) => ({
+        pageIndex: Number.isFinite(p.pageIndex) ? p.pageIndex : idx,
+        imageDataUrl: p.imageDataUrl || undefined,
+        strokesJson: p.strokesJson || undefined,
+      }))
+      .filter((p) => Boolean(p.imageDataUrl || p.strokesJson));
+  }
+  if (data.handwrittenNote || data.handwrittenStrokes) {
+    return [
+      {
+        pageIndex: 0,
+        imageDataUrl: data.handwrittenNote || undefined,
+        strokesJson: data.handwrittenStrokes || undefined,
+      },
+    ];
+  }
+  return [];
+}
+
+function buildErrorResponse(error: unknown, fallbackMessage: string) {
+  if (error instanceof FirestoreError && error.isPayloadTooLarge) {
+    return NextResponse.json(
+      {
+        ok: false,
+        error:
+          error.message ||
+          "Handwritten note exceeds per-page storage limit. Split notes across additional pages or reduce strokes.",
+      },
+      { status: 413, headers: ADMIN_NO_STORE_HEADERS }
+    );
+  }
+  return NextResponse.json(
+    { ok: false, error: fallbackMessage },
+    { status: 500, headers: ADMIN_NO_STORE_HEADERS }
+  );
 }
 
 async function checkAuth(): Promise<boolean> {
@@ -195,6 +334,7 @@ export async function GET(request: Request) {
 
     const { searchParams } = new URL(request.url);
     const singleId = searchParams.get("id")?.trim();
+    const noteIdParam = searchParams.get("noteId")?.trim();
     const exportMode = searchParams.get("export")?.trim();
     const useFirestore = isServerFirestoreConfigured();
     const source = useFirestore ? "firestore" : "local-api";
@@ -206,6 +346,29 @@ export async function GET(request: Request) {
           { status: 400, headers: ADMIN_NO_STORE_HEADERS }
         );
       }
+
+      if (noteIdParam) {
+        if (noteIdParam.length > 128) {
+          return NextResponse.json(
+            { ok: false, error: "Invalid Note ID" },
+            { status: 400, headers: ADMIN_NO_STORE_HEADERS }
+          );
+        }
+        const storedNote = useFirestore
+          ? await fsGetHandwrittenNote(singleId, noteIdParam)
+          : await readLocalHandwrittenNote(singleId, noteIdParam);
+        if (!storedNote) {
+          return NextResponse.json(
+            { ok: false, error: "Handwritten note not found" },
+            { status: 404, headers: ADMIN_NO_STORE_HEADERS }
+          );
+        }
+        return NextResponse.json(
+          { ok: true, note: storedNote, source },
+          { headers: ADMIN_NO_STORE_HEADERS }
+        );
+      }
+
       const found = useFirestore
         ? await fsGetPatient(singleId)
         : await withLock(async () => {
@@ -220,13 +383,44 @@ export async function GET(request: Request) {
         );
       }
 
+      // Hydrate active multi-page note if stored in subcollection / local store
+      const hydrated: PatientRecord = { ...found };
+      if (found.activeNoteId) {
+        const storedNote = useFirestore
+          ? await fsGetHandwrittenNote(singleId, found.activeNoteId)
+          : await readLocalHandwrittenNote(singleId, found.activeNoteId);
+        if (storedNote && storedNote.pages.length > 0) {
+          hydrated.handwrittenPages = storedNote.pages.map((pg, idx) => ({
+            pageIndex: Number.isFinite(pg.pageIndex) ? pg.pageIndex : idx,
+            imageDataUrl: pg.imageDataUrl,
+            strokesJson: pg.strokesJson,
+          }));
+          if (!hydrated.handwrittenNote) {
+            hydrated.handwrittenNote = storedNote.pages.find((pg) => pg.imageDataUrl)?.imageDataUrl;
+          }
+          if (!hydrated.handwrittenStrokes) {
+            hydrated.handwrittenStrokes =
+              storedNote.pages.length === 1
+                ? storedNote.pages[0].strokesJson
+                : JSON.stringify({
+                    format: "multipage-v1",
+                    pages: hydrated.handwrittenPages.map((pg) => ({
+                      pageIndex: pg.pageIndex,
+                      strokesJson: pg.strokesJson,
+                      imageDataUrl: pg.strokesJson ? undefined : pg.imageDataUrl,
+                    })),
+                  });
+          }
+        }
+      }
+
       auditSecurityEvent("PATIENT_DETAIL_READ", {
         ip,
         patientId: singleId,
         source,
       });
       return NextResponse.json(
-        { ok: true, patient: found, source },
+        { ok: true, patient: hydrated, source },
         { headers: ADMIN_NO_STORE_HEADERS }
       );
     }
@@ -304,6 +498,7 @@ export async function GET(request: Request) {
     );
     const start = (page - 1) * limit;
     const projected = patients.slice(start, start + limit).map(projectPatientSummary);
+    const hasMore = start + projected.length < patients.length;
 
     auditSecurityEvent("PATIENT_LIST", {
       ip,
@@ -320,6 +515,8 @@ export async function GET(request: Request) {
         total: patients.length,
         page,
         limit,
+        hasMore,
+        nextPage: hasMore ? page + 1 : null,
         source,
       },
       { headers: ADMIN_NO_STORE_HEADERS }
@@ -382,12 +579,20 @@ export async function POST(request: Request) {
     const patientPrescription = data.prescription || "Under observation";
 
     const nowIso = new Date().toISOString();
-    const recordVisitDate = data.visitDate || nowIso.slice(0, 10);
+    const recordVisitDate = data.visitDate || getLocalDateISO(new Date(nowIso));
     const useFirestore = isServerFirestoreConfigured();
+    const incomingPages = normalizeIncomingPages(data);
+    const hasIncomingNote = incomingPages.length > 0;
 
-    const buildRecord = (existingList: PatientRecord[]): PatientRecord => {
+    const buildRecord = (existingList: PatientRecord[]): {
+      patient: PatientRecord;
+      noteId?: string;
+    } => {
       const patientNo = generateNextPatientNo(existingList);
       const id = `pt_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`;
+      const noteId = hasIncomingNote
+        ? `note_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`
+        : undefined;
 
       const initialVisit: ClinicalVisit = {
         visitId: `v_${Date.now()}`,
@@ -396,14 +601,13 @@ export async function POST(request: Request) {
         diagnosis: patientDiagnosis,
         prescription: patientPrescription,
         notes: data.visitNotes,
-        handwrittenNote: data.handwrittenNote || undefined,
-        handwrittenStrokes: data.handwrittenStrokes || undefined,
+        ...(noteId ? { noteRefId: noteId, notePageCount: incomingPages.length } : {}),
         extraFreeformNotes: data.extraFreeformNotes || undefined,
         nextFollowUpDate: data.nextFollowUpDate || undefined,
         recordedAt: nowIso,
       };
 
-      return {
+      const patient: PatientRecord = {
         id,
         patientNo,
         fullName: data.fullName,
@@ -416,8 +620,9 @@ export async function POST(request: Request) {
         chiefComplaints: patientComplaints,
         pastMedicalHistory: data.pastMedicalHistory || "",
         allergies: data.allergies || "",
-        handwrittenNote: data.handwrittenNote || undefined,
-        handwrittenStrokes: data.handwrittenStrokes || undefined,
+        activeNoteId: noteId,
+        notePageCount: noteId ? incomingPages.length : 0,
+        hasHandwrittenNote: Boolean(noteId),
         extraFreeformNotes: data.extraFreeformNotes || undefined,
         noteHistory: buildInitialNoteHistory({
           visitDate: recordVisitDate,
@@ -425,8 +630,8 @@ export async function POST(request: Request) {
           chiefComplaints: patientComplaints,
           diagnosis: patientDiagnosis,
           prescription: patientPrescription,
-          handwrittenNote: data.handwrittenNote || undefined,
-          handwrittenStrokes: data.handwrittenStrokes || undefined,
+          activeNoteId: noteId,
+          notePageCount: noteId ? incomingPages.length : undefined,
         }),
         visitDate: recordVisitDate,
         diagnosis: patientDiagnosis,
@@ -437,18 +642,26 @@ export async function POST(request: Request) {
         createdAt: nowIso,
         updatedAt: nowIso,
       };
+
+      return { patient, noteId };
     };
 
     const newPatient = useFirestore
       ? await (async () => {
           const existing = await fsListPatients();
-          const patient = buildRecord(existing);
+          const { patient, noteId } = buildRecord(existing);
+          if (noteId) {
+            await fsSaveHandwrittenNote(patient.id, noteId, incomingPages, nowIso);
+          }
           await fsSavePatient(patient);
           return patient;
         })()
       : await withLock(async () => {
           const records = await readLocalPatients();
-          const patient = buildRecord(records);
+          const { patient, noteId } = buildRecord(records);
+          if (noteId) {
+            await saveLocalHandwrittenNote(patient.id, noteId, incomingPages, nowIso);
+          }
           records.unshift(patient);
           await writeLocalPatients(records);
           return patient;
@@ -470,10 +683,7 @@ export async function POST(request: Request) {
     );
   } catch (error) {
     logger.error("Failed to create patient", "admin-patients", error);
-    return NextResponse.json(
-      { ok: false, error: "Failed to create patient" },
-      { status: 500, headers: ADMIN_NO_STORE_HEADERS }
-    );
+    return buildErrorResponse(error, "Failed to create patient");
   }
 }
 
@@ -521,17 +731,57 @@ export async function PUT(request: Request) {
     const { id, isRevisit, ...updateData } = parsed.data;
     const nowIso = new Date().toISOString();
     const useFirestore = isServerFirestoreConfigured();
+    const notePayloadProvided =
+      "handwrittenPages" in (rawBody as Record<string, unknown>) ||
+      "handwrittenNote" in (rawBody as Record<string, unknown>) ||
+      "handwrittenStrokes" in (rawBody as Record<string, unknown>);
+    const incomingPages = normalizeIncomingPages(updateData);
+
+    const prepareMergedPatient = async (
+      existing: PatientRecord
+    ): Promise<PatientRecord> => {
+      let noteMeta: {
+        activeNoteId?: string;
+        notePageCount?: number;
+        noteChanged?: boolean;
+        clearedNote?: boolean;
+      } | undefined;
+
+      if (notePayloadProvided) {
+        if (incomingPages.length > 0) {
+          const noteId = `note_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`;
+          if (useFirestore) {
+            await fsSaveHandwrittenNote(existing.id, noteId, incomingPages, nowIso);
+          } else {
+            await saveLocalHandwrittenNote(existing.id, noteId, incomingPages, nowIso);
+          }
+          noteMeta = {
+            activeNoteId: noteId,
+            notePageCount: incomingPages.length,
+            noteChanged: true,
+          };
+        } else {
+          noteMeta = {
+            clearedNote: true,
+            noteChanged: Boolean(existing.activeNoteId || existing.handwrittenNote),
+          };
+        }
+      }
+
+      return mergePatientUpdateWithHistory(
+        existing,
+        updateData,
+        Boolean(isRevisit),
+        nowIso,
+        noteMeta
+      );
+    };
 
     const updatedPatient = useFirestore
       ? await (async () => {
           const existing = await fsGetPatient(id);
           if (!existing) return null;
-          const merged = mergePatientUpdateWithHistory(
-            existing,
-            updateData,
-            Boolean(isRevisit),
-            nowIso
-          );
+          const merged = await prepareMergedPatient(existing);
           await fsSavePatient(merged);
           return merged;
         })()
@@ -539,12 +789,7 @@ export async function PUT(request: Request) {
           const records = await readLocalPatients();
           const index = records.findIndex((p) => p.id === id);
           if (index === -1) return null;
-          records[index] = mergePatientUpdateWithHistory(
-            records[index],
-            updateData,
-            Boolean(isRevisit),
-            nowIso
-          );
+          records[index] = await prepareMergedPatient(records[index]);
           await writeLocalPatients(records);
           return records[index];
         });
@@ -573,10 +818,7 @@ export async function PUT(request: Request) {
     );
   } catch (error) {
     logger.error("Failed to update patient", "admin-patients", error);
-    return NextResponse.json(
-      { ok: false, error: "Failed to update patient" },
-      { status: 500, headers: ADMIN_NO_STORE_HEADERS }
-    );
+    return buildErrorResponse(error, "Failed to update patient");
   }
 }
 
@@ -628,6 +870,7 @@ export async function DELETE(request: Request) {
           if (filtered.length === records.length) {
             return false;
           }
+          await deleteLocalHandwrittenNotes(id);
           await writeLocalPatients(filtered);
           return true;
         });

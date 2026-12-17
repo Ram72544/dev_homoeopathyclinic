@@ -144,7 +144,8 @@ export function StudyReader({ initialBookId }: { initialBookId?: string }) {
     emptyStudyBookState(STUDY_BOOKS[0].id)
   );
   const [undoStates, setUndoStates] = useState<StudyBookState[]>([]);
-  const [saveStatus, setSaveStatus] = useState<"idle" | "saving" | "saved">("idle");
+  const [saveStatus, setSaveStatus] = useState<"idle" | "saving" | "saved" | "error">("idle");
+  const [saveErrorMsg, setSaveErrorMsg] = useState<string | null>(null);
   const [isExportingPdf, setIsExportingPdf] = useState<boolean>(false);
 
   // Selection highlight prompt
@@ -164,6 +165,8 @@ export function StudyReader({ initialBookId }: { initialBookId?: string }) {
     bookId: string;
     pages: Array<{ page: number; text: string; lower: string; heading: string }>;
   } | null>(null);
+  const indexAbortRef = useRef<AbortController | null>(null);
+  const searchGenerationRef = useRef<number>(0);
 
   // Upload state
   const [isUploading, setIsUploading] = useState<boolean>(false);
@@ -238,31 +241,48 @@ export function StudyReader({ initialBookId }: { initialBookId?: string }) {
   }, [initialBookId]);
 
   // Persist helper (localStorage immediately + debounced Firestore PUT)
-  const scheduleSaveState = useCallback((nextState: StudyBookState) => {
-    try {
-      localStorage.setItem(
-        `${LOCAL_STATE_PREFIX}${nextState.bookId}`,
-        JSON.stringify(nextState)
-      );
-    } catch {
-      // Ignore storage quota errors
-    }
-
-    if (saveTimerRef.current) clearTimeout(saveTimerRef.current);
+  const persistRemoteState = useCallback(async (nextState: StudyBookState) => {
     setSaveStatus("saving");
-    saveTimerRef.current = setTimeout(async () => {
-      try {
-        await fetch("/api/admin/study-notes", {
-          method: "PUT",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ bookId: nextState.bookId, state: nextState }),
-        });
-        setSaveStatus("saved");
-      } catch {
-        setSaveStatus("idle");
+    setSaveErrorMsg(null);
+    try {
+      const res = await fetch("/api/admin/study-notes", {
+        method: "PUT",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ bookId: nextState.bookId, state: nextState }),
+      });
+      const payload = (await res.json().catch(() => null)) as { ok?: boolean; error?: string } | null;
+      if (!res.ok || !payload?.ok) {
+        setSaveStatus("error");
+        setSaveErrorMsg(payload?.error || `Sync failed (${res.status})`);
+        return;
       }
-    }, 650);
+      setSaveStatus("saved");
+    } catch {
+      setSaveStatus("error");
+      setSaveErrorMsg("Network error saving study notes");
+    }
   }, []);
+
+  const scheduleSaveState = useCallback(
+    (nextState: StudyBookState) => {
+      try {
+        localStorage.setItem(
+          `${LOCAL_STATE_PREFIX}${nextState.bookId}`,
+          JSON.stringify(nextState)
+        );
+      } catch {
+        // Ignore storage quota errors
+      }
+
+      if (saveTimerRef.current) clearTimeout(saveTimerRef.current);
+      setSaveStatus("saving");
+      setSaveErrorMsg(null);
+      saveTimerRef.current = setTimeout(() => {
+        void persistRemoteState(nextState);
+      }, 650);
+    },
+    [persistRemoteState]
+  );
 
   const updateBookState = useCallback(
     (updater: (prev: StudyBookState) => StudyBookState, pushUndoSnapshot = false) => {
@@ -296,8 +316,14 @@ export function StudyReader({ initialBookId }: { initialBookId?: string }) {
       setRelatedTerms([]);
       setActiveSearchIdx(null);
       setIsSearchPanelMinimized(false);
+      indexAbortRef.current?.abort();
+      indexAbortRef.current = null;
+      searchGenerationRef.current += 1;
+      setIsSearching(false);
       pageTextIndexRef.current = null;
       setUndoStates([]);
+      setSaveStatus("idle");
+      setSaveErrorMsg(null);
 
       // 1. Hydrate localStorage annotations first for instant feel
       let initialAnnotations = emptyStudyBookState(selectedBook.id);
@@ -317,13 +343,26 @@ export function StudyReader({ initialBookId }: { initialBookId?: string }) {
       }
 
       // 2. Sync remote Firestore study notes if newer
+      const localUpdatedMs =
+        initialAnnotations.updatedAt && initialAnnotations.updatedAt !== "1970-01-01T00:00:00.000Z"
+          ? Date.parse(initialAnnotations.updatedAt) || 0
+          : 0;
       fetch(`/api/admin/study-notes?bookId=${encodeURIComponent(selectedBook.id)}`)
         .then((r) => (r.ok ? r.json() : null))
         .then((res) => {
           if (cancelled || !res?.data) return;
           const remote = res.data as StudyBookState;
-          if (!initialAnnotations.updatedAt || remote.updatedAt > initialAnnotations.updatedAt) {
+          const remoteUpdatedMs = remote.updatedAt ? Date.parse(remote.updatedAt) || 0 : 0;
+          if (localUpdatedMs === 0 || remoteUpdatedMs > localUpdatedMs) {
             setBookState(remote);
+            try {
+              localStorage.setItem(
+                `${LOCAL_STATE_PREFIX}${selectedBook.id}`,
+                JSON.stringify(remote)
+              );
+            } catch {
+              // Ignore storage quota errors
+            }
             if (remote.lastPage) {
               setCurrentPage(remote.lastPage);
               setPageInput(String(remote.lastPage));
@@ -375,6 +414,8 @@ export function StudyReader({ initialBookId }: { initialBookId?: string }) {
 
     return () => {
       cancelled = true;
+      indexAbortRef.current?.abort();
+      indexAbortRef.current = null;
       loadedTask?.destroy().catch(() => {});
     };
   }, [selectedBook]);
@@ -1363,22 +1404,29 @@ export function StudyReader({ initialBookId }: { initialBookId?: string }) {
     return prev[n] <= 2;
   }
 
-  async function ensureBookTextIndex() {
-    if (!pdfDoc || !selectedBook) return [];
-    if (pageTextIndexRef.current?.bookId === selectedBook.id) {
+  async function ensureBookTextIndex(
+    signal: AbortSignal,
+    bookSnapshot: StudyBookMeta,
+    docSnapshot: PDFDocumentProxy
+  ) {
+    if (pageTextIndexRef.current?.bookId === bookSnapshot.id) {
       return pageTextIndexRef.current.pages;
     }
-    const cacheKey = `${selectedBook.id}:${pdfDoc.numPages}:${selectedBook.sizeLabel}`;
+    const cacheKey = `${bookSnapshot.id}:${docSnapshot.numPages}:${bookSnapshot.sizeLabel}`;
     const cached = await getCachedBookTextIndex(cacheKey);
-    if (cached && cached.length === pdfDoc.numPages) {
-      pageTextIndexRef.current = { bookId: selectedBook.id, pages: cached };
+    if (signal.aborted) return null;
+    if (cached && cached.length === docSnapshot.numPages) {
+      pageTextIndexRef.current = { bookId: bookSnapshot.id, pages: cached };
       return cached;
     }
 
     const pages: Array<{ page: number; text: string; lower: string; heading: string }> = [];
-    for (let i = 1; i <= pdfDoc.numPages; i++) {
-      const page = await pdfDoc.getPage(i);
+    for (let i = 1; i <= docSnapshot.numPages; i++) {
+      if (signal.aborted) return null;
+      const page = await docSnapshot.getPage(i);
+      if (signal.aborted) return null;
       const content = await page.getTextContent();
+      if (signal.aborted) return null;
       const rawText = content.items
         .map((item) => ("str" in item ? item.str : ""))
         .join(" ")
@@ -1393,15 +1441,25 @@ export function StudyReader({ initialBookId }: { initialBookId?: string }) {
       // Yield cleanly to the main thread so scrolling and UI stay responsive on large books
       if (i % 25 === 0) {
         await new Promise((r) => setTimeout(r, 0));
+        if (signal.aborted) return null;
       }
     }
-    pageTextIndexRef.current = { bookId: selectedBook.id, pages };
+    if (signal.aborted) return null;
+    pageTextIndexRef.current = { bookId: bookSnapshot.id, pages };
     void saveCachedBookTextIndex(cacheKey, pages);
     return pages;
   }
 
   async function runBookSearch(rawInput: string) {
-    if (!pdfDoc || !rawInput.trim()) return;
+    if (!pdfDoc || !selectedBook || !rawInput.trim()) return;
+    indexAbortRef.current?.abort();
+    const controller = new AbortController();
+    indexAbortRef.current = controller;
+    const gen = ++searchGenerationRef.current;
+    const bookSnapshot = selectedBook;
+    const docSnapshot = pdfDoc;
+    const isStale = () => controller.signal.aborted || gen !== searchGenerationRef.current;
+
     const query = rawInput.trim().toLowerCase();
     setSearchTerm(rawInput);
     setIsSearching(true);
@@ -1411,12 +1469,19 @@ export function StudyReader({ initialBookId }: { initialBookId?: string }) {
     setIsSearchPanelMinimized(false);
 
     try {
-      const indexedPages = await ensureBookTextIndex();
+      const indexedPages = await ensureBookTextIndex(controller.signal, bookSnapshot, docSnapshot);
+      if (!indexedPages || isStale()) return;
+
       const exactHits: SearchHit[] = [];
       const exactPageSet = new Set<number>();
 
       // 1. Collect all exact hits with snippets and heading detection
-      for (const pg of indexedPages) {
+      for (let idx = 0; idx < indexedPages.length; idx++) {
+        if (idx > 0 && idx % 100 === 0) {
+          await new Promise((r) => setTimeout(r, 0));
+          if (isStale()) return;
+        }
+        const pg = indexedPages[idx];
         if (!pg.lower.includes(query)) continue;
         const { snippets, count } = buildSnippets(pg.text, query, 2);
         if (count === 0) continue;
@@ -1439,14 +1504,19 @@ export function StudyReader({ initialBookId }: { initialBookId?: string }) {
         return a.page - b.page;
       });
 
-      // 2. Discover relatable words in this book (stem prefix or typo match)
+      // 2. Discover relatable words in this book (stem prefix or typo match), yielding periodically on large PDFs
       const wordPageMap = new Map<string, { display: string; pages: Set<number> }>();
       const stem =
         query.length >= 4
           ? query.slice(0, Math.min(4, query.length - 1))
           : query;
 
-      for (const pg of indexedPages) {
+      for (let idx = 0; idx < indexedPages.length; idx++) {
+        if (idx > 0 && idx % 60 === 0) {
+          await new Promise((r) => setTimeout(r, 0));
+          if (isStale()) return;
+        }
+        const pg = indexedPages[idx];
         const words = pg.text.match(/\b[A-Za-z][a-z]{3,22}\b/g);
         if (!words) continue;
         for (const w of words) {
@@ -1468,6 +1538,8 @@ export function StudyReader({ initialBookId }: { initialBookId?: string }) {
         }
       }
 
+      if (isStale()) return;
+
       const topRelatedTerms: RelatedTermHit[] = [...wordPageMap.entries()]
         .map(([, v]) => ({ term: v.display, pageCount: v.pages.size }))
         .sort((a, b) => b.pageCount - a.pageCount)
@@ -1478,7 +1550,12 @@ export function StudyReader({ initialBookId }: { initialBookId?: string }) {
       const relatedPageSet = new Set<number>();
       for (const rel of topRelatedTerms.slice(0, 4)) {
         const relLower = rel.term.toLowerCase();
-        for (const pg of indexedPages) {
+        for (let idx = 0; idx < indexedPages.length; idx++) {
+          if (idx > 0 && idx % 100 === 0) {
+            await new Promise((r) => setTimeout(r, 0));
+            if (isStale()) return;
+          }
+          const pg = indexedPages[idx];
           if (exactPageSet.has(pg.page) || relatedPageSet.has(pg.page)) continue;
           if (!pg.lower.includes(relLower)) continue;
           const { snippets, count } = buildSnippets(pg.text, relLower, 1);
@@ -1498,6 +1575,8 @@ export function StudyReader({ initialBookId }: { initialBookId?: string }) {
         }
       }
 
+      if (isStale()) return;
+
       relatedHits.sort((a, b) => {
         if (a.isHeadingMatch !== b.isHeadingMatch) return a.isHeadingMatch ? -1 : 1;
         if (a.matchCount !== b.matchCount) return b.matchCount - a.matchCount;
@@ -1507,7 +1586,9 @@ export function StudyReader({ initialBookId }: { initialBookId?: string }) {
       setRelatedTerms(topRelatedTerms);
       setSearchResults([...exactHits.slice(0, 50), ...relatedHits.slice(0, 12)]);
     } finally {
-      setIsSearching(false);
+      if (!isStale()) {
+        setIsSearching(false);
+      }
     }
   }
 
@@ -1888,10 +1969,25 @@ export function StudyReader({ initialBookId }: { initialBookId?: string }) {
 
         {/* Right: Bookmark, Export Edited PDF, Notes Drawer */}
         <div className="flex items-center gap-1.5">
+          {saveStatus === "saving" && (
+            <span className="hidden xl:inline-flex items-center gap-1 text-[11px] text-[#5C6B62] dark:text-[#A3ACA7] font-medium mr-1">
+              <Loader2 className="w-3 h-3 animate-spin" /> Saving...
+            </span>
+          )}
           {saveStatus === "saved" && (
             <span className="hidden xl:inline-flex items-center gap-1 text-[11px] text-emerald-600 dark:text-emerald-400 font-medium mr-1">
               <Check className="w-3 h-3" /> Saved
             </span>
+          )}
+          {saveStatus === "error" && (
+            <button
+              type="button"
+              onClick={() => void persistRemoteState(bookState)}
+              title={saveErrorMsg || "Cloud sync failed — click to retry"}
+              className="inline-flex items-center gap-1 px-2 py-1 rounded-lg bg-red-500/12 border border-red-500/35 text-[11px] text-red-600 dark:text-red-400 font-semibold mr-1 hover:bg-red-500/20 cursor-pointer"
+            >
+              <span>Sync failed • Retry</span>
+            </button>
           )}
 
           <button

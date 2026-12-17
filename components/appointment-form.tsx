@@ -21,7 +21,7 @@ const appointmentSchema = z.object({
     .trim()
     .min(1, "Please enter your full name")
     .max(50, "Name is too long")
-    .regex(/^[A-Za-z\s'-]+$/, "Only letters and spaces allowed"),
+    .regex(/^[A-Za-z\s'.-]+$/, "Only letters, spaces, dots, apostrophes, and hyphens allowed"),
   phone: z
     .string()
     .trim()
@@ -284,6 +284,7 @@ export function AppointmentForm() {
       });
       setShowConfirmation(true);
       reset();
+      setSelectedDate("");
       setShowOptionalNotes(false);
     } catch (err) {
       setSubmitError(
@@ -359,9 +360,9 @@ export function AppointmentForm() {
                     {...field}
                     onChange={(e) => {
                       const cleaned = e.target.value
-                        .replace(/[^a-zA-Z\s'-]/g, "")
+                        .replace(/[^a-zA-Z\s'.-]/g, "")
                         .toLowerCase()
-                        .replace(/\b\w/g, (char) => char.toUpperCase())
+                        .replace(/(^|[\s.-])([a-z])/g, (_, sep: string, ch: string) => `${sep}${ch.toUpperCase()}`)
                         .slice(0, 50);
                       field.onChange(cleaned);
                     }}

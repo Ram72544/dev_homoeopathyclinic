@@ -163,6 +163,6 @@ export function emptyStudyBookState(bookId: string): StudyBookState {
     highlights: [],
     strokes: [],
     pageNotes: {},
-    updatedAt: new Date().toISOString(),
+    updatedAt: "",
   };
 }

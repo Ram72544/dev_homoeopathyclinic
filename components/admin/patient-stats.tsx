@@ -2,6 +2,7 @@
 
 import { Users, CalendarClock, History, PenTool } from "lucide-react";
 import { PatientRecord } from "@/lib/patient-types";
+import { getLocalDateISO } from "@/lib/local-date";
 
 interface PatientStatsProps {
   patients: PatientRecord[];
@@ -15,7 +16,7 @@ export function PatientStats({ patients }: PatientStatsProps) {
     0
   );
 
-  const todayStr = new Date().toISOString().slice(0, 10);
+  const todayStr = getLocalDateISO();
   const upcomingFollowUps = patients.filter(
     (p) => Boolean(p.nextFollowUpDate && p.nextFollowUpDate >= todayStr)
   ).length;

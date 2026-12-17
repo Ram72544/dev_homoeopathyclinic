@@ -5,13 +5,16 @@ import { site, navLinks } from "@/lib/site-config";
 import { Phone, MessageCircle, ArrowUp } from "lucide-react";
 
 export function Footer() {
+  const canonicalUrl =
+    process.env.NEXT_PUBLIC_SITE_URL || "https://www.drsheetalclinic.com";
+
   const structuredData = {
     "@context": "https://schema.org",
     "@type": "MedicalBusiness",
     name: site.name,
     description: site.intro,
-    url: process.env.NEXT_PUBLIC_SITE_URL || "http://localhost:3000",
-    image: `${process.env.NEXT_PUBLIC_SITE_URL || "http://localhost:3000"}/logo-concept-1-transparent.png`,
+    url: canonicalUrl,
+    image: `${canonicalUrl}/logo-concept-1-transparent.png`,
     telephone: site.phone,
     address: {
       "@type": "PostalAddress",

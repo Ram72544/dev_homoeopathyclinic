@@ -10,6 +10,12 @@ export interface ExtraFreeformNotes {
   email?: string;
 }
 
+export interface HandwrittenPage {
+  pageIndex: number;
+  imageDataUrl?: string;
+  strokesJson?: string;
+}
+
 export interface NoteRevision {
   revisionId: string;
   savedAt: string; // ISO string
@@ -19,6 +25,8 @@ export interface NoteRevision {
   chiefComplaints?: string;
   diagnosis?: string;
   prescription?: string;
+  noteRefId?: string;
+  notePageCount?: number;
   handwrittenNote?: string;
   handwrittenStrokes?: string;
 }
@@ -30,6 +38,8 @@ export interface ClinicalVisit {
   diagnosis: string;
   prescription: string;
   notes?: string;
+  noteRefId?: string;
+  notePageCount?: number;
   handwrittenNote?: string;
   handwrittenStrokes?: string;
   extraFreeformNotes?: ExtraFreeformNotes;
@@ -56,6 +66,9 @@ export interface PatientRecord {
   allergies?: string;
   handwrittenNote?: string;
   handwrittenStrokes?: string;
+  handwrittenPages?: HandwrittenPage[];
+  activeNoteId?: string;
+  notePageCount?: number;
   extraFreeformNotes?: ExtraFreeformNotes;
   noteHistory?: NoteRevision[];
 

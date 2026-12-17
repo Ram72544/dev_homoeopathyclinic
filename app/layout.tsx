@@ -102,7 +102,7 @@ const medicalClinicSchema = {
   image: "https://www.drsheetalclinic.com/images/clinic-sanctuary-v2.png",
   description: site.intro,
   medicalSpecialty: "Homeopathic",
-  telephone: "+919999999999",
+  telephone: site.phone,
   priceRange: "₹₹",
   currenciesAccepted: "INR",
   paymentAccepted: "Cash, UPI, Google Pay, PhonePe, Paytm, Card",
