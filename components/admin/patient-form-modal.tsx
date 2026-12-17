@@ -370,7 +370,7 @@ function PatientFormInner({
   const renderIdentityFields = (autoFocusName = false) => (
     <div className="grid grid-cols-1 sm:grid-cols-12 gap-2.5 sm:gap-3">
       {/* Full Name */}
-      <div className="sm:col-span-5">
+      <div className="sm:col-span-5 min-w-0">
         <label className="block text-[10px] sm:text-[11px] font-bold uppercase tracking-wider text-[#5C6B62] dark:text-[#A3ACA7] mb-1">
           Patient Name {noteMode === "manual" ? "*" : ""}
         </label>
@@ -381,12 +381,12 @@ function PatientFormInner({
           onChange={(e) => setFullName(e.target.value)}
           placeholder="Patient Name"
           required={noteMode === "manual"}
-          className="w-full px-3 sm:px-3.5 py-1.5 sm:py-2 rounded-xl border border-[#E8E1D5] dark:border-white/10 bg-white dark:bg-[#070908] text-sm font-semibold text-[#14221B] dark:text-[#FAF8F5] focus:outline-none focus:ring-2 focus:ring-[#C5A059]"
+          className="w-full px-3 sm:px-3.5 py-1.5 sm:py-2 rounded-xl border border-[#E8E1D5] dark:border-white/10 bg-white dark:bg-[#070908] text-base sm:text-sm font-semibold text-[#14221B] dark:text-[#FAF8F5] focus:outline-none focus:ring-2 focus:ring-[#C5A059]"
         />
       </div>
 
       {/* Phone Number */}
-      <div className="sm:col-span-4">
+      <div className="sm:col-span-4 min-w-0">
         <label className="block text-[10px] sm:text-[11px] font-bold uppercase tracking-wider text-[#5C6B62] dark:text-[#A3ACA7] mb-1">
           Phone Number
         </label>
@@ -395,13 +395,13 @@ function PatientFormInner({
           value={phone}
           onChange={(e) => setPhone(e.target.value)}
           placeholder="10-digit mobile"
-          className="w-full px-3 sm:px-3.5 py-1.5 sm:py-2 rounded-xl border border-[#E8E1D5] dark:border-white/10 bg-white dark:bg-[#070908] text-sm text-[#14221B] dark:text-[#FAF8F5] focus:outline-none focus:ring-2 focus:ring-[#C5A059]"
+          className="w-full px-3 sm:px-3.5 py-1.5 sm:py-2 rounded-xl border border-[#E8E1D5] dark:border-white/10 bg-white dark:bg-[#070908] text-base sm:text-sm text-[#14221B] dark:text-[#FAF8F5] focus:outline-none focus:ring-2 focus:ring-[#C5A059]"
         />
       </div>
 
       {/* Age & Gender compact */}
-      <div className="sm:col-span-3 flex gap-2">
-        <div className="w-1/2">
+      <div className="sm:col-span-3 min-w-0 flex gap-2">
+        <div className="w-1/2 min-w-0">
           <label className="block text-[10px] sm:text-[11px] font-bold uppercase tracking-wider text-[#5C6B62] dark:text-[#A3ACA7] mb-1">
             Age
           </label>
@@ -410,17 +410,17 @@ function PatientFormInner({
             value={age}
             onChange={(e) => setAge(e.target.value)}
             placeholder="Age"
-            className="w-full px-2.5 py-1.5 sm:py-2 rounded-xl border border-[#E8E1D5] dark:border-white/10 bg-white dark:bg-[#070908] text-sm text-[#14221B] dark:text-[#FAF8F5] text-center focus:outline-none focus:ring-2 focus:ring-[#C5A059]"
+            className="w-full px-2.5 py-1.5 sm:py-2 rounded-xl border border-[#E8E1D5] dark:border-white/10 bg-white dark:bg-[#070908] text-base sm:text-sm text-[#14221B] dark:text-[#FAF8F5] text-center focus:outline-none focus:ring-2 focus:ring-[#C5A059]"
           />
         </div>
-        <div className="w-1/2">
+        <div className="w-1/2 min-w-0">
           <label className="block text-[10px] sm:text-[11px] font-bold uppercase tracking-wider text-[#5C6B62] dark:text-[#A3ACA7] mb-1">
             Gender
           </label>
           <select
             value={gender}
             onChange={(e) => setGender(e.target.value as Gender)}
-            className="w-full px-1.5 py-1.5 sm:py-2 rounded-xl border border-[#E8E1D5] dark:border-white/10 bg-white dark:bg-[#070908] text-xs font-semibold text-[#14221B] dark:text-[#FAF8F5] focus:outline-none focus:ring-2 focus:ring-[#C5A059]"
+            className="w-full px-1.5 py-1.5 sm:py-2 rounded-xl border border-[#E8E1D5] dark:border-white/10 bg-white dark:bg-[#070908] text-base sm:text-xs font-semibold text-[#14221B] dark:text-[#FAF8F5] focus:outline-none focus:ring-2 focus:ring-[#C5A059]"
           >
             <option value="Female">F</option>
             <option value="Male">M</option>
@@ -473,7 +473,7 @@ function PatientFormInner({
               <span>{tag.label}</span>
               <span
                 role="tooltip"
-                className="pointer-events-none opacity-0 translate-y-1 group-hover/tag:opacity-100 group-hover/tag:translate-y-0 group-focus-visible/tag:opacity-100 group-focus-visible/tag:translate-y-0 transition-all duration-150 absolute bottom-full left-0 mb-1.5 z-40 w-max max-w-[230px] whitespace-normal text-left px-2.5 py-1.5 rounded-lg bg-[#0D2820] dark:bg-[#141D18] text-[#FAF8F5] border border-[#C5A059]/60 shadow-xl text-[11px] font-normal leading-snug"
+                className="hidden sm:block pointer-events-none opacity-0 translate-y-1 group-hover/tag:opacity-100 group-hover/tag:translate-y-0 group-focus-visible/tag:opacity-100 group-focus-visible/tag:translate-y-0 transition-all duration-150 absolute bottom-full left-0 mb-1.5 z-40 w-max max-w-[230px] whitespace-normal text-left px-2.5 py-1.5 rounded-lg bg-[#0D2820] dark:bg-[#141D18] text-[#FAF8F5] border border-[#C5A059]/60 shadow-xl text-[11px] font-normal leading-snug"
               >
                 {tag.detail}
               </span>
@@ -499,7 +499,7 @@ function PatientFormInner({
           e.currentTarget.scrollIntoView({ block: "nearest", behavior: "smooth" })
         }
         placeholder={compact ? "Optional custom tag (keyboard)..." : "Tap a tag above or type custom tag..."}
-        className="w-full px-3 py-2 rounded-xl border border-[#E8E1D5] dark:border-white/10 bg-white dark:bg-[#070908] text-xs font-medium text-[#14221B] dark:text-[#FAF8F5] focus:outline-none focus:ring-2 focus:ring-[#C5A059]"
+        className="w-full px-3 py-2 rounded-xl border border-[#E8E1D5] dark:border-white/10 bg-white dark:bg-[#070908] text-base sm:text-xs font-medium text-[#14221B] dark:text-[#FAF8F5] focus:outline-none focus:ring-2 focus:ring-[#C5A059]"
       />
     </div>
   );
@@ -823,7 +823,7 @@ function PatientFormInner({
                     value={prescription}
                     onChange={(e) => setPrescription(e.target.value)}
                     placeholder="Optional — handwritten pad saves automatically even without typing or Refine"
-                    className="w-full px-3 py-1.5 rounded-xl border border-[#C5A059]/40 bg-white dark:bg-[#070908] text-xs font-mono text-[#14221B] dark:text-[#FAF8F5] resize-none focus:outline-none focus:ring-2 focus:ring-[#C5A059]"
+                    className="w-full px-3 py-1.5 rounded-xl border border-[#C5A059]/40 bg-white dark:bg-[#070908] text-base sm:text-xs font-mono text-[#14221B] dark:text-[#FAF8F5] resize-none focus:outline-none focus:ring-2 focus:ring-[#C5A059]"
                   />
                 </div>
                 <div>
@@ -835,7 +835,7 @@ function PatientFormInner({
                     value={chiefComplaints}
                     onChange={(e) => setChiefComplaints(e.target.value)}
                     placeholder="Optional short summary..."
-                    className="w-full px-3 py-1.5 rounded-xl border border-[#E8E1D5] dark:border-white/10 bg-white dark:bg-[#070908] text-xs text-[#14221B] dark:text-[#FAF8F5] resize-none focus:outline-none focus:ring-2 focus:ring-[#C5A059]"
+                    className="w-full px-3 py-1.5 rounded-xl border border-[#E8E1D5] dark:border-white/10 bg-white dark:bg-[#070908] text-base sm:text-xs text-[#14221B] dark:text-[#FAF8F5] resize-none focus:outline-none focus:ring-2 focus:ring-[#C5A059]"
                   />
                 </div>
               </div>
@@ -870,7 +870,7 @@ function PatientFormInner({
                         value={allergies}
                         onChange={(e) => setAllergies(e.target.value)}
                         placeholder="e.g. Dust, pollens, sulfa drugs"
-                        className="w-full px-3 py-1.5 rounded-xl border border-[#E8E1D5] dark:border-white/10 bg-white dark:bg-[#070908] text-xs text-[#14221B] dark:text-[#FAF8F5]"
+                        className="w-full px-3 py-1.5 rounded-xl border border-[#E8E1D5] dark:border-white/10 bg-white dark:bg-[#070908] text-base sm:text-xs text-[#14221B] dark:text-[#FAF8F5]"
                       />
                     </div>
 
@@ -883,7 +883,7 @@ function PatientFormInner({
                         value={pastMedicalHistory}
                         onChange={(e) => setPastMedicalHistory(e.target.value)}
                         placeholder="e.g. Thyroid, Diabetes, Surgery"
-                        className="w-full px-3 py-1.5 rounded-xl border border-[#E8E1D5] dark:border-white/10 bg-white dark:bg-[#070908] text-xs text-[#14221B] dark:text-[#FAF8F5]"
+                        className="w-full px-3 py-1.5 rounded-xl border border-[#E8E1D5] dark:border-white/10 bg-white dark:bg-[#070908] text-base sm:text-xs text-[#14221B] dark:text-[#FAF8F5]"
                       />
                     </div>
 
@@ -896,7 +896,7 @@ function PatientFormInner({
                         value={address}
                         onChange={(e) => setAddress(e.target.value)}
                         placeholder="e.g. Badarpur, New Delhi"
-                        className="w-full px-3 py-1.5 rounded-xl border border-[#E8E1D5] dark:border-white/10 bg-white dark:bg-[#070908] text-xs text-[#14221B] dark:text-[#FAF8F5]"
+                        className="w-full px-3 py-1.5 rounded-xl border border-[#E8E1D5] dark:border-white/10 bg-white dark:bg-[#070908] text-base sm:text-xs text-[#14221B] dark:text-[#FAF8F5]"
                       />
                     </div>
 
@@ -909,7 +909,7 @@ function PatientFormInner({
                         value={email}
                         onChange={(e) => setEmail(e.target.value)}
                         placeholder="patient@gmail.com"
-                        className="w-full px-3 py-1.5 rounded-xl border border-[#E8E1D5] dark:border-white/10 bg-white dark:bg-[#070908] text-xs text-[#14221B] dark:text-[#FAF8F5]"
+                        className="w-full px-3 py-1.5 rounded-xl border border-[#E8E1D5] dark:border-white/10 bg-white dark:bg-[#070908] text-base sm:text-xs text-[#14221B] dark:text-[#FAF8F5]"
                       />
                     </div>
                   </div>
@@ -927,7 +927,7 @@ function PatientFormInner({
   // STANDARD MANUAL FORM VIEW (Default)
   // ============================================================================
   return (
-    <div onKeyDown={handleKeyDown} className="flex flex-col max-h-[92vh]">
+    <div onKeyDown={handleKeyDown} className="flex flex-col max-h-[92dvh] min-w-0">
       {/* Minimal Header */}
       <div className="flex items-center justify-between px-6 py-4 border-b border-[#E8E1D5] dark:border-white/10 bg-[#FAF8F5] dark:bg-[#090D0B]">
         <div className="flex items-center gap-2">
@@ -954,7 +954,7 @@ function PatientFormInner({
       </div>
 
       {/* Main Single-Screen Consultation Form */}
-      <form noValidate onSubmit={handleSubmit} className="flex-1 overflow-y-auto p-5 sm:p-6 space-y-4">
+      <form noValidate onSubmit={handleSubmit} className="flex-1 overflow-y-auto overflow-x-hidden p-4 sm:p-6 space-y-4 min-w-0">
         {error && (
           <div className="p-2.5 rounded-xl bg-red-50 dark:bg-red-950/40 border border-red-200 dark:border-red-800 text-red-700 dark:text-red-300 text-xs font-medium">
             {error}
@@ -962,7 +962,7 @@ function PatientFormInner({
         )}
 
         {/* 1. Quick Patient Identity Row */}
-        {renderIdentityFields(true)}
+        {renderIdentityFields(false)}
 
         {/* Mode Switcher: Manual Form vs Notepad */}
         <div className="flex flex-wrap items-center justify-between gap-2 pt-1">
@@ -982,7 +982,7 @@ function PatientFormInner({
             value={chiefComplaints}
             onChange={(e) => setChiefComplaints(e.target.value)}
             placeholder="Type symptoms as the patient speaks (onset, triggers, sensations, modalities, sleep, mental state)..."
-            className="w-full p-3 rounded-xl border border-[#E8E1D5] dark:border-white/10 bg-white dark:bg-[#070908] text-sm text-[#14221B] dark:text-[#FAF8F5] placeholder-[#5C6B62]/50 focus:outline-none focus:ring-2 focus:ring-[#C5A059] leading-relaxed resize-y"
+            className="w-full p-3 rounded-xl border border-[#E8E1D5] dark:border-white/10 bg-white dark:bg-[#070908] text-base sm:text-sm text-[#14221B] dark:text-[#FAF8F5] placeholder-[#5C6B62]/50 focus:outline-none focus:ring-2 focus:ring-[#C5A059] leading-relaxed resize-y"
           />
         </div>
 
@@ -997,14 +997,14 @@ function PatientFormInner({
             value={prescription}
             onChange={(e) => setPrescription(e.target.value)}
             placeholder="e.g. Nux Vomica 200C - 4 pills stat at bedtime x 14 days; Robinia Q 10 drops after meals"
-            className="w-full p-2.5 rounded-xl border border-[#C5A059]/30 bg-white dark:bg-[#070908] font-mono text-xs font-semibold text-[#14221B] dark:text-[#FAF8F5] placeholder-[#5C6B62]/50 focus:outline-none focus:ring-2 focus:ring-[#C5A059]"
+            className="w-full p-2.5 rounded-xl border border-[#C5A059]/30 bg-white dark:bg-[#070908] font-mono text-base sm:text-xs font-semibold text-[#14221B] dark:text-[#FAF8F5] placeholder-[#5C6B62]/50 focus:outline-none focus:ring-2 focus:ring-[#C5A059]"
           />
         </div>
 
         {/* 4. Diagnosis & Follow-up Presets Row */}
         <div className="grid grid-cols-1 sm:grid-cols-12 gap-3 items-start">
-          <div className="sm:col-span-6">{renderCaseTagControls(false)}</div>
-          <div className="sm:col-span-6">{renderFollowUpControls(false)}</div>
+          <div className="sm:col-span-6 min-w-0">{renderCaseTagControls(false)}</div>
+          <div className="sm:col-span-6 min-w-0">{renderFollowUpControls(false)}</div>
         </div>
 
         {/* 5. Collapsible Optional Details */}
@@ -1037,7 +1037,7 @@ function PatientFormInner({
                   value={allergies}
                   onChange={(e) => setAllergies(e.target.value)}
                   placeholder="e.g. Dust, pollens, sulfa drugs"
-                  className="w-full px-3 py-1.5 rounded-lg border border-[#E8E1D5] dark:border-white/10 bg-white dark:bg-[#070908] text-xs text-[#14221B] dark:text-[#FAF8F5]"
+                  className="w-full px-3 py-1.5 rounded-lg border border-[#E8E1D5] dark:border-white/10 bg-white dark:bg-[#070908] text-base sm:text-xs text-[#14221B] dark:text-[#FAF8F5]"
                 />
               </div>
 
@@ -1050,7 +1050,7 @@ function PatientFormInner({
                   value={pastMedicalHistory}
                   onChange={(e) => setPastMedicalHistory(e.target.value)}
                   placeholder="e.g. Thyroid, Diabetes, Surgery"
-                  className="w-full px-3 py-1.5 rounded-lg border border-[#E8E1D5] dark:border-white/10 bg-white dark:bg-[#070908] text-xs text-[#14221B] dark:text-[#FAF8F5]"
+                  className="w-full px-3 py-1.5 rounded-lg border border-[#E8E1D5] dark:border-white/10 bg-white dark:bg-[#070908] text-base sm:text-xs text-[#14221B] dark:text-[#FAF8F5]"
                 />
               </div>
 
@@ -1063,7 +1063,7 @@ function PatientFormInner({
                   value={address}
                   onChange={(e) => setAddress(e.target.value)}
                   placeholder="e.g. Badarpur, New Delhi"
-                  className="w-full px-3 py-1.5 rounded-lg border border-[#E8E1D5] dark:border-white/10 bg-white dark:bg-[#070908] text-xs text-[#14221B] dark:text-[#FAF8F5]"
+                  className="w-full px-3 py-1.5 rounded-lg border border-[#E8E1D5] dark:border-white/10 bg-white dark:bg-[#070908] text-base sm:text-xs text-[#14221B] dark:text-[#FAF8F5]"
                 />
               </div>
 
@@ -1076,7 +1076,7 @@ function PatientFormInner({
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
                   placeholder="patient@gmail.com"
-                  className="w-full px-3 py-1.5 rounded-lg border border-[#E8E1D5] dark:border-white/10 bg-white dark:bg-[#070908] text-xs text-[#14221B] dark:text-[#FAF8F5]"
+                  className="w-full px-3 py-1.5 rounded-lg border border-[#E8E1D5] dark:border-white/10 bg-white dark:bg-[#070908] text-base sm:text-xs text-[#14221B] dark:text-[#FAF8F5]"
                 />
               </div>
             </div>

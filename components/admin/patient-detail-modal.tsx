@@ -220,7 +220,7 @@ export function PatientDetailModal({
     <Dialog.Root open={isOpen} onOpenChange={(open) => !open && onClose()}>
       <Dialog.Portal>
         <Dialog.Overlay className="fixed inset-0 z-50 bg-black/60 backdrop-blur-sm transition-opacity" />
-        <Dialog.Content className="fixed left-1/2 top-1/2 z-[60] w-full max-w-4xl -translate-x-1/2 -translate-y-1/2 max-h-[92vh] flex flex-col rounded-3xl border border-[#E8E1D5] dark:border-[#C5A059]/30 bg-white dark:bg-[#0D1411] shadow-[0_25px_80px_-15px_rgba(0,0,0,0.5)] overflow-hidden transition-all">
+        <Dialog.Content className="fixed left-1/2 top-1/2 z-[60] w-[calc(100%-1.5rem)] sm:w-full max-w-4xl -translate-x-1/2 -translate-y-1/2 max-h-[92dvh] flex flex-col rounded-3xl border border-[#E8E1D5] dark:border-[#C5A059]/30 bg-white dark:bg-[#0D1411] shadow-[0_25px_80px_-15px_rgba(0,0,0,0.5)] overflow-hidden transition-all">
           {/* Header */}
           <div className="flex items-center justify-between px-6 py-5 border-b border-[#E8E1D5] dark:border-white/10 bg-[#FAF8F5] dark:bg-[#090D0B]">
             <div className="flex items-center gap-3">
