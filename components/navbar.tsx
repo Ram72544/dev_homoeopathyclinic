@@ -17,7 +17,7 @@ export function Navbar() {
       transition={{ duration: 0.5, ease: [0.22, 1, 0.36, 1] }}
       className="sticky top-2 sm:top-3 z-50 mx-auto w-full max-w-[1536px] px-3 sm:px-6 lg:px-10"
     >
-      <nav className="w-full flex items-center justify-between rounded-full glass-ceramic-pill px-3.5 sm:px-7 lg:px-10 py-2 sm:py-2.5 lg:py-3 [transform:translate3d(0,0,0)] [backface-visibility:hidden] bg-clip-padding transition-colors duration-300">
+      <nav className="w-full flex items-center justify-between rounded-full glass-nav-translucent px-3.5 sm:px-7 lg:px-10 py-2 sm:py-2.5 lg:py-3 transition-colors duration-300">
 
         {/* Brand with Prominent Logo & Typography */}
         <a
