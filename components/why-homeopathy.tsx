@@ -28,12 +28,7 @@ export function WhyHomeopathy() {
     <section id="why" className="relative scroll-mt-20 sm:scroll-mt-[5.75rem] py-4 sm:py-5 lg:py-6 lg:min-h-[calc(100svh-5.75rem)] lg:flex lg:items-center bg-transparent overflow-hidden">
       <div className="relative z-10 mx-auto w-full max-w-[1536px] px-3 sm:px-6 lg:px-10">
 
-        <div className="relative overflow-hidden rounded-[2rem] sm:rounded-[2.25rem] border border-white/25 dark:border-[#C5A059]/40 bg-gradient-to-br from-[#0F2F25]/96 via-[#0D2820]/96 to-[#081A14]/96 dark:bg-none dark:bg-[#0E1310]/92 dark:backdrop-blur-xl p-4.5 sm:p-5 lg:p-6 text-white shadow-[inset_0_1px_0_rgba(255,255,255,0.22),0_30px_90px_rgba(0,0,0,0.3)] dark:shadow-[inset_0_1px_0_rgba(255,255,255,0.12),0_30px_90px_rgba(0,0,0,0.65)] [transform:translate3d(0,0,0)] [backface-visibility:hidden] bg-clip-padding transition-colors duration-300">
-          {/* Subtle top-left luminous botanical sheen */}
-          <div
-            aria-hidden="true"
-            className="pointer-events-none absolute inset-0 bg-gradient-to-br from-white/[0.08] via-transparent to-transparent"
-          />
+        <div className="relative overflow-hidden rounded-[2rem] sm:rounded-[2.25rem] border border-white/20 dark:border-[#C5A059]/35 bg-[#0D2820]/95 dark:bg-[#0E1310]/95 p-4.5 sm:p-5 lg:p-6 text-white shadow-[0_30px_90px_rgba(0,0,0,0.3)] dark:shadow-[0_30px_90px_rgba(0,0,0,0.6)] [transform:translate3d(0,0,0)] [backface-visibility:hidden] bg-clip-padding transition-colors duration-300">
 
           <div className="absolute inset-0 -z-10 opacity-15 dark:opacity-10 mix-blend-overlay pointer-events-none">
             <Image

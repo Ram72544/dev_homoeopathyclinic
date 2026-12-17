@@ -188,7 +188,7 @@ export function ModernDatePicker({
     for (let d = 1; d <= totalDays; d++) {
       const dateObj = new Date(viewYear, viewMonth, d);
       const iso = toISODate(dateObj);
-      const isSunday = dateObj.getDay() === 0;
+      const isSunday = dateObj.getDay() === 0 || dateObj.getDay() === 6;
       const isPast = dateObj < minDateObj;
       const isDisabled = isPast;
       const isTodayDate = dateObj.getTime() === today.getTime();
@@ -393,7 +393,7 @@ export function ModernDatePicker({
               <div className="flex items-center gap-3 text-[#7A8A80] dark:text-[#A3ACA7]">
                 <span className="flex items-center gap-1">
                   <span className="h-1.5 w-1.5 rounded-full bg-[#C5A059]" />
-                  <span>Sunday OPD</span>
+                  <span>Weekend Full Day</span>
                 </span>
                 <span className="flex items-center gap-1">
                   <span className="h-1.5 w-1.5 rounded-full bg-[#0E7C7B]" />

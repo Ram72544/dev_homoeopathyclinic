@@ -41,15 +41,9 @@ const MORNING_SLOTS = [
 ];
 
 const EVENING_SLOTS = [
-  "6:00 PM – 7:00 PM",
-  "7:00 PM – 8:00 PM",
-  "8:00 PM – 9:00 PM",
-];
-
-const SUNDAY_EVENING_SLOTS = [
-  "6:00 PM – 7:00 PM (Prior Appointment Only)",
-  "7:00 PM – 8:00 PM (Prior Appointment Only)",
-  "8:00 PM – 9:00 PM (Prior Appointment Only)",
+  "6:30 PM – 7:30 PM",
+  "7:30 PM – 8:30 PM",
+  "8:30 PM – 9:30 PM",
 ];
 
 function parseDateSafely(dateStr: string): Date | null {
@@ -119,13 +113,13 @@ type SlotResult = {
 function getSlotsForDate(dateStr: string): SlotResult {
   if (!dateStr) return { slots: [] };
   const dateObj = parseDateSafely(dateStr);
-  if (!dateObj) return { slots: [...MORNING_SLOTS, ...EVENING_SLOTS] };
+  if (!dateObj) return { slots: EVENING_SLOTS };
 
   const day = dateObj.getDay();
-  const baseSlots =
-    day === 0
-      ? [...MORNING_SLOTS, ...SUNDAY_EVENING_SLOTS]
-      : [...MORNING_SLOTS, ...EVENING_SLOTS];
+  const isWeekend = day === 0 || day === 6;
+  const baseSlots = isWeekend
+    ? [...MORNING_SLOTS, ...EVENING_SLOTS]
+    : EVENING_SLOTS;
 
   // Compare with current clinic time
   const clinicTime = getClinicCurrentTime();
@@ -303,7 +297,7 @@ export function AppointmentForm() {
         {/* Fast & Reassuring Header */}
         <div className="flex items-center justify-between border-b border-[#EAE3DA]/80 dark:border-[#C5A059]/20 pb-3.5 mb-4">
           <div className="flex items-center gap-3">
-            <div className="glass-medallion flex h-10 w-10 items-center justify-center rounded-xl text-[#0E7C7B] dark:text-[#E5C583] shrink-0">
+            <div className="flex h-10 w-10 items-center justify-center rounded-xl border border-white/40 dark:border-[#C5A059]/30 bg-gradient-to-br from-[#1A3828] to-[#0D1E16] text-[#E5C583] shadow-[inset_0_1px_2px_rgba(255,255,255,0.4)] backdrop-blur-md shrink-0">
               <HeartPulse className="h-4.5 w-4.5" />
             </div>
             <div>
@@ -317,7 +311,7 @@ export function AppointmentForm() {
           </div>
           <div className="hidden sm:inline-flex items-center gap-1.5 rounded-full border border-[#0E7C7B]/20 dark:border-[#C5A059]/40 bg-[#0E7C7B]/8 dark:bg-[#C5A059]/10 px-3.5 py-1.5 text-[11px] font-medium text-[#0E7C7B] dark:text-[#E5C583] shadow-2xs">
             <Sparkles className="h-3 w-3 text-[#C5A059]" />
-            <span>Direct Doctor Visit</span>
+            <span>Clinic &amp; Online Consultation</span>
           </div>
         </div>
 

@@ -46,7 +46,7 @@ export function TrustRibbon() {
                   idx > 0 ? "pt-3 md:pt-0 md:pl-6" : ""
                 }`}
               >
-                <div className="glass-medallion flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-[#0E7C7B] dark:text-[#E5C583] transition-[transform,box-shadow] duration-300 group-hover/pillar:scale-105 group-hover/pillar:shadow-[0_0_16px_-2px_rgba(15,118,110,0.35)] dark:group-hover/pillar:shadow-[0_0_16px_-2px_rgba(229,197,131,0.32)]">
+                <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-[#0E7C7B]/10 dark:bg-[#C5A059]/15 text-[#0E7C7B] dark:text-[#E5C583]">
                   <Icon className="h-4 w-4" />
                 </div>
                 <div className="flex items-baseline gap-1.5 text-xs sm:text-sm font-medium text-[#14221B] dark:text-[#FAF8F5]">

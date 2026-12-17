@@ -90,9 +90,9 @@ export function WhatWeTreat() {
                   setActiveCategory(cat.id);
                   if (cat.id !== "all") setShowAll(true);
                 }}
-                className={`rounded-full px-4 py-1.5 text-xs font-medium tracking-wide transition-[transform,background-color,border-color,color,box-shadow] duration-250 cursor-pointer ${isSelected
-                    ? "btn-satin-emerald text-[#FAF8F5] scale-105"
-                    : "glass-ceramic-pill text-[#2C3B32] dark:text-[#A3ACA7] hover:border-[#0E7C7B]/35 dark:hover:border-[#E5C583]/50 hover:text-[#14221B] dark:hover:text-[#FAF8F5]"
+                className={`rounded-full px-4 py-1.5 text-xs font-medium tracking-wide transition-[transform,background-color,border-color,color] duration-250 cursor-pointer ${isSelected
+                    ? "border border-[#14221B] dark:border-[#C5A059]/45 bg-[#14221B] dark:bg-[#18201C] text-[#FAF8F5] shadow-md shadow-[#14221B]/10 scale-105"
+                    : "border border-[#14221B]/10 dark:border-white/10 bg-white/85 dark:bg-[#0E1310]/85 text-[#2C3B32] dark:text-[#A3ACA7] hover:border-[#14221B]/30 dark:hover:border-[#E5C583]/50 hover:bg-white dark:hover:bg-[#141A16]"
                   }`}
               >
                 {cat.label}
@@ -122,16 +122,16 @@ export function WhatWeTreat() {
                       if (e.key === "Enter" || e.key === " ") setSelectedService(service);
                     }}
                     aria-label={`View medical details for ${service.title}`}
-                    className="glass-ceramic specular-border gloss-sheen group relative flex h-full min-h-[158px] cursor-pointer flex-col justify-between overflow-hidden rounded-[1.5rem] p-3.5 sm:p-4 transition-[transform,border-color,box-shadow] duration-300 ease-out active:scale-[0.98] hover:border-[#0E7C7B]/40 dark:hover:border-[#E5C583] hover:shadow-[0_18px_40px_-14px_rgba(15,118,110,0.18)] hover:-translate-y-1 [transform:translate3d(0,0,0)]"
+                    className="group relative flex h-full min-h-[158px] cursor-pointer flex-col justify-between overflow-hidden rounded-[1.5rem] border border-[#14221B]/10 dark:border-[#C5A059]/30 bg-white/90 dark:bg-[#0E1310]/94 p-3.5 sm:p-4 shadow-xs transition-[transform,border-color,box-shadow] duration-300 ease-out active:scale-[0.98] hover:border-[#14221B]/30 dark:hover:border-[#E5C583] hover:shadow-xl hover:shadow-[#14221B]/5 hover:-translate-y-1 [transform:translate3d(0,0,0)]"
                   >
                     <div>
                       {/* Header: Symmetrical Icon & Concise Medical Tag */}
                       <div className="flex items-center justify-between gap-3">
-                        <div className="glass-medallion flex h-8.5 w-8.5 shrink-0 items-center justify-center rounded-xl text-[#0E7C7B] dark:text-[#E5C583] group-hover:scale-105 transition-transform duration-300">
+                        <div className="flex h-8.5 w-8.5 shrink-0 items-center justify-center rounded-xl bg-[#14221B] dark:bg-[#18201C] text-[#E5C583] shadow-xs group-hover:scale-105 transition-transform duration-300">
                           <Icon className="h-4 w-4" />
                         </div>
 
-                        <span className="glass-medallion text-[11px] font-semibold tracking-wide text-[#0E7C7B] dark:text-[#E5C583] px-2.5 py-0.5 rounded-full">
+                        <span className="text-[11px] font-semibold tracking-wide text-[#0E7C7B] dark:text-[#E5C583] bg-[#0E7C7B]/8 dark:bg-[#C5A059]/10 px-2.5 py-0.5 rounded-full border border-[#0E7C7B]/15 dark:border-[#C5A059]/20">
                           {tagLabel}
                         </span>
                       </div>

@@ -75,10 +75,9 @@ export const site = {
 
   // --- Timings --------------------------------------------------
   timings: [
-    { days: "Monday – Saturday (Morning)", hours: "10:00 AM – 1:00 PM" },
-    { days: "Monday – Saturday (Evening)", hours: "6:00 PM – 9:00 PM" },
-    { days: "Sunday (Morning)", hours: "10:00 AM – 1:00 PM" },
-    { days: "Sunday (Evening)", hours: "6:00 PM – 9:00 PM (Prior Appointment Only)" },
+    { days: "Monday – Friday", hours: "6:30 PM – 9:30 PM" },
+    { days: "Saturday & Sunday (Morning)", hours: "10:00 AM – 1:00 PM" },
+    { days: "Saturday & Sunday (Evening)", hours: "6:30 PM – 9:30 PM" },
   ] as { days: string; hours: string }[],
 
   // --- About Doctor ---------------------------------------------

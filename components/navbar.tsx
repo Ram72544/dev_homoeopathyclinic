@@ -86,7 +86,7 @@ export function Navbar() {
             aria-expanded={open}
             aria-controls="mobile-menu"
             aria-label={open ? "Close Navigation Menu" : "Open Navigation Menu"}
-            className="glass-medallion flex h-11 w-11 sm:h-12 sm:w-12 items-center justify-center rounded-full text-[#14221B] dark:text-[#FAF8F5] transition-[transform,box-shadow] duration-200 hover:scale-105 active:scale-95 xl:hidden cursor-pointer"
+            className="flex h-11 w-11 sm:h-12 sm:w-12 items-center justify-center rounded-full border border-[#E8E1D5] dark:border-white/15 bg-white/80 dark:bg-[#14261D]/90 text-[#14221B] dark:text-[#E5C583] shadow-xs transition-[transform,border-color] duration-200 hover:scale-105 hover:border-[#0E7C7B] dark:hover:border-[#E5C583] active:scale-95 xl:hidden cursor-pointer"
           >
             {open ? <X className="h-5 w-5" /> : <Menu className="h-5 w-5" />}
           </button>

@@ -34,14 +34,8 @@ export function Hero() {
                 className="font-serif text-[clamp(1.85rem,4.6vw,3.75rem)] font-normal leading-[1.14] tracking-tight text-[#14221B] dark:text-[#FAF8F5] break-words"
               >
                 Gentle, Natural &amp; <br />
-                <span className="relative inline-block">
-                  <span className="italic font-normal bg-gradient-to-r from-[#0d6b63] via-[#148f82] to-[#0f766e] dark:from-[#E5C583] dark:via-[#FDE68A] dark:to-[#C5A059] bg-clip-text text-transparent">
-                    Permanent Healing
-                  </span>
-                  <span
-                    aria-hidden="true"
-                    className="pointer-events-none absolute left-0 right-0 -bottom-1 h-[2.5px] rounded-full bg-gradient-to-r from-[#FDE68A]/90 via-[#D4AF37]/80 to-transparent"
-                  />
+                <span className="italic font-normal text-[#0E7C7B] dark:text-[#E5C583] underline decoration-[#C5A059]/40 underline-offset-8">
+                  Permanent Healing
                 </span>{" "}
                 <br />
                 <span className="sm:whitespace-nowrap">For Your Whole Family</span>
@@ -73,7 +67,7 @@ export function Hero() {
 
                 <a
                   href="#services"
-                  className="inline-flex items-center gap-1.5 rounded-full border border-transparent px-4 py-3 text-sm font-medium text-[#14221B] dark:text-[#E5C583] transition-all duration-300 hover:border-white/80 dark:hover:border-[#C5A059]/30 hover:bg-white/55 dark:hover:bg-white/[0.06] hover:backdrop-blur-md hover:shadow-xs group cursor-pointer"
+                  className="inline-flex items-center gap-1.5 text-sm font-medium text-[#14221B] dark:text-[#E5C583] hover:underline px-3 py-3.5 transition-colors group cursor-pointer"
                 >
                   <span>Explore 12 Specializations</span>
                   <span className="text-[#C5A059] group-hover:translate-x-1 transition-transform duration-200">→</span>
@@ -98,11 +92,6 @@ export function Hero() {
                     priority
                     loading="eager"
                     className="object-cover transition-transform duration-700 ease-out group-hover/remedy:scale-105 will-change-transform"
-                  />
-                  {/* Upper-left glass reflection glint */}
-                  <div
-                    aria-hidden="true"
-                    className="pointer-events-none absolute -top-1/3 -left-1/4 z-10 h-[140%] w-[75%] rotate-12 bg-gradient-to-br from-white/60 via-white/15 to-transparent opacity-[0.16] transition-opacity duration-500 group-hover/remedy:opacity-[0.24]"
                   />
                   <div className="absolute inset-0 bg-gradient-to-t from-[#0D1E16]/92 via-[#14221B]/30 to-transparent" />
 

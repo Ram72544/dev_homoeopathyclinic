@@ -73,8 +73,8 @@ export function Contact() {
 
               {/* Phone & Email side-by-side */}
               <div className="grid sm:grid-cols-2 divide-y sm:divide-y-0 sm:divide-x divide-[#EAE3DA]/80 dark:divide-[#C5A059]/20">
-                <div className="flex items-center gap-2.5 px-4 py-2.5 hover:bg-white/60 dark:hover:bg-white/[0.04] transition-colors duration-200 group min-w-0">
-                  <div className="glass-medallion flex h-8 w-8 flex-shrink-0 items-center justify-center rounded-xl text-[#0E7C7B] dark:text-[#E5C583]">
+                <div className="flex items-center gap-2.5 px-4 py-2.5 hover:bg-white/95 dark:hover:bg-[#141A16] transition-colors duration-200 group min-w-0">
+                  <div className="flex h-8 w-8 flex-shrink-0 items-center justify-center rounded-xl bg-[#14221B] dark:bg-[#18201C] border border-transparent dark:border-[#C5A059]/30 text-[#E5C583] shadow-xs">
                     <Phone className="h-3.5 w-3.5" />
                   </div>
                   <div className="min-w-0">
@@ -85,8 +85,8 @@ export function Contact() {
                   </div>
                 </div>
 
-                <div className="flex items-center gap-2.5 px-4 py-2.5 hover:bg-white/60 dark:hover:bg-white/[0.04] transition-colors duration-200 group min-w-0">
-                  <div className="glass-medallion flex h-8 w-8 flex-shrink-0 items-center justify-center rounded-xl text-[#0E7C7B] dark:text-[#E5C583]">
+                <div className="flex items-center gap-2.5 px-4 py-2.5 hover:bg-white/95 dark:hover:bg-[#141A16] transition-colors duration-200 group min-w-0">
+                  <div className="flex h-8 w-8 flex-shrink-0 items-center justify-center rounded-xl bg-[#14221B] dark:bg-[#18201C] border border-transparent dark:border-[#C5A059]/30 text-[#E5C583] shadow-xs">
                     <Mail className="h-3.5 w-3.5" />
                   </div>
                   <div className="min-w-0">
@@ -99,8 +99,8 @@ export function Contact() {
               </div>
 
               {/* Address */}
-              <div className="flex items-start gap-3 px-4 py-2.5 hover:bg-white/60 dark:hover:bg-white/[0.04] transition-colors duration-200 group">
-                <div className="glass-medallion flex h-8 w-8 flex-shrink-0 items-center justify-center rounded-xl text-[#0E7C7B] dark:text-[#E5C583] mt-0.5">
+              <div className="flex items-start gap-3 px-4 py-2.5 hover:bg-white/95 dark:hover:bg-[#141A16] transition-colors duration-200 group">
+                <div className="flex h-8 w-8 flex-shrink-0 items-center justify-center rounded-xl bg-[#14221B] dark:bg-[#18201C] border border-transparent dark:border-[#C5A059]/30 text-[#E5C583] shadow-xs mt-0.5">
                   <MapPin className="h-3.5 w-3.5" />
                 </div>
                 <div>
@@ -112,8 +112,8 @@ export function Contact() {
               </div>
 
               {/* Timings */}
-              <div className="flex items-start gap-3 px-4 py-2.5 hover:bg-white/60 dark:hover:bg-white/[0.04] transition-colors duration-200 group">
-                <div className="glass-medallion flex h-8 w-8 flex-shrink-0 items-center justify-center rounded-xl text-[#0E7C7B] dark:text-[#E5C583] mt-0.5">
+              <div className="flex items-start gap-3 px-4 py-2.5 hover:bg-white/95 dark:hover:bg-[#141A16] transition-colors duration-200 group">
+                <div className="flex h-8 w-8 flex-shrink-0 items-center justify-center rounded-xl bg-[#14221B] dark:bg-[#18201C] border border-transparent dark:border-[#C5A059]/30 text-[#E5C583] shadow-xs mt-0.5">
                   <Clock className="h-3.5 w-3.5" />
                 </div>
                 <div className="min-w-0 flex-1">
@@ -121,17 +121,19 @@ export function Contact() {
 
                   <div className="mt-0.5 grid sm:grid-cols-2 gap-x-3 gap-y-0.5 text-[11px] leading-snug text-[#4A5D52] dark:text-[#A3ACA7]">
                     <div>
-                      <p className="font-medium text-[#14221B] dark:text-[#FAF8F5]">Monday – Saturday:</p>
-                      <p className="font-light">• 10:00 AM – 1:00 PM</p>
-                      <p className="font-light">• 6:00 PM – 9:00 PM</p>
+                      <p className="font-medium text-[#14221B] dark:text-[#FAF8F5]">Monday – Friday:</p>
+                      <p className="font-light">• 6:30 PM – 9:30 PM</p>
                     </div>
 
                     <div>
-                      <p className="font-medium text-[#14221B] dark:text-[#FAF8F5]">Sunday:</p>
+                      <p className="font-medium text-[#14221B] dark:text-[#FAF8F5]">Saturday &amp; Sunday:</p>
                       <p className="font-light">• 10:00 AM – 1:00 PM</p>
-                      <p className="font-light">• 6:00–9:00 PM (Prior Appt.)</p>
+                      <p className="font-light">• 6:30–9:30 PM</p>
                     </div>
                   </div>
+                  <p className="mt-1 text-[11px] font-medium text-[#0E7C7B] dark:text-[#E5C583]">
+                    Online Consultation also available
+                  </p>
                 </div>
               </div>
             </div>

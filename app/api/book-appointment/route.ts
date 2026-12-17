@@ -12,7 +12,7 @@ import {
 } from "@/lib/security";
 
 const ALLOWED_TIME_WINDOW_RE =
-  /^(10:00 AM\s*[\u2013-]\s*11:00 AM|11:00 AM\s*[\u2013-]\s*12:00 PM|12:00 PM\s*[\u2013-]\s*1:00 PM|6:00 PM\s*[\u2013-]\s*7:00 PM|7:00 PM\s*[\u2013-]\s*8:00 PM|8:00 PM\s*[\u2013-]\s*9:00 PM)(\s*\(Prior Appointment Only\))?$/i;
+  /^(10:00 AM\s*[\u2013-]\s*11:00 AM|11:00 AM\s*[\u2013-]\s*12:00 PM|12:00 PM\s*[\u2013-]\s*1:00 PM|6:30 PM\s*[\u2013-]\s*7:30 PM|7:30 PM\s*[\u2013-]\s*8:30 PM|8:30 PM\s*[\u2013-]\s*9:30 PM)$/i;
 
 const MONTH_MAP: Record<string, number> = {
   jan: 0,

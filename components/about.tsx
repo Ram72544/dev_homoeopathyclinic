@@ -50,16 +50,16 @@ export function About() {
             </div>
 
             <div className="grid gap-3.5 sm:gap-4 sm:grid-cols-2 pt-1">
-              <div className="glass-ceramic specular-border gloss-sheen overflow-hidden rounded-2xl p-4 sm:p-4.5 transition-[transform,border-color,box-shadow] duration-300 hover:-translate-y-0.5 hover:border-[#0E7C7B]/35 dark:hover:border-[#E5C583]">
-                <div className="glass-medallion flex h-9 w-9 sm:h-10 sm:w-10 items-center justify-center rounded-xl text-[#0E7C7B] dark:text-[#E5C583]">
+              <div className="rounded-2xl border border-[#14221B]/10 dark:border-[#C5A059]/35 bg-white/90 dark:bg-[#0E1310]/92 p-4 sm:p-4.5 shadow-sm transition-colors duration-300 hover:border-[#14221B]/25 dark:hover:border-[#E5C583]">
+                <div className="flex h-9 w-9 sm:h-10 sm:w-10 items-center justify-center rounded-xl bg-[#14221B] dark:bg-[#18201C] text-[#E5C583] shadow-xs">
                   <GraduationCap className="h-4.5 w-4.5 sm:h-5 sm:w-5" />
                 </div>
                 <p className="mt-2.5 sm:mt-3 font-serif text-base sm:text-lg font-normal tracking-tight text-[#14221B] dark:text-[#FAF8F5]">MD Specialist (Homoeopathy)</p>
                 <p className="text-xs font-light text-[#7A8A80] dark:text-[#A3ACA7] mt-0.5">Classical Constitutional Physician</p>
               </div>
 
-              <div className="glass-ceramic specular-border gloss-sheen overflow-hidden rounded-2xl p-4 sm:p-4.5 transition-[transform,border-color,box-shadow] duration-300 hover:-translate-y-0.5 hover:border-[#0E7C7B]/35 dark:hover:border-[#E5C583]">
-                <div className="glass-medallion flex h-9 w-9 sm:h-10 sm:w-10 items-center justify-center rounded-xl text-[#0E7C7B] dark:text-[#E5C583]">
+              <div className="rounded-2xl border border-[#14221B]/10 dark:border-[#C5A059]/35 bg-white/90 dark:bg-[#0E1310]/92 p-4 sm:p-4.5 shadow-sm transition-colors duration-300 hover:border-[#14221B]/25 dark:hover:border-[#E5C583]">
+                <div className="flex h-9 w-9 sm:h-10 sm:w-10 items-center justify-center rounded-xl bg-[#14221B] dark:bg-[#18201C] text-[#E5C583] shadow-xs">
                   <Microscope className="h-4.5 w-4.5 sm:h-5 sm:w-5" />
                 </div>
                 <p className="mt-2.5 sm:mt-3 font-serif text-base sm:text-lg font-normal tracking-tight text-[#14221B] dark:text-[#FAF8F5]">Senior Researcher</p>
@@ -84,11 +84,6 @@ export function About() {
                   sizes="(max-width: 640px) 100vw, (max-width: 1024px) 92vw, (max-width: 1536px) 48vw, 720px"
                   quality={90}
                   className="object-cover object-center transition-transform duration-700 ease-out group-hover/about:scale-105 will-change-transform"
-                />
-                {/* Delicate upper-left glass reflection glint */}
-                <div
-                  aria-hidden="true"
-                  className="pointer-events-none absolute -top-1/3 -left-1/4 z-10 h-[140%] w-[70%] rotate-12 bg-gradient-to-br from-white/55 via-white/15 to-transparent opacity-[0.14] transition-opacity duration-500 group-hover/about:opacity-[0.22]"
                 />
                 <div className="absolute inset-0 bg-gradient-to-t from-[#0D1E16]/88 dark:from-[#08120D]/92 via-[#14221B]/22 to-transparent pointer-events-none" />
 
