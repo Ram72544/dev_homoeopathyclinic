@@ -9,17 +9,17 @@ export function Hero() {
   return (
     <section
       id="home"
-      className="relative scroll-mt-24 sm:scroll-mt-[6rem] pt-4 pb-5 md:pt-5 md:pb-6 bg-transparent overflow-hidden"
+      className="relative scroll-mt-24 sm:scroll-mt-[6rem] pt-5 pb-8 md:pt-7 md:pb-10 lg:py-6 lg:min-h-[calc(100svh-5.75rem)] lg:flex lg:items-center bg-transparent overflow-hidden"
     >
       <div className="pointer-events-none absolute inset-0 overflow-hidden dark:hidden" aria-hidden="true">
         <div className="absolute top-1/4 left-1/2 -translate-x-1/2 h-[700px] w-[1100px] rounded-full bg-radial from-[#F4EFE6]/90 via-[#F8F5EE]/45 to-transparent" />
         <div className="absolute -top-10 right-10 h-[400px] w-[400px] rounded-full bg-radial from-[#C5A059]/15 via-transparent to-transparent" />
       </div>
 
-      <div className="relative z-10 mx-auto max-w-[1536px] px-3 sm:px-6 lg:px-10">
-        <div className="glass-ceramic specular-border gloss-sheen relative overflow-hidden rounded-[2rem] sm:rounded-[2.5rem] p-5 sm:p-7 lg:p-10 xl:p-11 [transform:translate3d(0,0,0)] [backface-visibility:hidden] bg-clip-padding transition-colors duration-300 w-full">
+      <div className="relative z-10 mx-auto w-full max-w-[1536px] px-3 sm:px-6 lg:px-10">
+        <div className="glass-ceramic specular-border gloss-sheen relative overflow-hidden rounded-[2rem] sm:rounded-[2.5rem] p-5 sm:p-10 lg:p-12 xl:p-14 [transform:translate3d(0,0,0)] [backface-visibility:hidden] bg-clip-padding transition-colors duration-300 w-full">
 
-          <div className="grid items-center gap-8 lg:grid-cols-12 lg:gap-10 xl:gap-14 w-full min-w-0">
+          <div className="grid items-center gap-10 lg:grid-cols-12 lg:gap-12 xl:gap-16 w-full min-w-0">
 
             <m.div
               initial={{ opacity: 0, y: 18 }}
@@ -31,7 +31,7 @@ export function Hero() {
                 initial={{ opacity: 0, y: 14 }}
                 animate={{ opacity: 1, y: 0 }}
                 transition={{ delay: 0.08, duration: 0.65, ease: [0.22, 1, 0.36, 1] }}
-                className="font-serif text-[clamp(1.85rem,4.2vw,3.45rem)] font-normal leading-[1.14] tracking-tight text-[#14221B] dark:text-[#FAF8F5] break-words"
+                className="font-serif text-[clamp(1.85rem,4.6vw,3.75rem)] font-normal leading-[1.14] tracking-tight text-[#14221B] dark:text-[#FAF8F5] break-words"
               >
                 Gentle, Natural &amp; <br />
                 <span className="relative inline-block">
@@ -51,7 +51,7 @@ export function Hero() {
                 initial={{ opacity: 0, y: 14 }}
                 animate={{ opacity: 1, y: 0 }}
                 transition={{ delay: 0.16, duration: 0.6, ease: [0.22, 1, 0.36, 1] }}
-                className="mt-4 sm:mt-5 max-w-xl text-sm sm:text-base lg:text-lg font-light leading-relaxed tracking-wide text-[#2C3B32] dark:text-[#CBD5E1]"
+                className="mt-5 sm:mt-6 max-w-xl text-base sm:text-lg lg:text-xl font-light leading-relaxed tracking-wide text-[#2C3B32] dark:text-[#CBD5E1]"
               >
                 {site.intro}
               </m.p>
@@ -60,7 +60,7 @@ export function Hero() {
                 initial={{ opacity: 0, y: 14 }}
                 animate={{ opacity: 1, y: 0 }}
                 transition={{ delay: 0.24, duration: 0.55, ease: [0.22, 1, 0.36, 1] }}
-                className="mt-6 sm:mt-7 flex flex-wrap items-center gap-4 w-full sm:w-auto"
+                className="mt-7 sm:mt-9 flex flex-wrap items-center gap-4 w-full sm:w-auto"
               >
                 <a
                   href={site.bookingUrl}
@@ -87,9 +87,9 @@ export function Hero() {
               transition={{ duration: 0.65, delay: 0.16, ease: [0.22, 1, 0.36, 1] }}
               className="lg:col-span-5 relative w-full min-w-0"
             >
-              <div className="ceramic-plaque group/remedy relative overflow-hidden rounded-[2rem] sm:rounded-[2.25rem] p-3 sm:p-4 transition-transform duration-300 ease-out hover:-translate-y-0.5 [transform:translate3d(0,0,0)] [backface-visibility:hidden]">
+              <div className="ceramic-plaque group/remedy relative overflow-hidden rounded-[2rem] sm:rounded-[2.5rem] p-3.5 sm:p-4.5 transition-transform duration-300 ease-out hover:-translate-y-0.5 [transform:translate3d(0,0,0)] [backface-visibility:hidden]">
 
-                <div className="relative h-[300px] sm:h-[360px] lg:h-[clamp(330px,54vh,430px)] w-full overflow-hidden rounded-[1.5rem] sm:rounded-[1.75rem] bg-[#0E7C7B]/10">
+                <div className="relative h-[320px] sm:h-[400px] lg:h-[clamp(380px,58vh,510px)] w-full overflow-hidden rounded-[1.5rem] sm:rounded-[2rem] bg-[#0E7C7B]/10">
                   <Image
                     src="/images/homeopathy-remedies-v2.png"
                     alt="Homeopathy Sweet Pills and Medicine Vial"

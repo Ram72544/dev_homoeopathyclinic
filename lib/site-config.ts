@@ -85,11 +85,11 @@ export const site = {
   about: {
     doctorName: "Dr. Sheetal Tiwari",
     credentials: "BHMS, MD (Homoeopathy)",
-    experience: "6+ Years Clinical Practice",
+    experience: "8+ Years Clinical Practice",
     photo: "",
     bio: [
       "Dr. Sheetal Tiwari is a qualified, registered Homoeopathic Doctor holding BHMS and MD in Homoeopathy. She practices classical homoeopathy, which means finding the exact single medicine that matches your unique body type, personality, and full health history.",
-      "With over 6 years of clinical experience, Dr. Sheetal Tiwari has successfully treated hundreds of patients across Delhi NCR and India for long-standing chronic health issues, skin allergies, digestive problems, and childhood illnesses — without heavy chemicals or side effects.",
+      "With over 8 years of clinical experience, Dr. Sheetal Tiwari has successfully treated hundreds of patients across Delhi NCR and India for long-standing chronic health issues, skin allergies, digestive problems, and childhood illnesses — without heavy chemicals or side effects.",
     ],
   },
 
