@@ -1,6 +1,5 @@
 import fs from "node:fs";
 import path from "node:path";
-import sharp from "sharp";
 import { ImageResponse } from "next/og";
 import { site } from "@/lib/site-config";
 
@@ -20,101 +19,10 @@ type LoadedFont = {
   style: "normal" | "italic";
 };
 
-async function getLogoDataUri(): Promise<string> {
+function getLogoDataUri(): string {
   const logoPath = path.join(process.cwd(), "public", "logo-concept-1-transparent.png");
-  const originalBuffer = fs.readFileSync(logoPath);
-
-  try {
-    const { data, info } = await sharp(originalBuffer)
-      .ensureAlpha()
-      .raw()
-      .toBuffer({ resolveWithObject: true });
-
-    const { width: w, height: h, channels: c } = info;
-    const idx = (x: number, y: number) => (y * w + x) * c;
-    const visited = new Uint8Array(w * h);
-    const queue: number[] = [];
-
-    const isBeige = (i: number) => {
-      const r = data[i];
-      const g = data[i + 1];
-      const b = data[i + 2];
-      const a = data[i + 3];
-      if (a < 20) return false;
-      return (
-        r >= 216 &&
-        g >= 205 &&
-        b >= 184 &&
-        r - b >= 6 &&
-        r - b <= 44 &&
-        r - g >= 0 &&
-        r - g <= 22
-      );
-    };
-
-    const seeds: Array<[number, number]> = [
-      [190, 120],
-      [370, 160],
-      [290, 70],
-      [390, 140],
-      [170, 220],
-      [400, 200],
-      [125, 225],
-      [280, 535],
-      [255, 545],
-      [335, 545],
-    ];
-
-    for (const [sx, sy] of seeds) {
-      if (sx >= 0 && sx < w && sy >= 0 && sy < h && isBeige(idx(sx, sy))) {
-        const p = sy * w + sx;
-        visited[p] = 1;
-        queue.push(sx, sy);
-      }
-    }
-
-    for (let x = 190; x <= 390; x += 10) {
-      for (let y = 515; y <= 575; y += 8) {
-        const p = y * w + x;
-        if (!visited[p] && isBeige(idx(x, y))) {
-          visited[p] = 1;
-          queue.push(x, y);
-        }
-      }
-    }
-
-    let head = 0;
-    while (head < queue.length) {
-      const x = queue[head++];
-      const y = queue[head++];
-      data[idx(x, y) + 3] = 0;
-      const neighbors: Array<[number, number]> = [
-        [x + 1, y],
-        [x - 1, y],
-        [x, y + 1],
-        [x, y - 1],
-      ];
-      for (const [nx, ny] of neighbors) {
-        if (nx < 0 || nx >= w || ny < 0 || ny >= h) continue;
-        const np = ny * w + nx;
-        if (visited[np]) continue;
-        if (isBeige(idx(nx, ny))) {
-          visited[np] = 1;
-          queue.push(nx, ny);
-        }
-      }
-    }
-
-    const cleanedPng = await sharp(data, {
-      raw: { width: w, height: h, channels: c },
-    })
-      .png()
-      .toBuffer();
-
-    return `data:image/png;base64,${cleanedPng.toString("base64")}`;
-  } catch {
-    return `data:image/png;base64,${originalBuffer.toString("base64")}`;
-  }
+  const buffer = fs.readFileSync(logoPath);
+  return `data:image/png;base64,${buffer.toString("base64")}`;
 }
 
 async function fetchFont(url: string): Promise<ArrayBuffer | null> {
@@ -195,7 +103,8 @@ async function loadFonts(): Promise<LoadedFont[]> {
 }
 
 export default async function OpenGraphImage() {
-  const [logoSrc, fonts] = await Promise.all([getLogoDataUri(), loadFonts()]);
+  const logoSrc = getLogoDataUri();
+  const fonts = await loadFonts();
 
   return new ImageResponse(
     (
