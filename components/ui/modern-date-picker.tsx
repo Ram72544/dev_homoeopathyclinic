@@ -1,6 +1,7 @@
 "use client";
 
-import { useState, useRef, useEffect, useMemo } from "react";
+import { useState, useRef, useEffect, useMemo, useCallback } from "react";
+import { createPortal } from "react-dom";
 import { ChevronLeft, ChevronRight, Calendar as CalendarIcon, Sparkles, X } from "lucide-react";
 
 type ModernDatePickerProps = {
@@ -59,6 +60,14 @@ export function ModernDatePicker({
 }: ModernDatePickerProps) {
   const [isOpen, setIsOpen] = useState(false);
   const containerRef = useRef<HTMLDivElement>(null);
+  const popoverRef = useRef<HTMLDivElement>(null);
+  const [portalStyle, setPortalStyle] = useState<{
+    top?: number;
+    bottom?: number;
+    left: number;
+    width?: number;
+    placeAbove: boolean;
+  } | null>(null);
 
   const initialDate = useMemo(() => {
     return parseISODate(value) || parseISODate(minDate || "") || new Date();
@@ -80,10 +89,66 @@ export function ModernDatePicker({
     }
   }
 
+  const isInsideDialog = useCallback((): boolean => {
+    return Boolean(containerRef.current?.closest('[role="dialog"]'));
+  }, []);
+
+  const updatePortalPosition = useCallback(() => {
+    if (!containerRef.current || isInsideDialog()) {
+      setPortalStyle(null);
+      return;
+    }
+    const rect = containerRef.current.getBoundingClientRect();
+    const estimatedPopoverHeight = compact ? 310 : 370;
+    const popoverWidth = compact
+      ? Math.min(288, window.innerWidth - 16)
+      : Math.min(Math.max(rect.width, 320), Math.min(350, window.innerWidth - 16));
+    const spaceBelow = window.innerHeight - rect.bottom;
+    const spaceAbove = rect.top;
+    const preferTop = popoverPlacement === "top-left" || popoverPlacement === "top-right";
+    const placeAbove =
+      preferTop || (spaceBelow < estimatedPopoverHeight && spaceAbove > spaceBelow);
+
+    let left =
+      popoverPlacement === "top-right" ? rect.right - popoverWidth : rect.left;
+    left = Math.max(8, Math.min(left, window.innerWidth - popoverWidth - 8));
+
+    setPortalStyle(
+      placeAbove
+        ? {
+            bottom: Math.max(8, window.innerHeight - rect.top + 8),
+            left,
+            width: popoverWidth,
+            placeAbove: true,
+          }
+        : {
+            top: Math.max(8, rect.bottom + 8),
+            left,
+            width: popoverWidth,
+            placeAbove: false,
+          }
+    );
+  }, [compact, isInsideDialog, popoverPlacement]);
+
+  useEffect(() => {
+    if (!isOpen) return;
+    window.addEventListener("scroll", updatePortalPosition, true);
+    window.addEventListener("resize", updatePortalPosition);
+    return () => {
+      window.removeEventListener("scroll", updatePortalPosition, true);
+      window.removeEventListener("resize", updatePortalPosition);
+    };
+  }, [isOpen, updatePortalPosition]);
+
   // Click outside to close
   useEffect(() => {
     function handleClickOutside(e: MouseEvent) {
-      if (containerRef.current && !containerRef.current.contains(e.target as Node)) {
+      const target = e.target as Node;
+      if (
+        containerRef.current &&
+        !containerRef.current.contains(target) &&
+        (!popoverRef.current || !popoverRef.current.contains(target))
+      ) {
         setIsOpen(false);
       }
     }
@@ -229,66 +294,98 @@ export function ModernDatePicker({
   return (
     <div ref={containerRef} className="relative w-full">
       {/* Trigger Button Input */}
-      <button
-        type="button"
-        onClick={() => setIsOpen((prev) => !prev)}
-        aria-haspopup="dialog"
-        aria-expanded={isOpen}
-        aria-label="Select date"
-        className={`w-full flex items-center justify-between border bg-[#FAF8F5]/85 dark:bg-[#141A16] outline-none transition-all duration-300 cursor-pointer text-left ${
-          compact
-            ? "rounded-xl px-3 py-1.5 text-xs min-h-[36px]"
-            : "rounded-2xl px-4 py-3.5 text-sm min-h-[48px]"
-        } ${
-          isOpen
-            ? "border-[#0E7C7B] dark:border-[#E5C583] bg-white dark:bg-[#1C2420] ring-4 ring-[#C5A059]/10 shadow-md"
-            : "border-[#E8E1D5] dark:border-[#C5A059]/30 hover:border-[#D5CCBE] dark:hover:border-[#E5C583]/60 focus:border-[#0E7C7B] dark:focus:border-[#E5C583]"
-        } ${error ? "border-red-500/80" : ""}`}
-      >
-        <span
-          className={`font-light truncate ${
-            value
-              ? "text-[#14221B] dark:text-[#FAF8F5] font-medium"
-              : "text-[#7A8A80] dark:text-[#7A8A80]"
-          }`}
+      <div className="relative w-full">
+        <button
+          type="button"
+          onClick={() => {
+            if (!isOpen) {
+              updatePortalPosition();
+            }
+            setIsOpen((prev) => !prev);
+          }}
+          aria-haspopup="dialog"
+          aria-expanded={isOpen}
+          aria-label={value ? `Selected date: ${formatDisplayDate(value)}` : placeholder}
+          className={`w-full flex items-center justify-between border bg-[#FAF8F5]/85 dark:bg-[#141A16] outline-none transition-all duration-300 cursor-pointer text-left ${
+            compact
+              ? "rounded-xl px-3 py-1.5 text-xs min-h-[36px]"
+              : "rounded-2xl px-4 py-3.5 text-sm min-h-[48px]"
+          } ${
+            isOpen
+              ? "border-[#0E7C7B] dark:border-[#E5C583] bg-white dark:bg-[#1C2420] ring-4 ring-[#C5A059]/10 shadow-md"
+              : "border-[#E8E1D5] dark:border-[#C5A059]/30 hover:border-[#D5CCBE] dark:hover:border-[#E5C583]/60 focus:border-[#0E7C7B] dark:focus:border-[#E5C583]"
+          } ${error ? "border-red-500/80" : ""}`}
         >
-          {value ? formatDisplayDate(value) : placeholder}
-        </span>
+          <span
+            className={`font-light truncate ${
+              value ? (compact ? "pr-8" : "pr-9") : "pr-2"
+            } ${
+              value
+                ? "text-[#14221B] dark:text-[#FAF8F5] font-medium"
+                : "text-[#7A8A80] dark:text-[#7A8A80]"
+            }`}
+          >
+            {value ? formatDisplayDate(value) : placeholder}
+          </span>
 
-        <div className="flex items-center gap-2 shrink-0 text-[#7A8A80] dark:text-[#E5C583]">
-          {value && (
-            <span
-              onClick={(e) => {
-                e.stopPropagation();
-                onChange("");
-              }}
-              className="p-1 hover:text-red-500 transition-colors"
-              title="Clear date"
-            >
-              <X className="h-3.5 w-3.5" />
-            </span>
-          )}
-          <CalendarIcon className="h-4 w-4 transition-transform duration-300" />
-        </div>
-      </button>
+          <div className="flex items-center gap-2 shrink-0 text-[#4A5D52] dark:text-[#E5C583]">
+            <CalendarIcon className="h-4 w-4 transition-transform duration-300" />
+          </div>
+        </button>
+
+        {value && (
+          <button
+            type="button"
+            onClick={(e) => {
+              e.stopPropagation();
+              onChange("");
+            }}
+            aria-label="Clear date"
+            title="Clear date"
+            className={`absolute top-1/2 -translate-y-1/2 p-1 rounded-full text-[#4A5D52] dark:text-[#E5C583] hover:text-red-500 transition-colors cursor-pointer ${
+              compact ? "right-8" : "right-10"
+            }`}
+          >
+            <X className="h-3.5 w-3.5" aria-hidden="true" />
+          </button>
+        )}
+      </div>
 
       {/* Floating Modern Luxury Calendar Popover */}
-      {isOpen && (
-        <div
-          role="dialog"
-          aria-label="Calendar date picker"
-          className={`absolute z-50 border border-[#14221B]/15 dark:border-[#C5A059]/40 bg-[#FAF8F5]/98 dark:bg-[#0E1310]/98 shadow-[0_25px_70px_rgba(20,34,27,0.18)] dark:shadow-[0_25px_80px_rgba(0,0,0,0.85)] backdrop-blur-lg transition-all duration-150 ease-out starting:opacity-0 starting:translate-y-2 starting:scale-[0.97] ${
-            popoverPlacement === "top-right"
-              ? "right-0 bottom-full mb-2 origin-bottom-right"
-              : popoverPlacement === "top-left"
-              ? "left-0 bottom-full mb-2 origin-bottom-left"
-              : "left-0 top-full mt-2.5 origin-top-left"
-          } ${
-            compact
-              ? "w-[264px] sm:w-[288px] rounded-2xl p-3.5"
-              : "w-full sm:w-[350px] rounded-[2rem] p-5"
-          }`}
-        >
+      {isOpen && (() => {
+        const usePortal = Boolean(portalStyle && typeof document !== "undefined");
+        const dialogNode = (
+          <div
+            ref={popoverRef}
+            role="dialog"
+            aria-label="Calendar date picker"
+            style={
+              usePortal && portalStyle
+                ? {
+                    position: "fixed",
+                    top: portalStyle.top,
+                    bottom: portalStyle.bottom,
+                    left: portalStyle.left,
+                    width: portalStyle.width,
+                  }
+                : undefined
+            }
+            className={`${
+              usePortal
+                ? `z-[200] ${portalStyle?.placeAbove ? "origin-bottom-left" : "origin-top-left"}`
+                : `absolute z-50 ${
+                    popoverPlacement === "top-right"
+                      ? "right-0 bottom-full mb-2 origin-bottom-right"
+                      : popoverPlacement === "top-left"
+                      ? "left-0 bottom-full mb-2 origin-bottom-left"
+                      : "left-0 top-full mt-2.5 origin-top-left"
+                  }`
+            } border border-[#14221B]/15 dark:border-[#C5A059]/40 bg-[#FAF8F5]/98 dark:bg-[#0E1310]/98 shadow-[0_25px_70px_rgba(20,34,27,0.18)] dark:shadow-[0_25px_80px_rgba(0,0,0,0.85)] backdrop-blur-lg transition-all duration-150 ease-out starting:opacity-0 starting:translate-y-2 starting:scale-[0.97] ${
+              compact
+                ? `${usePortal ? "" : "w-[264px] sm:w-[288px]"} rounded-2xl p-3.5`
+                : `${usePortal ? "" : "w-full sm:w-[350px]"} rounded-[2rem] p-5`
+            }`}
+          >
             {/* Header: Month / Year Navigation */}
             <div className="flex items-center justify-between pb-3.5 border-b border-[#14221B]/10 dark:border-[#C5A059]/20">
               <button
@@ -411,7 +508,9 @@ export function ModernDatePicker({
               </button>
             </div>
           </div>
-        )}
+        );
+        return usePortal ? createPortal(dialogNode, document.body) : dialogNode;
+      })()}
     </div>
   );
 }

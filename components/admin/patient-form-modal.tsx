@@ -27,6 +27,7 @@ import {
 import { getLocalDateISO } from "@/lib/local-date";
 import dynamic from "next/dynamic";
 import { ModernDatePicker } from "@/components/ui/modern-date-picker";
+import { isValidOptionalIndianMobile } from "@/lib/phone-validation";
 import type { FreeformPencilPadHandle } from "./freeform-pencil-pad";
 
 const FreeformPencilPad = dynamic(
@@ -287,6 +288,18 @@ function PatientFormInner({
           ? "Please enter a patient name above or write on the notepad."
           : "Please enter the patient's name."
       );
+      return;
+    }
+
+    const trimmedPhone = phone.trim();
+    if (!isValidOptionalIndianMobile(trimmedPhone)) {
+      setError("Please enter a valid 10-digit mobile number starting with 6, 7, 8, or 9 (or leave blank).");
+      return;
+    }
+
+    const trimmedEmail = email.trim();
+    if (trimmedEmail && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(trimmedEmail)) {
+      setError("Please enter a valid email address (or leave blank).");
       return;
     }
 

@@ -58,7 +58,10 @@ export function DeleteConfirmModal({
                 ({patient.patientNo})? This will permanently erase their case history and past consultations from Firestore.
               </Dialog.Description>
             </div>
-            <Dialog.Close className="p-1 rounded-lg text-[#5C6B62] hover:text-[#14221B]">
+            <Dialog.Close
+              aria-label="Close modal"
+              className="p-1 rounded-lg text-[#5C6B62] hover:text-[#14221B] dark:hover:text-[#FAF8F5] cursor-pointer"
+            >
               <X className="w-4 h-4" />
             </Dialog.Close>
           </div>

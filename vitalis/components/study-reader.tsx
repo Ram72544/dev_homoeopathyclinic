@@ -39,6 +39,7 @@ import {
   STUDY_BOOKS,
   HIGHLIGHT_COLORS,
   emptyStudyBookState,
+  resolveStudyBook,
   type StudyBookMeta,
   type StudyBookState,
   type HighlightColor,
@@ -102,10 +103,9 @@ function hexToRgbTuple(hex: string): [number, number, number] {
 
 export function StudyReader({ initialBookId }: { initialBookId?: string }) {
   const [customBooks, setCustomBooks] = useState<StudyBookMeta[]>([]);
-  const [selectedBook, setSelectedBook] = useState<StudyBookMeta | null>(() => {
-    if (!initialBookId) return STUDY_BOOKS[0];
-    return STUDY_BOOKS.find((b) => b.id === initialBookId) ?? STUDY_BOOKS[0];
-  });
+  const [selectedBook, setSelectedBook] = useState<StudyBookMeta | null>(() =>
+    resolveStudyBook(initialBookId)
+  );
 
   const [pdfDoc, setPdfDoc] = useState<PDFDocumentProxy | null>(null);
   const [totalPages, setTotalPages] = useState<number>(0);
@@ -312,6 +312,7 @@ export function StudyReader({ initialBookId }: { initialBookId?: string }) {
       setIsLoadingPdf(true);
       setPdfError(null);
       setSelectionDraft(null);
+      setSearchTerm("");
       setSearchResults([]);
       setRelatedTerms([]);
       setActiveSearchIdx(null);
@@ -2214,14 +2215,15 @@ export function StudyReader({ initialBookId }: { initialBookId?: string }) {
             </div>
 
             {/* Search Book Input */}
-            <form onSubmit={handleSearchBook} className="flex items-center gap-1.5 flex-1 max-w-xs">
-              <div className="relative flex-1">
+            <form onSubmit={handleSearchBook} className="flex items-center gap-1.5 flex-1 min-w-0 max-w-sm">
+              <div className="relative flex-1 min-w-0">
                 <Search className="w-3.5 h-3.5 text-[#C5A059] absolute left-2.5 top-1/2 -translate-y-1/2 pointer-events-none" />
                 <input
                   type="text"
                   value={searchTerm}
                   onChange={(e) => setSearchTerm(e.target.value)}
-                  placeholder="Find remedy, symptom, aphorism..."
+                  placeholder="Search book text..."
+                  aria-label="Search inside current book"
                   className="w-full h-8 pl-8 pr-7 rounded-lg border border-[#E8E1D5] dark:border-white/15 bg-white dark:bg-[#070908] text-xs focus:outline-none focus:ring-2 focus:ring-[#C5A059]"
                 />
                 {(searchTerm || searchResults.length > 0 || relatedTerms.length > 0) && (
@@ -2382,8 +2384,8 @@ export function StudyReader({ initialBookId }: { initialBookId?: string }) {
                             : "hover:bg-[#FAF6EC] dark:hover:bg-white/[0.04]"
                         }`}
                       >
-                        <div className="flex flex-wrap items-center justify-between gap-2">
-                          <div className="flex flex-wrap items-center gap-2 min-w-0">
+                        <div className="flex flex-wrap items-center justify-between gap-2 w-full">
+                          <div className="flex flex-wrap items-center gap-2 flex-1 min-w-0">
                             <span className="font-serif font-bold text-xs text-[#14221B] dark:text-[#FAF8F5] truncate">
                               {hit.heading || `Page ${hit.page}`}
                             </span>
@@ -2397,11 +2399,11 @@ export function StudyReader({ initialBookId }: { initialBookId?: string }) {
                               </span>
                             ) : null}
                           </div>
-                          <div className="flex items-center gap-2 shrink-0 text-[11px]">
-                            <span className="text-[#5C6B62] dark:text-[#A3ACA7]">
+                          <div className="flex items-center gap-2 shrink-0 text-[11px] whitespace-nowrap">
+                            <span className="text-[#5C6B62] dark:text-[#A3ACA7] whitespace-nowrap">
                               {hit.matchCount} {hit.matchCount === 1 ? "match" : "matches"}
                             </span>
-                            <span className="px-2 py-0.5 rounded-md font-semibold bg-white dark:bg-white/10 border border-[#E8E1D5] dark:border-white/15 text-[#14221B] dark:text-[#FAF8F5] tabular-nums">
+                            <span className="px-2 py-0.5 rounded-md font-semibold bg-white dark:bg-white/10 border border-[#E8E1D5] dark:border-white/15 text-[#14221B] dark:text-[#FAF8F5] tabular-nums whitespace-nowrap shrink-0">
                               Page {hit.page}
                             </span>
                           </div>

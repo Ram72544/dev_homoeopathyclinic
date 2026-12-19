@@ -85,7 +85,7 @@ export function Testimonials() {
                       className={`relative flex h-full flex-col justify-between overflow-hidden rounded-[2rem] border p-5 sm:p-6 transition-[transform,opacity,border-color] duration-400 ease-out [transform:translate3d(0,0,0)] ${
                         isActive
                           ? "border-[#C5A059] dark:border-[#E5C583] bg-[#FAF8F5] dark:bg-[#121815] shadow-xl shadow-[#14221B]/8 dark:shadow-[0_12px_40px_rgba(0,0,0,0.6)] opacity-100 scale-[1.01]"
-                          : "border-white/80 dark:border-[#C5A059]/30 bg-[#FAF8F5]/88 dark:bg-[#0E1310]/88 shadow-md shadow-[#14221B]/4 dark:shadow-black/20 opacity-60 scale-95 hover:dark:border-[#E5C583]/60"
+                          : "border-white/80 dark:border-[#C5A059]/30 bg-[#FAF8F5]/95 dark:bg-[#0E1310]/95 shadow-sm shadow-[#14221B]/4 dark:shadow-black/20 opacity-95 scale-95 hover:dark:border-[#E5C583]/60"
                       }`}
                     >
                       <Quote
@@ -117,7 +117,7 @@ export function Testimonials() {
                               aria-label="Verified patient"
                             />
                           </div>
-                          <p className="text-[11px] sm:text-xs font-light text-[#7A8A80] dark:text-[#9EB3A8]">
+                          <p className="text-[11px] sm:text-xs font-light text-[#4A5D52] dark:text-[#B5C4BC]">
                             {t.location} • Verified Patient
                           </p>
                         </div>

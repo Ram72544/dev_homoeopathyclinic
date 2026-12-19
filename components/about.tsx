@@ -35,7 +35,7 @@ export function About() {
               ))}
             </div>
 
-            <div className="pt-2.5 flex flex-wrap items-center gap-2.5 sm:gap-3.5 text-[11px] sm:text-xs tracking-wider text-[#7A8A80] dark:text-[#9EB3A8] uppercase font-medium border-t border-[#14221B]/10 dark:border-white/10">
+            <div className="pt-2.5 flex flex-wrap items-center gap-2.5 sm:gap-3.5 text-[11px] sm:text-xs tracking-wider text-[#4A5D52] dark:text-[#9EB3A8] uppercase font-medium border-t border-[#14221B]/10 dark:border-white/10">
               <span className="flex items-center gap-1.5 text-[#14221B] dark:text-[#FAF8F5]">
                 <CheckCircle2 className="h-3.5 w-3.5 text-[#0E7C7B] dark:text-[#E5C583]" /> Classical Practitioner
               </span>
@@ -55,7 +55,7 @@ export function About() {
                   <GraduationCap className="h-4.5 w-4.5 sm:h-5 sm:w-5" />
                 </div>
                 <p className="mt-2.5 sm:mt-3 font-serif text-base sm:text-lg font-normal tracking-tight text-[#14221B] dark:text-[#FAF8F5]">MD Specialist (Homoeopathy)</p>
-                <p className="text-xs font-light text-[#7A8A80] dark:text-[#A3ACA7] mt-0.5">Classical Constitutional Physician</p>
+                <p className="text-xs font-light text-[#4A5D52] dark:text-[#A3ACA7] mt-0.5">Classical Constitutional Physician</p>
               </div>
 
               <div className="rounded-2xl border border-[#14221B]/10 dark:border-[#C5A059]/35 bg-white/90 dark:bg-[#0E1310]/92 p-4 sm:p-4.5 shadow-sm transition-colors duration-300 hover:border-[#14221B]/25 dark:hover:border-[#E5C583]">
@@ -63,7 +63,7 @@ export function About() {
                   <Microscope className="h-4.5 w-4.5 sm:h-5 sm:w-5" />
                 </div>
                 <p className="mt-2.5 sm:mt-3 font-serif text-base sm:text-lg font-normal tracking-tight text-[#14221B] dark:text-[#FAF8F5]">Senior Researcher</p>
-                <p className="text-xs font-light text-[#7A8A80] dark:text-[#A3ACA7] mt-0.5">Central Council for Research in Homoeopathy</p>
+                <p className="text-xs font-light text-[#4A5D52] dark:text-[#A3ACA7] mt-0.5">Central Council for Research in Homoeopathy</p>
               </div>
             </div>
           </m.div>

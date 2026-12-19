@@ -457,6 +457,7 @@ export const FreeformPencilPad = forwardRef<
   );
   const [isCleaningWriting, setIsCleaningWriting] = useState(false);
   const [cleanError, setCleanError] = useState<string | null>(null);
+  const [confirmClear, setConfirmClear] = useState(false);
   const [detectedPen, setDetectedPen] = useState(false);
   const [scrollMetrics, setScrollMetrics] = useState<ScrollThumbMetrics>({
     hLeftPct: 20,
@@ -1313,6 +1314,12 @@ export const FreeformPencilPad = forwardRef<
     return () => window.removeEventListener("keydown", handleKeyDown);
   }, [handleUndo, handleRedo]);
 
+  useEffect(() => {
+    if (!confirmClear) return;
+    const timer = window.setTimeout(() => setConfirmClear(false), 3500);
+    return () => window.clearTimeout(timer);
+  }, [confirmClear]);
+
   function handleSelectPage(nextIdx: number) {
     if (
       nextIdx === currentPageIdxRef.current ||
@@ -1321,6 +1328,7 @@ export const FreeformPencilPad = forwardRef<
     ) {
       return;
     }
+    setConfirmClear(false);
     syncActiveRefsToPage();
     const curPage = pagesRef.current[currentPageIdxRef.current];
     if (curPage && curPage.dirty) {
@@ -1336,6 +1344,7 @@ export const FreeformPencilPad = forwardRef<
   }
 
   function handleAddPage() {
+    setConfirmClear(false);
     syncActiveRefsToPage();
     const curPage = pagesRef.current[currentPageIdxRef.current];
     if (curPage && curPage.dirty) {
@@ -1355,6 +1364,7 @@ export const FreeformPencilPad = forwardRef<
   }
 
   function handleDeleteCurrentPage() {
+    setConfirmClear(false);
     if (pagesRef.current.length <= 1) return;
     const idx = currentPageIdxRef.current;
     const cur = pagesRef.current[idx];
@@ -1373,6 +1383,7 @@ export const FreeformPencilPad = forwardRef<
   }
 
   function handleClear() {
+    setConfirmClear(false);
     if (strokesRef.current.length > 0 || legacyImageRef.current) {
       pushUndo();
     }
@@ -2056,16 +2067,29 @@ export const FreeformPencilPad = forwardRef<
             <span className="hidden sm:inline">Redo</span>
           </button>
 
-          <button
-            type="button"
-            onClick={handleClear}
-            disabled={!hasContent}
-            aria-label="Clear current handwritten page"
-            className="min-h-8 min-w-8 px-2 py-1 rounded-lg border border-[#E8E1D5] dark:border-white/10 text-red-600 dark:text-red-400 hover:bg-red-50 dark:hover:bg-red-950/30 disabled:opacity-35 transition-colors cursor-pointer inline-flex items-center gap-1 text-[11px] font-medium"
-          >
-            <Trash2 className="w-3.5 h-3.5" aria-hidden="true" />
-            <span className="hidden sm:inline">Clear</span>
-          </button>
+          {confirmClear ? (
+            <button
+              type="button"
+              onClick={handleClear}
+              onMouseLeave={() => setConfirmClear(false)}
+              aria-label="Confirm clearing current handwritten page"
+              className="min-h-8 min-w-8 px-2.5 py-1 rounded-lg border border-red-500 bg-red-600 text-white hover:bg-red-700 transition-colors cursor-pointer inline-flex items-center gap-1 text-[11px] font-semibold"
+            >
+              <Trash2 className="w-3.5 h-3.5" aria-hidden="true" />
+              <span>Confirm Clear</span>
+            </button>
+          ) : (
+            <button
+              type="button"
+              onClick={() => setConfirmClear(true)}
+              disabled={!hasContent}
+              aria-label="Clear current handwritten page"
+              className="min-h-8 min-w-8 px-2 py-1 rounded-lg border border-[#E8E1D5] dark:border-white/10 text-red-600 dark:text-red-400 hover:bg-red-50 dark:hover:bg-red-950/30 disabled:opacity-35 transition-colors cursor-pointer inline-flex items-center gap-1 text-[11px] font-medium"
+            >
+              <Trash2 className="w-3.5 h-3.5" aria-hidden="true" />
+              <span className="hidden sm:inline">Clear</span>
+            </button>
+          )}
 
           {/* Discrete Multi-Page Controls */}
           <div className="inline-flex items-center rounded-lg border border-[#E8E1D5] dark:border-white/10 bg-[#FAF8F5] dark:bg-[#070908] overflow-hidden">

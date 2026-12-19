@@ -23,12 +23,11 @@ export function Navbar() {
         <a
           href="#home"
           className="flex items-center gap-3 sm:gap-3.5 shrink-0 group mr-2 sm:mr-6 lg:mr-8 min-w-0"
-          aria-label={site.name}
         >
           <div className="relative h-11 w-11 sm:h-12 sm:w-12 lg:h-13 lg:w-13 shrink-0 transition-transform duration-300 group-hover:scale-105 filter drop-shadow-[0_3px_14px_rgba(14,124,123,0.30)]">
             <Image
               src="/logo-concept-1-transparent.png"
-              alt="Dr. Sheetal's Homoeopathy Clinic Logo"
+              alt=""
               width={256}
               height={256}
               sizes="(max-width: 640px) 48px, (max-width: 1024px) 56px, 60px"
@@ -42,7 +41,7 @@ export function Navbar() {
             <span className="font-serif text-base sm:text-xl lg:text-2xl font-normal leading-tight text-[#14221B] dark:text-[#FAF8F5] whitespace-nowrap group-hover:text-[#0E7C7B] dark:group-hover:text-[#E5C583] transition-colors duration-300">
               Dr. Sheetal&apos;s
             </span>
-            <span className="font-accent text-[8.5px] sm:text-[10.5px] lg:text-[11.5px] font-bold tracking-[0.22em] sm:tracking-[0.24em] text-[#0E7C7B] dark:text-[#E5C583] uppercase whitespace-nowrap mt-0.5 sm:mt-1">
+            <span className="font-accent text-[8.5px] sm:text-[10.5px] lg:text-[11.5px] font-bold tracking-[0.22em] sm:tracking-[0.24em] text-[#0A5E5D] dark:text-[#E5C583] uppercase whitespace-nowrap mt-0.5 sm:mt-1">
               HOMOEOPATHY CLINIC
             </span>
           </span>

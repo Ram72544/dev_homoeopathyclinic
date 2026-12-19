@@ -59,7 +59,10 @@ export function FirebaseStatusModal({
                 </Dialog.Description>
               </div>
             </div>
-            <Dialog.Close className="p-1 rounded-lg text-[#5C6B62] hover:text-[#14221B]">
+            <Dialog.Close
+              aria-label="Close modal"
+              className="p-1 rounded-lg text-[#5C6B62] hover:text-[#14221B] dark:hover:text-[#FAF8F5] cursor-pointer"
+            >
               <X className="w-5 h-5" />
             </Dialog.Close>
           </div>

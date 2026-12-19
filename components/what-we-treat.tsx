@@ -121,7 +121,6 @@ export function WhatWeTreat() {
                     onKeyDown={(e) => {
                       if (e.key === "Enter" || e.key === " ") setSelectedService(service);
                     }}
-                    aria-label={`View medical details for ${service.title}`}
                     className="group relative flex h-full min-h-[158px] cursor-pointer flex-col justify-between overflow-hidden rounded-[1.5rem] border border-[#14221B]/10 dark:border-[#C5A059]/30 bg-white/90 dark:bg-[#0E1310]/94 p-3.5 sm:p-4 shadow-xs transition-[transform,border-color,box-shadow] duration-300 ease-out active:scale-[0.98] hover:border-[#14221B]/30 dark:hover:border-[#E5C583] hover:shadow-xl hover:shadow-[#14221B]/5 hover:-translate-y-1 [transform:translate3d(0,0,0)]"
                   >
                     <div>
@@ -131,7 +130,7 @@ export function WhatWeTreat() {
                           <Icon className="h-4 w-4" />
                         </div>
 
-                        <span className="text-[11px] font-semibold tracking-wide text-[#0E7C7B] dark:text-[#E5C583] bg-[#0E7C7B]/8 dark:bg-[#C5A059]/10 px-2.5 py-0.5 rounded-full border border-[#0E7C7B]/15 dark:border-[#C5A059]/20">
+                        <span className="text-[11px] font-semibold tracking-wide text-[#0A5E5D] dark:text-[#E5C583] bg-[#0E7C7B]/10 dark:bg-[#C5A059]/10 px-2.5 py-0.5 rounded-full border border-[#0E7C7B]/25 dark:border-[#C5A059]/20">
                           {tagLabel}
                         </span>
                       </div>

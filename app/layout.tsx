@@ -36,32 +36,42 @@ const accentFont = Cinzel({
   weight: ["400", "500", "600", "700"],
 });
 
+const SITE_URL = (
+  process.env.NEXT_PUBLIC_SITE_URL || "https://www.drsheetalclinic.com"
+).replace(/\/+$/, "");
+
+const GOOGLE_SITE_VERIFICATION =
+  process.env.NEXT_PUBLIC_GOOGLE_SITE_VERIFICATION?.trim() || undefined;
+const BING_SITE_VERIFICATION =
+  process.env.NEXT_PUBLIC_BING_SITE_VERIFICATION?.trim() || undefined;
+
+const OG_IMAGE_URL = `${SITE_URL}/opengraph-image`;
+const OG_IMAGE_ALT = `${site.name} — ${site.about.doctorName} (${site.about.credentials}), Classical Homoeopathy in Badarpur, New Delhi`;
+
 export const metadata: Metadata = {
-  metadataBase: new URL(
-    process.env.NEXT_PUBLIC_SITE_URL || "https://www.drsheetalclinic.com"
-  ),
+  metadataBase: new URL(SITE_URL),
   title: {
-    default: `${site.name} — Best Homoeopathy Doctor in Badarpur, Delhi NCR`,
+    default: `${site.name} — Homoeopathy Doctor in Badarpur, Delhi NCR`,
     template: `%s | ${site.name}`,
   },
   description: site.intro,
   keywords: [
     "Dr. Sheetal's Homoeopathy Clinic",
     "Dr. Sheetal Homoeopathy Clinic",
-    "Best Homeopathy Doctor in Badarpur",
-    "Homeopathic Clinic Delhi NCR",
+    "Dr. Sheetal Tiwari",
+    "Homoeopathy Doctor in Badarpur",
+    "Homoeopathic Clinic Delhi NCR",
     "Classical Homoeopathy Treatment",
-    "Permanent Cure for Eczema Homeopathy",
-    "PCOS Treatment without Hormones",
-    "Safe Sweet Pills for Infants",
-    "Migraine and Thyroid Homeopathy",
-    "AYUSH Registered Homoeopathy Clinic",
+    "Online Homoeopathy Consultation India",
+    "Skin and Hair Allergy Homoeopathy",
+    "PCOS and Thyroid Homoeopathy",
+    "Child Immunity Homoeopathy",
   ],
-  authors: [{ name: "Dr. Sheetal Tiwari, MD (Hom.)" }],
-  creator: "Dr. Sheetal Tiwari",
-  publisher: "Dr. Sheetal's Homoeopathy Clinic",
+  authors: [{ name: `${site.about.doctorName}, ${site.about.credentials}` }],
+  creator: site.about.doctorName,
+  publisher: site.name,
   alternates: {
-    canonical: "https://www.drsheetalclinic.com",
+    canonical: SITE_URL,
   },
   icons: {
     icon: [
@@ -75,55 +85,82 @@ export const metadata: Metadata = {
   openGraph: {
     title: `${site.name} — Classical Homoeopathic Healing`,
     description: site.intro,
-    url: "https://www.drsheetalclinic.com",
+    url: SITE_URL,
     siteName: site.name,
     type: "website",
     locale: "en_IN",
+    images: [
+      {
+        url: OG_IMAGE_URL,
+        width: 1200,
+        height: 630,
+        alt: OG_IMAGE_ALT,
+      },
+    ],
+  },
+  twitter: {
+    card: "summary_large_image",
+    title: `${site.name} — Classical Homoeopathic Healing`,
+    description: site.intro,
+    images: [OG_IMAGE_URL],
   },
   verification: {
-    google: "googlec7741f5817f41596",
+    ...(GOOGLE_SITE_VERIFICATION ? { google: GOOGLE_SITE_VERIFICATION } : {}),
+    ...(BING_SITE_VERIFICATION
+      ? { other: { "msvalidate.01": BING_SITE_VERIFICATION } }
+      : {}),
   },
   other: {
     "geo.region": "IN-DL",
     "geo.placename": "New Delhi, Badarpur",
     "geo.position": "28.506497;77.321668",
-    "ICBM": "28.506497, 77.321668",
+    ICBM: "28.506497, 77.321668",
   },
 };
 
 const medicalClinicSchema = {
   "@context": "https://schema.org",
-  "@type": ["MedicalBusiness", "Physician"],
-  "@id": "https://www.drsheetalclinic.com/#clinic",
+  "@type": "MedicalClinic",
+  "@id": `${SITE_URL}/#clinic`,
   name: site.name,
-  alternateName: "Dr Sheetal Homeopathy Clinic",
-  url: "https://www.drsheetalclinic.com",
-  logo: "https://www.drsheetalclinic.com/logo-concept-1-transparent.png",
-  image: "https://www.drsheetalclinic.com/images/clinic-sanctuary-v2.png",
+  alternateName: site.shortName,
+  url: SITE_URL,
+  logo: `${SITE_URL}/logo-concept-1-transparent.png`,
+  image: OG_IMAGE_URL,
   description: site.intro,
   medicalSpecialty: "Homeopathic",
   telephone: site.phone,
-  priceRange: "₹₹",
-  currenciesAccepted: "INR",
-  paymentAccepted: "Cash, UPI, Google Pay, PhonePe, Paytm, Card",
+  email: site.email,
+  hasMap: site.googleUrl,
+  areaServed: [
+    { "@type": "City", name: "New Delhi" },
+    { "@type": "AdministrativeArea", name: "Delhi NCR" },
+    { "@type": "Country", name: "India" },
+  ],
   physician: {
     "@type": "Physician",
-    name: "Dr. Sheetal Tiwari",
+    name: site.about.doctorName,
     jobTitle: "Classical Homoeopathic Physician",
     medicalSpecialty: "Homeopathic",
     hasCredential: {
       "@type": "EducationalOccupationalCredential",
       credentialCategory: "degree",
-      name: "BHMS, MD (Homoeopathy)",
+      name: site.about.credentials,
       recognizedBy: {
         "@type": "Organization",
         name: "Central Council of Homoeopathy (CCH) / Ministry of AYUSH, Govt. of India",
       },
     },
   },
+  availableService: site.services.map((service) => ({
+    "@type": "MedicalTherapy",
+    name: service.title,
+    description: service.shortDesc,
+  })),
   address: {
     "@type": "PostalAddress",
-    streetAddress: "Badarpur, Near Mathura Road",
+    streetAddress:
+      "D-160/1, Saurabh Vihar, Near Kali Badi Mandir, Hari Nagar Extn., Jaitpur, Badarpur",
     addressLocality: "New Delhi",
     addressRegion: "Delhi",
     postalCode: "110044",

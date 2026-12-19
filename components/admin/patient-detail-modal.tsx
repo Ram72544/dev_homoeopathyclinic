@@ -33,6 +33,7 @@ interface PatientDetailModalProps {
   isOpen: boolean;
   onClose: () => void;
   patient: PatientRecord | null;
+  isLoadingDetails?: boolean;
   onEdit: (patient: PatientRecord) => void;
   onDelete: (patient: PatientRecord) => void;
   onAddRevisit: (patient: PatientRecord) => void;
@@ -66,6 +67,7 @@ export function PatientDetailModal({
   isOpen,
   onClose,
   patient,
+  isLoadingDetails = false,
   onEdit,
   onDelete,
   onAddRevisit,
@@ -303,7 +305,12 @@ export function PatientDetailModal({
                 <div className="min-w-0 flex-1">
                   <div className="text-[10px] text-[#5C6B62] dark:text-[#A3ACA7] uppercase tracking-wider">Email</div>
                   <div className="font-semibold truncate max-w-[140px]">
-                    {patient.email || (patient.extraFreeformNotes?.email ? "Handwritten" : "Not recorded")}
+                    {patient.email ||
+                      (patient.extraFreeformNotes?.email
+                        ? "Handwritten"
+                        : isLoadingDetails
+                          ? "Loading..."
+                          : "Not recorded")}
                   </div>
                   {patient.extraFreeformNotes?.email && (
                     <FreeformFieldPreview
@@ -593,7 +600,9 @@ export function PatientDetailModal({
                 <div className="flex items-center gap-2">
                   <Clock className="w-4 h-4 text-[#0E7C7B]" />
                   <h3 className="text-sm font-bold font-serif text-[#14221B] dark:text-[#FAF8F5]">
-                    Longitudinal Revisit History ({visits.length} recorded consultations)
+                    {isLoadingDetails && visits.length === 0
+                      ? "Longitudinal Revisit History (Loading...)"
+                      : `Longitudinal Revisit History (${visits.length} recorded consultations)`}
                   </h3>
                 </div>
                 <button
@@ -608,7 +617,12 @@ export function PatientDetailModal({
                 </button>
               </div>
 
-              {visits.length === 0 ? (
+              {isLoadingDetails && visits.length === 0 ? (
+                <div className="p-4 rounded-2xl border border-[#E8E1D5] dark:border-white/10 flex items-center justify-center gap-2 text-xs text-[#5C6B62] dark:text-[#A3ACA7]">
+                  <Loader2 className="w-4 h-4 animate-spin text-[#0E7C7B]" aria-hidden="true" />
+                  <span>Loading full consultation history &amp; handwritten notes...</span>
+                </div>
+              ) : visits.length === 0 ? (
                 <div className="p-4 rounded-2xl border border-dashed border-[#E8E1D5] dark:border-white/10 text-center text-xs text-[#5C6B62]">
                   Initial visit recorded on {patient.visitDate}. No subsequent revisits logged yet.
                 </div>

@@ -132,7 +132,14 @@ for (const arr of Object.values(boerickeRep.rr)) {
 assert(boerickeG2 >= 10000, `boericke-rep authentic Grade-2 italic entries=${boerickeG2}`);
 
 const tax = JSON.parse(zlib.gunzipSync(fs.readFileSync('vitalis/data/runtime/remedy-taxonomy.json.gz')).toString('utf8'));
-assert(Object.keys(tax.entries || {}).length >= 1000, `remedy-taxonomy classified remedies=${Object.keys(tax.entries || {}).length}`);
+const badTaxFamilies = Object.entries(tax.entries || {}).filter(([, entry]) => {
+  const fam = entry?.family;
+  return typeof fam === 'string' && (/^\(/.test(fam.trim()) || fam.trim().length < 3);
+});
+assert(
+  Object.keys(tax.entries || {}).length >= 1000 && badTaxFamilies.length === 0,
+  `remedy-taxonomy classified remedies=${Object.keys(tax.entries || {}).length}, malformedFamilies=${badTaxFamilies.length}`
+);
 
 // 6. Validate Tier 1 enrichment datasets + Tier 2/3 public-domain additions
 const allenRep = JSON.parse(zlib.gunzipSync(fs.readFileSync('vitalis/data/etl/allen-rep.json.gz')).toString('utf8'));
@@ -238,6 +245,7 @@ const uni = JSON.parse(zlib.gunzipSync(fs.readFileSync('vitalis/data/runtime/uni
 let uniG4 = 0;
 let uniDupLinks = 0;
 const uniChapPaths = new Set(uni.rubrics.map((r) => `${r[3]}::${r[4].toLowerCase().replace(/\s+/g, ' ').trim()}`));
+const uniUnclosedDummy = uni.rubrics.filter((r) => /\((See|Compare|Compare with|Includes|See also) [^)]*$/i.test(String(r[4] || '')));
 for (const arr of Object.values(uni.rr)) {
   const seen = new Set();
   for (let i = 0; i < arr.length; i += 2) {
@@ -251,8 +259,9 @@ assert(
     uni.rubrics.length >= 150000 &&
     uniChapPaths.size === uni.rubrics.length &&
     uniDupLinks === 0 &&
+    uniUnclosedDummy.length === 0 &&
     uniG4 >= 1000,
-  `unified-rep chapters=${uni.chapters.length}, rubrics=${uni.rubrics.length}, uniqChapPaths=${uniChapPaths.size}, dupLinks=${uniDupLinks}, G4=${uniG4}`
+  `unified-rep chapters=${uni.chapters.length}, rubrics=${uni.rubrics.length}, uniqChapPaths=${uniChapPaths.size}, dupLinks=${uniDupLinks}, unclosedDummy=${uniUnclosedDummy.length}, G4=${uniG4}`
 );
 
 const uniRubricIds = new Set(uni.rubrics.map((r) => r[0]));

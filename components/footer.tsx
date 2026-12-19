@@ -70,10 +70,10 @@ export function Footer() {
                 <span className="font-serif text-base sm:text-xl lg:text-2xl font-normal leading-tight text-[#14221B] dark:text-[#FAF8F5] whitespace-nowrap group-hover:text-[#0E7C7B] dark:group-hover:text-[#E5C583] transition-colors duration-300">
                   Dr. Sheetal&apos;s
                 </span>
-                <span className="font-accent text-[8.5px] sm:text-[10.5px] lg:text-[11.5px] font-bold tracking-[0.22em] sm:tracking-[0.24em] text-[#0E7C7B] dark:text-[#E5C583] uppercase whitespace-nowrap mt-0.5 sm:mt-1">
+                <span className="font-accent text-[8.5px] sm:text-[10.5px] lg:text-[11.5px] font-bold tracking-[0.22em] sm:tracking-[0.24em] text-[#0A5E5D] dark:text-[#E5C583] uppercase whitespace-nowrap mt-0.5 sm:mt-1">
                   HOMOEOPATHY CLINIC
                 </span>
-                <span className="text-[11px] sm:text-xs font-light text-[#7A8A80] dark:text-[#A3ACA7] mt-1 whitespace-nowrap">
+                <span className="text-[11px] sm:text-xs font-light text-[#4A5D52] dark:text-[#A3ACA7] mt-1 whitespace-nowrap">
                   Classical Constitutional Medicine • Delhi NCR
                 </span>
               </div>
@@ -137,9 +137,9 @@ export function Footer() {
           </ul>
 
           {/* Bottom Copyright */}
-          <div className="pt-4 border-t border-[#14221B]/10 dark:border-white/10 flex flex-col items-center justify-center gap-1 text-[11px] font-light text-[#7A8A80] text-center">
+          <div className="pt-4 border-t border-[#14221B]/10 dark:border-white/10 flex flex-col items-center justify-center gap-1 text-[11px] font-light text-[#4A5D52] dark:text-[#A3ACA7] text-center">
             <p>&copy; {year} {site.name}. All rights reserved.</p>
-            <p className="text-[10.5px] opacity-80">Registered Homoeopathic Medical Practice • 100% Patient Confidentiality</p>
+            <p className="text-[10.5px]">Registered Homoeopathic Medical Practice • 100% Patient Confidentiality</p>
           </div>
 
         </div>

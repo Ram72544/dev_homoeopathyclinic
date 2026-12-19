@@ -120,6 +120,7 @@ export default function AdminDashboardPage() {
   const [selectedPatient, setSelectedPatient] = useState<PatientRecord | null>(null);
 
   const [isDetailOpen, setIsDetailOpen] = useState(false);
+  const [isDetailLoading, setIsDetailLoading] = useState(false);
   const [isDeleteOpen, setIsDeleteOpen] = useState(false);
   const [isFirebaseModalOpen, setIsFirebaseModalOpen] = useState(false);
 
@@ -246,6 +247,7 @@ export default function AdminDashboardPage() {
   async function openPatientDetail(patient: PatientRecord) {
     setSelectedPatient(patient);
     setIsDetailOpen(true);
+    setIsDetailLoading(true);
     if (patient.nextFollowUpDate) {
       const todayStr = getLocalDateISO();
       const key = `${patient.id}:${patient.nextFollowUpDate}`;
@@ -266,6 +268,8 @@ export default function AdminDashboardPage() {
       setSelectedPatient((curr) => (curr?.id === full.id ? full : curr));
     } catch {
       // Keep summary record visible if detail fetch fails
+    } finally {
+      setIsDetailLoading(false);
     }
   }
 
@@ -1371,8 +1375,12 @@ export default function AdminDashboardPage() {
       {isDetailOpen && (
         <PatientDetailModal
           isOpen={isDetailOpen}
-          onClose={() => setIsDetailOpen(false)}
+          onClose={() => {
+            setIsDetailOpen(false);
+            setIsDetailLoading(false);
+          }}
           patient={selectedPatient}
+          isLoadingDetails={isDetailLoading}
           onEdit={(p) => {
             setIsDetailOpen(false);
             openPatientFormWithFullData(p, "edit");

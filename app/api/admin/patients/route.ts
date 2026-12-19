@@ -83,14 +83,38 @@ const handwrittenPageSchema = z.object({
   strokesJson: z.string().max(1_000_000).optional(),
 });
 
+import {
+  INVALID_MOBILE_MESSAGE,
+  isValidOptionalIndianMobile,
+} from "@/lib/phone-validation";
+
+const EMAIL_CHECK_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+
+function isValidOptionalEmail(val: string | undefined): boolean {
+  if (!val) return true;
+  const trimmed = val.trim();
+  if (!trimmed) return true;
+  return EMAIL_CHECK_RE.test(trimmed);
+}
+
 const patientPayloadBase = {
   age: z
     .union([z.number().min(0).max(150), z.string().trim().max(20)])
     .optional(),
   dob: z.string().trim().max(30).optional(),
   gender: z.enum(["Female", "Male", "Child"]).optional(),
-  phone: z.string().trim().max(25).optional(),
-  email: z.string().trim().max(120).optional(),
+  phone: z
+    .string()
+    .trim()
+    .max(25)
+    .optional()
+    .refine(isValidOptionalIndianMobile, INVALID_MOBILE_MESSAGE),
+  email: z
+    .string()
+    .trim()
+    .max(120)
+    .optional()
+    .refine(isValidOptionalEmail, "Enter a valid email address"),
   address: z.string().trim().max(500).optional(),
   chiefComplaints: z.string().trim().max(4000).optional(),
   pastMedicalHistory: z.string().trim().max(4000).optional().default(""),

@@ -143,6 +143,39 @@ export const STUDY_BOOKS: StudyBookMeta[] = [
   },
 ];
 
+const STUDY_BOOK_ALIASES: Record<string, string> = {
+  boericke: "boericke-mm-rep",
+  "boericke-mm": "boericke-mm-rep",
+  "boericke-repertory": "boericke-mm-rep",
+  organon: "organon-of-medicine",
+  allen: "allens-keynotes",
+  nash: "nash-leaders",
+  "kents-materia-medica": "kent-materia-medica",
+  "kents-philosophy": "kent-homoeopathic-philosophy",
+  "kents-repertory": "kent-repertory",
+  "kent-repertory.pdf": "kent-repertory",
+};
+
+export function resolveStudyBook(bookIdOrAlias?: string | null): StudyBookMeta {
+  const raw = (bookIdOrAlias || "").trim().toLowerCase();
+  if (!raw) return STUDY_BOOKS[0];
+
+  const normalized = raw.endsWith(".pdf") ? raw.slice(0, -4) : raw;
+  const aliasTarget = STUDY_BOOK_ALIASES[raw] ?? STUDY_BOOK_ALIASES[normalized];
+  if (aliasTarget) {
+    const byAlias = STUDY_BOOKS.find((b) => b.id === aliasTarget);
+    if (byAlias) return byAlias;
+  }
+
+  return (
+    STUDY_BOOKS.find((b) => {
+      if (b.id.toLowerCase() === normalized) return true;
+      const slug = b.fileUrl.split("/").pop()?.replace(/\.pdf$/i, "").toLowerCase();
+      return slug === normalized;
+    }) ?? STUDY_BOOKS[0]
+  );
+}
+
 export const HIGHLIGHT_COLORS: Array<{
   id: HighlightColor;
   label: string;

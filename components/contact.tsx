@@ -38,7 +38,7 @@ const NEARBY_HUBS = [
 
 export function Contact() {
   return (
-    <section id="contact" className="relative py-3 sm:py-4 lg:py-5 lg:min-h-[calc(100svh-5.75rem)] lg:flex lg:items-center bg-transparent overflow-hidden scroll-mt-20 sm:scroll-mt-[5.75rem]">
+    <section id="contact" className="relative py-3 sm:py-4 lg:py-5 lg:min-h-[calc(100svh-5.75rem)] lg:flex lg:items-center bg-transparent overflow-x-clip scroll-mt-20 sm:scroll-mt-[5.75rem]">
       <div className="pointer-events-none absolute inset-0 overflow-hidden dark:hidden" aria-hidden="true">
         <div className="absolute top-1/4 right-10 h-[600px] w-[600px] rounded-full bg-radial from-[#F4EFE6]/60 via-[#F8F5EE]/25 to-transparent" />
       </div>
@@ -78,7 +78,7 @@ export function Contact() {
                     <Phone className="h-3.5 w-3.5" />
                   </div>
                   <div className="min-w-0">
-                    <p className="text-[9.5px] font-medium tracking-[0.16em] text-[#7A8A80] dark:text-[#E5C583] uppercase">Call Directly</p>
+                    <p className="text-[9.5px] font-medium tracking-[0.16em] text-[#4A5D52] dark:text-[#E5C583] uppercase">Call Directly</p>
                     <a href={`tel:${site.phone}`} className="text-xs font-light text-[#14221B] dark:text-[#FAF8F5] hover:text-[#0E7C7B] dark:hover:text-[#E5C583] transition-colors truncate block">
                       {site.phoneDisplay}
                     </a>
@@ -90,7 +90,7 @@ export function Contact() {
                     <Mail className="h-3.5 w-3.5" />
                   </div>
                   <div className="min-w-0">
-                    <p className="text-[9.5px] font-medium tracking-[0.16em] text-[#7A8A80] dark:text-[#E5C583] uppercase">Direct Email</p>
+                    <p className="text-[9.5px] font-medium tracking-[0.16em] text-[#4A5D52] dark:text-[#E5C583] uppercase">Direct Email</p>
                     <a href={`mailto:${site.email}`} className="text-xs font-light text-[#14221B] dark:text-[#FAF8F5] hover:text-[#0E7C7B] dark:hover:text-[#E5C583] transition-colors truncate block">
                       {site.email}
                     </a>
@@ -104,7 +104,7 @@ export function Contact() {
                   <MapPin className="h-3.5 w-3.5" />
                 </div>
                 <div>
-                  <p className="text-[9.5px] font-medium tracking-[0.16em] text-[#7A8A80] dark:text-[#E5C583] uppercase">Clinic Location</p>
+                  <p className="text-[9.5px] font-medium tracking-[0.16em] text-[#4A5D52] dark:text-[#E5C583] uppercase">Clinic Location</p>
                   <p className="text-[11.5px] font-light text-[#4A5D52] dark:text-[#A3ACA7] leading-snug mt-0.5">
                     {site.address}
                   </p>
@@ -117,7 +117,7 @@ export function Contact() {
                   <Clock className="h-3.5 w-3.5" />
                 </div>
                 <div className="min-w-0 flex-1">
-                  <p className="text-[9.5px] font-medium tracking-[0.16em] text-[#7A8A80] dark:text-[#E5C583] uppercase">Consultation Timings</p>
+                  <p className="text-[9.5px] font-medium tracking-[0.16em] text-[#4A5D52] dark:text-[#E5C583] uppercase">Consultation Timings</p>
 
                   <div className="mt-0.5 grid sm:grid-cols-2 gap-x-3 gap-y-0.5 text-[11px] leading-snug text-[#4A5D52] dark:text-[#A3ACA7]">
                     <div>
@@ -172,7 +172,7 @@ export function Contact() {
                     <Navigation className="h-3 w-3" />
                     <span>Travel Time from Nearby Hubs</span>
                   </p>
-                  <span className="text-[10px] text-[#7A8A80] dark:text-[#A3ACA7] font-light">Tap to navigate ↗</span>
+                  <span className="text-[10px] text-[#4A5D52] dark:text-[#A3ACA7] font-light">Tap to navigate ↗</span>
                 </div>
 
                 <div className="grid grid-cols-2 gap-1.5">
@@ -191,7 +191,7 @@ export function Contact() {
                         </div>
                         <div className="min-w-0 flex-1">
                           <p className="text-[10.5px] font-medium text-[#14221B] dark:text-[#FAF8F5] truncate group-hover/hub:text-[#0E7C7B] dark:group-hover/hub:text-[#E5C583] transition-colors leading-tight">{hub.name}</p>
-                          <p className="text-[9.5px] font-light text-[#7A8A80] dark:text-[#A3ACA7]">{hub.time} • {hub.dist}</p>
+                          <p className="text-[9.5px] font-light text-[#4A5D52] dark:text-[#A3ACA7]">{hub.time} • {hub.dist}</p>
                         </div>
                       </a>
                     );

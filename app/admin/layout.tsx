@@ -5,7 +5,7 @@ import { AdminSessionWatcher } from "@/components/admin/admin-session-watcher";
 import { SESSION_COOKIE_NAME, verifySessionToken } from "@/lib/admin-auth";
 
 export const metadata: Metadata = {
-  title: "Clinical Staff Portal | Dr. Sheetal's Homoeopathy Clinic",
+  title: "Clinical Staff Portal",
   description: "Restricted administrative dashboard for authorized clinic staff.",
   robots: {
     index: false,

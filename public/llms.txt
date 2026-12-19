@@ -1,0 +1,47 @@
+# Dr. Sheetal's Homoeopathy Clinic
+
+> Classical homoeopathic clinic in Badarpur, New Delhi, led by Dr. Sheetal Tiwari (BHMS, MD in Homoeopathy), offering in-person OPD visits and online consultations across Delhi NCR and India.
+
+## Doctor Profile & Registration
+
+- Doctor: Dr. Sheetal Tiwari
+- Qualifications: BHMS, MD (Homoeopathy)
+- Experience: 8+ Years Clinical Practice
+- Approach: Classical homoeopathy focused on individualized single-remedy treatment matched to each patient's constitution and full health history.
+- Practice: Registered homoeopathic medical practice serving patients across Delhi NCR and India.
+
+## 12 Clinical Specializations
+
+- **Supportive Cancer & Palliative Care**: Integrative relief for chemotherapy side effects, radiation fatigue, nausea, pain, and immune vitality alongside primary oncology care.
+- **Diabetes & Metabolic Care**: Type 2 diabetes, insulin resistance, HbA1c control, and diabetic neuropathy support.
+- **Skin & Hair Allergies**: Eczema, urticaria (hives), psoriasis, alopecia, hair fall, fungal rash, and acne.
+- **PCOS, PCOD & Women's Health**: PCOS/PCOD, irregular periods, hormonal acne, thyroid fluctuations, and menstrual cramps.
+- **Child Health & Immunity**: Frequent colds and coughs, enlarged tonsils, poor appetite, teething discomfort, and recurrent infections in children.
+- **Gas, Acidity & Stomach**: GERD, acid reflux, bloating, IBS, constipation, and piles (haemorrhoids).
+- **Cough, Sinus & Asthma**: Allergic rhinitis, chronic sinusitis, bronchial asthma, chest congestion, and dust or cold-weather allergies.
+- **Joint Pain, Arthritis & Sciatica**: Osteoarthritis, rheumatoid pain, sciatica, cervical spondylosis, and uric acid gout.
+- **Migraine, Stress & Sleep**: Chronic migraine, tension headaches, anxiety, insomnia, and fatigue.
+- **Thyroid & Endocrine Care**: Hypothyroidism, elevated TSH, sluggish metabolism, and thyroid-related weight gain or hair thinning.
+- **Kidney Stones & Urinary Care**: Renal calculi (kidney stones), recurrent UTIs, burning urination, and urinary frequency.
+- **Fatty Liver & Cholesterol Care**: Grade 1 and 2 fatty liver, elevated triglycerides, high LDL cholesterol, and sluggish hepatic metabolism.
+
+## Clinic Timings & Online Consultation
+
+- Monday to Friday: 6:30 PM to 9:30 PM (IST)
+- Saturday and Sunday (Morning): 10:00 AM to 1:00 PM (IST)
+- Saturday and Sunday (Evening): 6:30 PM to 9:30 PM (IST)
+- Online Consultation: Available alongside in-person OPD visits.
+
+## Location & Contact
+
+- Address: D-160/1, Saurabh Vihar, Near Kali Badi Mandir, Hari Nagar Extn., Jaitpur, Badarpur, New Delhi - 110044, India
+- Phone: +91 78279 91551
+- WhatsApp: https://wa.me/917827991551
+- Email: care@drsheetalclinic.com
+- Google Maps: https://www.google.com/maps/place/Dr.+Sheetal's+Homoeopathy+Clinic/@28.506497,77.321668,16z/data=!4m6!3m5!1s0x390ce7724f1e3f15:0x8431485b70a4a30e!8m2!3d28.506497!4d77.3216683!16s%2Fg%2F11zgz3w3hv?hl=en-US&entry=ttu&g_ep=EgoyMDI2MDcxNS4wIKXMDSoASAFQAw%3D%3D
+
+## Canonical Links
+
+- [Home](https://www.drsheetalclinic.com): Main clinic website with doctor profile, specializations, reviews, and location guide.
+- [Book Consultation](https://www.drsheetalclinic.com/#contact): Appointment request form, timings, directions, and direct contact details.
+- [XML Sitemap](https://www.drsheetalclinic.com/sitemap.xml): Machine-readable sitemap for search engines.

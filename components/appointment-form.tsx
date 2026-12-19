@@ -14,6 +14,8 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import { ModernDatePicker } from "@/components/ui/modern-date-picker";
+import { ModernSelect } from "@/components/ui/modern-select";
+import { INVALID_MOBILE_MESSAGE, isValidIndianMobile } from "@/lib/phone-validation";
 
 const appointmentSchema = z.object({
   name: z
@@ -25,7 +27,7 @@ const appointmentSchema = z.object({
   phone: z
     .string()
     .trim()
-    .regex(/^\d{10}$/, "Enter a valid 10-digit mobile number"),
+    .refine(isValidIndianMobile, INVALID_MOBILE_MESSAGE),
   date: z.string().trim().min(1, "Please select a date"),
   time: z.string().trim().min(1, "Please select a time slot"),
   diseaseCategory: z.string().trim().optional(),
@@ -176,13 +178,12 @@ export function AppointmentForm() {
   const [selectedDate, setSelectedDate] = useState("");
 
   const {
-    register,
     handleSubmit,
     reset,
     control,
     setValue,
     watch,
-    formState: { errors, isSubmitting },
+    formState: { isSubmitting },
   } = useForm<AppointmentFormValues>({
     resolver: zodResolver(appointmentSchema),
     defaultValues: {
@@ -292,7 +293,7 @@ export function AppointmentForm() {
       <form
         id="contact-form"
         onSubmit={handleSubmit(onSubmit)}
-        className="glass-ceramic specular-border gloss-sheen scroll-mt-24 sm:scroll-mt-[6rem] overflow-hidden rounded-[2rem] sm:rounded-[2.25rem] p-5 sm:p-6 lg:p-7 [transform:translate3d(0,0,0)] [backface-visibility:hidden] bg-clip-padding"
+        className="glass-ceramic specular-border gloss-sheen scroll-mt-24 sm:scroll-mt-[6rem] overflow-visible rounded-[2rem] sm:rounded-[2.25rem] p-5 sm:p-6 lg:p-7 [transform:translate3d(0,0,0)] [backface-visibility:hidden] bg-clip-padding"
       >
         {/* Fast & Reassuring Header */}
         <div className="flex items-center justify-between border-b border-[#EAE3DA]/80 dark:border-[#C5A059]/20 pb-3.5 mb-4">
@@ -317,25 +318,30 @@ export function AppointmentForm() {
 
         <div className="space-y-3 sm:space-y-3.5">
           {/* Field 1: Health Issue / Specialization */}
-          <Field label="Health Concern / Treatment Needed" icon={<Stethoscope className="h-3.5 w-3.5 text-[#0E7C7B] dark:text-[#E5C583]" />}>
-            <div className="relative group">
-              <select
-                {...register("diseaseCategory")}
-                className="w-full appearance-none rounded-2xl border border-[#E8E1D5] dark:border-[#C5A059]/30 bg-[#FAF8F5]/85 dark:bg-[#141A16] pl-4 pr-11 py-2.5 text-sm font-light text-[#14221B] dark:text-[#FAF8F5] outline-none transition-all duration-300 hover:border-[#D5CCBE] dark:hover:border-[#E5C583]/60 focus:border-[#0E7C7B] dark:focus:border-[#E5C583] focus:bg-white dark:focus:bg-[#1C2420] focus:ring-4 focus:ring-[#C5A059]/10 shadow-[inset_0_1px_2px_rgba(0,0,0,0.02)] min-h-[42px] cursor-pointer"
-              >
-                <option value="">Select Condition (e.g. Skin, Asthma, PCOS/PCOD, Joints)</option>
-                {site.services.map((s) => (
-                  <option key={s.id} value={s.title}>
-                    {s.title}
-                  </option>
-                ))}
-                <option value="General Consultation">General / Other Health Issue</option>
-              </select>
-              <div className="pointer-events-none absolute right-4 top-1/2 -translate-y-1/2 text-[#7A8A80] dark:text-[#E5C583] transition-transform duration-200 group-hover:text-[#14221B] dark:group-hover:text-[#FAF8F5]">
-                <ChevronDown className="h-4 w-4" />
-              </div>
-            </div>
-          </Field>
+          <Controller
+            name="diseaseCategory"
+            control={control}
+            render={({ field }) => (
+              <Field label="Health Concern / Treatment Needed" icon={<Stethoscope className="h-3.5 w-3.5 text-[#0E7C7B] dark:text-[#E5C583]" />}>
+                <ModernSelect
+                  value={field.value || ""}
+                  onChange={field.onChange}
+                  ariaLabel="Health Concern / Treatment Needed"
+                  placeholder="Select Condition (e.g. Skin, Asthma, PCOS/PCOD, Joints)"
+                  options={[
+                    ...site.services.map((s) => ({
+                      value: s.title,
+                      label: s.title,
+                    })),
+                    {
+                      value: "General Consultation",
+                      label: "General / Other Health Issue",
+                    },
+                  ]}
+                />
+              </Field>
+            )}
+          />
 
           {/* Fields 2 & 3: Name & Phone */}
           <div className="grid gap-3.5 sm:grid-cols-2">
@@ -357,6 +363,7 @@ export function AppointmentForm() {
                         .replace(/[^a-zA-Z\s'.-]/g, "")
                         .toLowerCase()
                         .replace(/(^|[\s.-])([a-z])/g, (_, sep: string, ch: string) => `${sep}${ch.toUpperCase()}`)
+                        .replace(/(\b[a-zA-Z]')([a-z])(?=[a-z])/g, (_, prefix: string, ch: string) => `${prefix}${ch.toUpperCase()}`)
                         .slice(0, 50);
                       field.onChange(cleaned);
                     }}
@@ -418,37 +425,37 @@ export function AppointmentForm() {
               )}
             />
 
-            <Field label="Preferred Time Slot *" error={errors.time?.message}>
-              <div className="relative group">
-                <select
-                  {...register("time")}
-                  disabled={!selectedDate || availableSlots.length === 0}
-                  className="w-full appearance-none rounded-2xl border border-[#E8E1D5] dark:border-[#C5A059]/30 bg-[#FAF8F5]/85 dark:bg-[#141A16] pl-4 pr-11 py-3.5 text-sm font-light text-[#14221B] dark:text-[#FAF8F5] outline-none transition-all duration-300 hover:border-[#D5CCBE] dark:hover:border-[#E5C583]/60 focus:border-[#0E7C7B] dark:focus:border-[#E5C583] focus:bg-white dark:focus:bg-[#1C2420] focus:ring-4 focus:ring-[#C5A059]/10 shadow-[inset_0_1px_2px_rgba(0,0,0,0.02)] disabled:opacity-50 min-h-[48px] cursor-pointer"
-                  defaultValue=""
-                >
-                  <option value="" disabled>
-                    {!selectedDate
-                      ? "Pick date first"
-                      : allSlotsPassedToday
-                      ? "All slots for today have ended (Pick upcoming date)"
-                      : "Select convenient slot"}
-                  </option>
-                  {availableSlots.map((slot) => (
-                    <option key={slot} value={slot}>
-                      {slot}
-                    </option>
-                  ))}
-                </select>
-                <div className="pointer-events-none absolute right-4 top-1/2 -translate-y-1/2 text-[#7A8A80] dark:text-[#E5C583] transition-transform duration-200 group-hover:text-[#14221B] dark:group-hover:text-[#FAF8F5]">
-                  <ChevronDown className="h-4 w-4" />
-                </div>
-              </div>
-              {allSlotsPassedToday && (
-                <span className="block text-xs text-amber-600 dark:text-[#E5C583] font-light pt-1.5">
-                  All consultation slots for today have already concluded. Please choose tomorrow or another upcoming date.
-                </span>
+            <Controller
+              name="time"
+              control={control}
+              render={({ field, fieldState }) => (
+                <Field label="Preferred Time Slot *" error={fieldState.error?.message}>
+                  <ModernSelect
+                    value={field.value || ""}
+                    onChange={field.onChange}
+                    ariaLabel="Preferred Time Slot"
+                    disabled={!selectedDate || availableSlots.length === 0}
+                    error={fieldState.error?.message}
+                    placeholder={
+                      !selectedDate
+                        ? "Pick date first"
+                        : allSlotsPassedToday
+                        ? "All slots for today have ended"
+                        : "Select convenient slot"
+                    }
+                    options={availableSlots.map((slot) => ({
+                      value: slot,
+                      label: slot,
+                    }))}
+                  />
+                  {allSlotsPassedToday && (
+                    <span className="block text-xs text-amber-600 dark:text-[#E5C583] font-light pt-1.5">
+                      All consultation slots for today have already concluded. Please choose tomorrow or another upcoming date.
+                    </span>
+                  )}
+                </Field>
               )}
-            </Field>
+            />
           </div>
 
           {/* Optional Note Accordion / Toggle */}

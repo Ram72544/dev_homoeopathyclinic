@@ -3,6 +3,7 @@ import crypto from "node:crypto";
 import { z } from "zod";
 import { logger } from "@/lib/logger";
 import { createBookingRequest } from "@/lib/booking-store";
+import { INVALID_MOBILE_MESSAGE, isValidIndianMobile } from "@/lib/phone-validation";
 import {
   auditSecurityEvent,
   checkRateLimitAsync,
@@ -131,7 +132,7 @@ const appointmentSchema = z.object({
   phone: z
     .string()
     .trim()
-    .regex(/^\d{10}$/, "Enter a valid 10-digit phone number"),
+    .refine(isValidIndianMobile, INVALID_MOBILE_MESSAGE),
   slot: z
     .string()
     .trim()
