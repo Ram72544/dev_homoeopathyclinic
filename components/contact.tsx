@@ -38,7 +38,7 @@ const NEARBY_HUBS = [
 
 export function Contact() {
   return (
-    <section id="contact" className="relative py-3 sm:py-4 lg:py-5 lg:min-h-[calc(100svh-5.75rem)] lg:flex lg:items-center bg-transparent overflow-x-clip scroll-mt-20 sm:scroll-mt-[5.75rem]">
+    <section id="contact" className="relative py-3 sm:py-4 lg:py-5 lg:min-h-[calc(100svh-6.75rem)] lg:flex lg:items-center bg-transparent overflow-x-clip scroll-mt-24 sm:scroll-mt-[6.75rem]">
       <div className="pointer-events-none absolute inset-0 overflow-hidden dark:hidden" aria-hidden="true">
         <div className="absolute top-1/4 right-10 h-[600px] w-[600px] rounded-full bg-radial from-[#F4EFE6]/60 via-[#F8F5EE]/25 to-transparent" />
       </div>
@@ -67,9 +67,9 @@ export function Contact() {
             whileInView={{ opacity: 1, x: 0 }}
             viewport={{ once: true, amount: 0.15 }}
             transition={{ duration: 0.55, ease: [0.22, 1, 0.36, 1] }}
-            className="lg:col-span-5 space-y-3 order-2 lg:order-1"
+            className="lg:col-span-5 space-y-3 order-2 lg:order-1 min-w-0"
           >
-            <div id="contact-details" className="glass-ceramic specular-border gloss-sheen scroll-mt-20 sm:scroll-mt-[6rem] rounded-[1.5rem] sm:rounded-[1.75rem] overflow-hidden divide-y divide-[#EAE3DA]/80 dark:divide-[#C5A059]/20">
+            <div id="contact-details" className="glass-ceramic specular-border gloss-sheen scroll-mt-24 sm:scroll-mt-[7rem] rounded-[1.5rem] sm:rounded-[1.75rem] overflow-hidden divide-y divide-[#EAE3DA]/80 dark:divide-[#C5A059]/20">
 
               {/* Phone & Email side-by-side */}
               <div className="grid sm:grid-cols-2 divide-y sm:divide-y-0 sm:divide-x divide-[#EAE3DA]/80 dark:divide-[#C5A059]/20">
@@ -128,7 +128,7 @@ export function Contact() {
                     <div>
                       <p className="font-medium text-[#14221B] dark:text-[#FAF8F5]">Saturday &amp; Sunday:</p>
                       <p className="font-light">• 10:00 AM – 1:00 PM</p>
-                      <p className="font-light">• 6:30–9:30 PM</p>
+                      <p className="font-light">• 6:30 PM – 9:30 PM</p>
                     </div>
                   </div>
                   <p className="mt-1 text-[11px] font-medium text-[#0E7C7B] dark:text-[#E5C583]">
@@ -211,7 +211,7 @@ export function Contact() {
             whileInView={{ opacity: 1, x: 0 }}
             viewport={{ once: true, amount: 0.15 }}
             transition={{ duration: 0.55, ease: [0.22, 1, 0.36, 1] }}
-            className="lg:col-span-7 flex flex-col h-full order-1 lg:order-2"
+            className="lg:col-span-7 flex flex-col h-full order-1 lg:order-2 min-w-0"
           >
             <AppointmentForm />
           </m.div>

@@ -149,6 +149,13 @@ vite.config.ts.timestamp-*
 data/*
 !data/repertory/
 reference-books/
+Logo_Assets/
+.agents/
+.claude/
+.devin/
+.junie/
+.windsurf/
+skills-lock.json
 .env.local
 .env*.local
 **/.env.local

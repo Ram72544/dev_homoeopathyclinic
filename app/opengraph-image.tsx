@@ -20,7 +20,7 @@ type LoadedFont = {
 };
 
 function getLogoDataUri(): string {
-  const logoPath = path.join(process.cwd(), "public", "logo-concept-1-transparent.png");
+  const logoPath = path.join(process.cwd(), "public", "images", "brand", "logo-transparent.png");
   const buffer = fs.readFileSync(logoPath);
   return `data:image/png;base64,${buffer.toString("base64")}`;
 }

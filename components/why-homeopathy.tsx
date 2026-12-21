@@ -25,10 +25,10 @@ const HEALING_STEPS = [
 
 export function WhyHomeopathy() {
   return (
-    <section id="why" className="relative scroll-mt-20 sm:scroll-mt-[5.75rem] py-4 sm:py-5 lg:py-6 lg:min-h-[calc(100svh-5.75rem)] lg:flex lg:items-center bg-transparent overflow-hidden">
+    <section id="why" className="relative scroll-mt-24 sm:scroll-mt-[6.75rem] py-4 sm:py-5 lg:py-6 lg:min-h-[calc(100svh-6.75rem)] lg:flex lg:items-center bg-transparent overflow-hidden">
       <div className="relative z-10 mx-auto w-full max-w-[1536px] px-3 sm:px-6 lg:px-10">
 
-        <div className="relative overflow-hidden rounded-[2rem] sm:rounded-[2.25rem] border border-white/20 dark:border-[#C5A059]/35 bg-[#0D2820]/95 dark:bg-[#0E1310]/95 p-4.5 sm:p-5 lg:p-6 text-white shadow-[0_30px_90px_rgba(0,0,0,0.3)] dark:shadow-[0_30px_90px_rgba(0,0,0,0.6)] [transform:translate3d(0,0,0)] [backface-visibility:hidden] bg-clip-padding transition-colors duration-300">
+        <div className="relative overflow-hidden rounded-[2rem] sm:rounded-[2.25rem] border border-white/20 dark:border-[#C5A059]/35 bg-[#0D2820]/95 dark:bg-[#0E1310]/95 p-4.5 sm:p-5 lg:p-6 text-white shadow-[0_30px_90px_rgba(0,0,0,0.3)] dark:shadow-[0_30px_90px_rgba(0,0,0,0.6)] bg-clip-padding transition-colors duration-300">
 
           <div className="absolute inset-0 -z-10 opacity-15 dark:opacity-10 mix-blend-overlay pointer-events-none">
             <Image
@@ -67,7 +67,7 @@ export function WhyHomeopathy() {
                   whileInView={{ opacity: 1, y: 0 }}
                   viewport={{ once: true, amount: 0.15 }}
                   transition={{ duration: 0.45, delay: idx * 0.06, ease: [0.22, 1, 0.36, 1] }}
-                  className="group relative overflow-hidden rounded-2xl border border-white/20 dark:border-[#C5A059]/30 bg-white/[0.08] dark:bg-[#141A16]/75 backdrop-blur-md p-3.5 sm:p-4 shadow-[inset_0_1px_0_rgba(255,255,255,0.16),0_12px_28px_-10px_rgba(0,0,0,0.35)] transition-[background-color,border-color,transform] duration-300 hover:bg-white/[0.12] dark:hover:bg-[#1C2420] hover:-translate-y-0.5 hover:dark:border-[#E5C583]/60 [transform:translate3d(0,0,0)]"
+                  className="group relative overflow-hidden rounded-2xl border border-white/20 dark:border-[#C5A059]/30 bg-white/[0.08] dark:bg-[#141A16]/75 backdrop-blur-md p-3.5 sm:p-4 shadow-[inset_0_1px_0_rgba(255,255,255,0.16),0_12px_28px_-10px_rgba(0,0,0,0.35)] transition-[background-color,border-color,transform] duration-300 hover:bg-white/[0.12] dark:hover:bg-[#1C2420] hover:-translate-y-0.5 hover:dark:border-[#E5C583]/60"
                 >
                   <div className="flex items-center gap-2.5">
                     <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl border border-white/30 dark:border-[#C5A059]/35 bg-white/15 dark:bg-[#18201C] text-[#E5C583] shadow-[inset_0_1px_0_rgba(255,255,255,0.28)] group-hover:scale-105 transition-transform duration-300">
@@ -86,7 +86,7 @@ export function WhyHomeopathy() {
             })}
           </div>
 
-          <div className="relative z-10 mt-4 sm:mt-5 overflow-hidden rounded-[1.5rem] border border-white/20 dark:border-[#C5A059]/32 bg-[#142A1E]/70 dark:bg-[#121714]/85 backdrop-blur-md shadow-[inset_0_1px_0_rgba(255,255,255,0.14)] p-3.5 sm:p-4.5 lg:p-5 [transform:translate3d(0,0,0)]">
+          <div className="relative z-10 mt-4 sm:mt-5 overflow-hidden rounded-[1.5rem] border border-white/20 dark:border-[#C5A059]/32 bg-[#142A1E]/70 dark:bg-[#121714]/85 backdrop-blur-md shadow-[inset_0_1px_0_rgba(255,255,255,0.14)] p-3.5 sm:p-4.5 lg:p-5">
             <div className="text-center max-w-2xl mx-auto mb-3">
               <h3 className="font-serif text-lg sm:text-xl text-white font-normal tracking-tight">3 Steps to Your Permanent Recovery</h3>
             </div>

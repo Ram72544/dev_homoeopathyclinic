@@ -122,7 +122,7 @@ export function ChaptersPanel({
             onClick={onSelectAllChapters}
             className={`w-full px-2.5 py-1.5 rounded-xl text-left flex items-center justify-between transition-colors cursor-pointer ${textSizeClass} ${
               searchChapterId === 0
-                ? "bg-[#0E7C7B] text-white font-semibold"
+                ? "bg-[#0E7C7B]/12 dark:bg-[#E5C583]/14 border-l-2 border-[#0E7C7B] dark:border-[#E5C583] text-[#0A5E5D] dark:text-[#E5C583] font-semibold"
                 : "text-[#14221B] dark:text-[#D5DDD8] hover:bg-black/5 dark:hover:bg-white/5"
             }`}
           >
@@ -149,8 +149,8 @@ export function ChaptersPanel({
               className={`w-full px-2.5 py-1.5 rounded-xl text-left flex items-center justify-between transition-colors cursor-pointer ${textSizeClass} ${
                 active
                   ? isSearchScoping
-                    ? "bg-[#0E7C7B] text-white font-semibold"
-                    : "bg-[#0D2820] dark:bg-[#C5A059] text-white dark:text-[#08170F] font-semibold"
+                    ? "bg-[#0E7C7B]/12 dark:bg-[#2DD4BF]/14 border-l-2 border-[#0E7C7B] dark:border-[#2DD4BF] text-[#0A5E5D] dark:text-[#2DD4BF] font-semibold"
+                    : "bg-[#14221B]/[0.07] dark:bg-[#E5C583]/14 border-l-2 border-[#0E7C7B] dark:border-[#E5C583] text-[#14221B] dark:text-[#E5C583] font-semibold"
                   : "text-[#14221B] dark:text-[#D5DDD8] hover:bg-black/5 dark:hover:bg-white/5"
               }`}
             >

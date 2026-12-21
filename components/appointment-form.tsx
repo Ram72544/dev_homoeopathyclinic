@@ -293,7 +293,7 @@ export function AppointmentForm() {
       <form
         id="contact-form"
         onSubmit={handleSubmit(onSubmit)}
-        className="glass-ceramic specular-border gloss-sheen scroll-mt-24 sm:scroll-mt-[6rem] overflow-visible rounded-[2rem] sm:rounded-[2.25rem] p-5 sm:p-6 lg:p-7 [transform:translate3d(0,0,0)] [backface-visibility:hidden] bg-clip-padding"
+        className="glass-ceramic specular-border gloss-sheen scroll-mt-24 sm:scroll-mt-[7rem] w-full min-w-0 max-w-full overflow-visible rounded-[2rem] sm:rounded-[2.25rem] p-5 sm:p-6 lg:p-7 bg-clip-padding"
       >
         {/* Fast & Reassuring Header */}
         <div className="flex items-center justify-between border-b border-[#EAE3DA]/80 dark:border-[#C5A059]/20 pb-3.5 mb-4">
@@ -316,7 +316,7 @@ export function AppointmentForm() {
           </div>
         </div>
 
-        <div className="space-y-3 sm:space-y-3.5">
+        <div className="space-y-3 sm:space-y-3.5 min-w-0">
           {/* Field 1: Health Issue / Specialization */}
           <Controller
             name="diseaseCategory"
@@ -344,7 +344,7 @@ export function AppointmentForm() {
           />
 
           {/* Fields 2 & 3: Name & Phone */}
-          <div className="grid gap-3.5 sm:grid-cols-2">
+          <div className="grid gap-3.5 sm:grid-cols-2 min-w-0">
             <Controller
               name="name"
               control={control}
@@ -401,7 +401,7 @@ export function AppointmentForm() {
           </div>
 
           {/* Field 4: Preferred Date & Slot */}
-          <div className="grid gap-3.5 sm:grid-cols-2">
+          <div className="grid gap-3.5 sm:grid-cols-2 min-w-0">
             <Controller
               name="date"
               control={control}

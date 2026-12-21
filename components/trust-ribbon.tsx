@@ -34,7 +34,7 @@ export function TrustRibbon() {
         whileInView={{ opacity: 1, y: 0 }}
         viewport={{ once: true, amount: 0.2 }}
         transition={{ duration: 0.5, ease: [0.22, 1, 0.36, 1] }}
-        className="glass-ceramic-pill rounded-3xl sm:rounded-full px-4 sm:px-10 py-3.5 sm:py-4 [transform:translate3d(0,0,0)]"
+        className="glass-ceramic-pill rounded-3xl sm:rounded-full px-4 sm:px-10 py-3.5 sm:py-4"
       >
         <div className="grid grid-cols-2 md:grid-cols-4 gap-4 sm:gap-6 items-center justify-between divide-y md:divide-y-0 md:divide-x divide-[#14221B]/8 dark:divide-white/10">
           {TRUST_PILLARS.map((pillar, idx) => {

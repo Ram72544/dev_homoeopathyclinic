@@ -75,12 +75,12 @@ export const metadata: Metadata = {
   },
   icons: {
     icon: [
-      { url: "/logo-concept-1-transparent.png", sizes: "any" },
+      { url: "/images/brand/logo-transparent.png", sizes: "any" },
       { url: "/icon.png", type: "image/png" },
       { url: "/favicon.ico" },
     ],
-    shortcut: "/logo-concept-1-transparent.png",
-    apple: "/logo-concept-1-transparent.png",
+    shortcut: "/images/brand/logo-transparent.png",
+    apple: "/images/brand/logo-transparent.png",
   },
   openGraph: {
     title: `${site.name} — Classical Homoeopathic Healing`,
@@ -125,7 +125,7 @@ const medicalClinicSchema = {
   name: site.name,
   alternateName: site.shortName,
   url: SITE_URL,
-  logo: `${SITE_URL}/logo-concept-1-transparent.png`,
+  logo: `${SITE_URL}/images/brand/logo-transparent.png`,
   image: OG_IMAGE_URL,
   description: site.intro,
   medicalSpecialty: "Homeopathic",

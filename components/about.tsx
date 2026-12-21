@@ -10,7 +10,7 @@ export function About() {
   const { about } = site;
 
   return (
-    <section id="about" className="relative scroll-mt-20 sm:scroll-mt-[5.75rem] py-3 sm:py-4 lg:py-4 lg:min-h-[calc(100svh-5.75rem)] lg:flex lg:items-center bg-transparent overflow-hidden">
+    <section id="about" className="relative scroll-mt-24 sm:scroll-mt-[6.75rem] py-3 sm:py-4 lg:py-4 lg:min-h-[calc(100svh-6.75rem)] lg:flex lg:items-center bg-transparent overflow-hidden">
       <div className="pointer-events-none absolute inset-0 overflow-hidden dark:hidden" aria-hidden="true">
         <div className="absolute top-1/3 -right-20 h-[550px] w-[550px] rounded-full bg-radial from-[#F4EFE6]/60 via-[#F8F5EE]/30 to-transparent" />
       </div>
@@ -75,15 +75,15 @@ export function About() {
             transition={{ duration: 0.6, ease: [0.22, 1, 0.36, 1] }}
             className="lg:col-span-6 relative w-full"
           >
-            <div className="ceramic-plaque group/about relative overflow-hidden rounded-[2.25rem] sm:rounded-[2.5rem] p-3.5 sm:p-4.5 transition-transform duration-300 ease-out hover:-translate-y-0.5 [transform:translate3d(0,0,0)] [backface-visibility:hidden] bg-clip-padding">
-              <div className="relative min-h-[300px] sm:min-h-[360px] md:min-h-[400px] lg:min-h-0 lg:h-[clamp(320px,55vh,490px)] w-full overflow-hidden rounded-[1.75rem] sm:rounded-[2rem] bg-[#0E7C7B]/10 [transform:translate3d(0,0,0)] [backface-visibility:hidden]">
+            <div className="ceramic-plaque group/about relative overflow-hidden rounded-[2.25rem] sm:rounded-[2.5rem] p-3.5 sm:p-4.5 transition-transform duration-300 ease-out hover:-translate-y-0.5 bg-clip-padding">
+              <div className="relative min-h-[300px] sm:min-h-[360px] md:min-h-[400px] lg:min-h-0 lg:h-[clamp(320px,55vh,490px)] w-full overflow-hidden rounded-[1.75rem] sm:rounded-[2rem] bg-[#0E7C7B]/10">
                 <Image
                   src="/images/clinic-sanctuary-v2.png"
                   alt="Dr. Sheetal's Homoeopathy Clinic Consultation Sanctuary Interior"
                   fill
                   sizes="(max-width: 640px) 100vw, (max-width: 1024px) 92vw, (max-width: 1536px) 48vw, 720px"
                   quality={90}
-                  className="object-cover object-center transition-transform duration-700 ease-out group-hover/about:scale-105 will-change-transform"
+                  className="object-cover object-center transition-transform duration-700 ease-out group-hover/about:scale-105"
                 />
                 <div className="absolute inset-0 bg-gradient-to-t from-[#0D1E16]/88 dark:from-[#08120D]/92 via-[#14221B]/22 to-transparent pointer-events-none" />
 

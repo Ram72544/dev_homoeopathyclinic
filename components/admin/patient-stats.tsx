@@ -93,7 +93,7 @@ export function PatientStats({ patients }: PatientStatsProps) {
         return (
           <div
             key={stat.label}
-            className="group relative overflow-hidden p-5 sm:p-6 rounded-2xl border border-[#E8E1D5]/90 dark:border-white/10 bg-white/90 dark:bg-[#0D1411]/90 backdrop-blur-xl shadow-[0_6px_24px_-14px_rgba(20,34,27,0.08)] dark:shadow-[inset_0_1px_0_rgba(255,255,255,0.05)] transition-all duration-200 hover:-translate-y-0.5 hover:border-[#C5A059]/45 hover:shadow-md"
+            className="glass-ceramic specular-border group relative overflow-hidden p-5 sm:p-6 rounded-2xl transition-all duration-200 hover:-translate-y-0.5 hover:border-[#C5A059]/45 hover:shadow-md"
           >
             <div className="flex items-start justify-between gap-3">
               <div className="min-w-0">

@@ -2,6 +2,7 @@
 
 import { memo, useState, useEffect, useCallback, useMemo, useRef, useTransition, useDeferredValue } from "react";
 import Link from "next/link";
+import { VitalisIcon } from "@/components/ui/vitalis-icon";
 import {
   ArrowLeft,
   BookOpen,
@@ -13,7 +14,6 @@ import {
   ChevronLeft,
   Sparkles,
   Grid3x3,
-  Compass,
   Trash2,
   ShieldAlert,
   FileText,
@@ -1116,12 +1116,12 @@ export function RepertoryStudio() {
   return (
     <div className="min-h-screen h-screen w-full 2xl:max-w-[3200px] 2xl:mx-auto flex flex-col bg-[#FAF8F5] dark:bg-[#070908] text-[#14221B] dark:text-[#FAF8F5] overflow-hidden font-sans antialiased">
       {/* Top Studio Header */}
-      <header className="shrink-0 px-3 sm:px-5 py-2.5 border-b border-[#E8E1D5] dark:border-[#C5A059]/25 bg-white/95 dark:bg-[#0B100D]/95 backdrop-blur-xl flex flex-wrap items-center justify-between gap-2.5 z-30">
-        <div className="flex items-center gap-2 sm:gap-3 min-w-0">
+      <header className="shrink-0 px-3 sm:px-5 py-2 border-b border-[#E8E1D5]/90 dark:border-[rgba(210,235,225,0.12)] bg-[#FFFEFB]/90 dark:bg-[#0E1613]/92 backdrop-blur-xl flex flex-wrap items-center justify-between gap-2 z-30">
+        <div className="flex items-center gap-2 sm:gap-2.5 min-w-0">
           <Link
             href="/admin"
             prefetch={true}
-            className="h-9 px-3 rounded-xl border border-[#E8E1D5] dark:border-white/15 bg-[#FAF8F5] dark:bg-white/5 hover:border-[#C5A059] text-xs font-semibold inline-flex items-center gap-1.5 transition-all transform-gpu active:scale-[0.98] shrink-0"
+            className="h-9 px-3 rounded-xl border border-[#E8E1D5] dark:border-white/15 bg-[#FAF8F5] dark:bg-white/5 hover:border-[#C5A059] text-xs font-semibold inline-flex items-center gap-1.5 transition-colors active:scale-[0.98] shrink-0"
           >
             <ArrowLeft className="w-3.5 h-3.5 text-[#C5A059]" />
             <span className="hidden sm:inline">Patients</span>
@@ -1130,26 +1130,28 @@ export function RepertoryStudio() {
           <Link
             href="/admin/study-material"
             prefetch={true}
-            className="h-9 px-3 rounded-xl border border-[#0E7C7B]/35 bg-[#0E7C7B]/10 hover:bg-[#0E7C7B]/20 text-[#0E7C7B] dark:text-[#2DD4BF] text-xs font-semibold inline-flex items-center gap-1.5 transition-all transform-gpu active:scale-[0.98] shrink-0"
+            className="h-9 px-3 rounded-xl border border-[#0E7C7B]/25 bg-[#0E7C7B]/8 hover:bg-[#0E7C7B]/15 text-[#0A5E5D] dark:text-[#2DD4BF] text-xs font-semibold inline-flex items-center gap-1.5 transition-colors active:scale-[0.98] shrink-0"
           >
             <BookOpen className="w-3.5 h-3.5" />
-            <span className="hidden sm:inline">Study Books</span>
+            <span className="hidden sm:inline">Library</span>
           </Link>
 
-          <div className="min-w-0">
-            <div className="flex items-center gap-2">
-              <Compass className="w-4 h-4 text-[#C5A059] shrink-0" />
-              <h1 className="font-sans font-bold text-sm sm:text-base truncate text-[#14221B] dark:text-[#FAF8F5]">
-                Vitalis · Clinical Repertory
-              </h1>
-            </div>
+          <div
+            className="min-w-0 flex items-center gap-1.5"
+            title={
+              stats
+                ? `${stats.chapterCount} Chapters · ${stats.rubricCount.toLocaleString()} Unified Rubrics · ${stats.remedyLinkCount.toLocaleString()} Remedy Links · ${stats.synonymRuleCount || 0} Clinical Synonyms`
+                : "Vitalis · Clinical Repertory"
+            }
+          >
+            <VitalisIcon className="w-4 h-4 shrink-0" />
+            <h1 className="font-sans font-bold text-sm truncate text-[#14221B] dark:text-[#FAF8F5]">
+              Vitalis
+            </h1>
             {stats && (
-              <p className="text-[10px] sm:text-[11px] text-[#5C6B62] dark:text-[#A3ACA7] truncate">
-                {stats.chapterCount} Chapters •{" "}
-                {stats.rubricCount.toLocaleString()} Unified Rubrics •{" "}
-                {stats.remedyLinkCount.toLocaleString()} Remedy Links •{" "}
-                {stats.synonymRuleCount || 0} Clinical Synonyms
-              </p>
+              <span className="hidden 2xl:inline text-[10px] text-[#5C6B62] dark:text-[#A3ACA7] truncate ml-1">
+                · {stats.rubricCount.toLocaleString()} rubrics
+              </span>
             )}
           </div>
         </div>
@@ -1593,10 +1595,10 @@ export function RepertoryStudio() {
                 type="button"
                 onClick={toggleWidenLeft}
                 title={isLeftExpanded ? "Restore balanced columns" : "Widen left rubric view"}
-                className={`hidden lg:inline-flex h-7 px-2 rounded-lg border text-[11px] font-semibold cursor-pointer items-center ${
+                className={`hidden lg:inline-flex h-7 px-2 rounded-lg text-[11px] font-medium cursor-pointer items-center transition-colors ${
                   isLeftExpanded
-                    ? "border-[#0E7C7B] bg-[#0E7C7B]/12 text-[#0E7C7B] dark:text-[#2DD4BF]"
-                    : "border-[#E8E1D5] dark:border-white/15 bg-white dark:bg-[#070908] text-[#5C6B62] dark:text-[#A3ACA7]"
+                    ? "bg-[#0E7C7B]/12 text-[#0A5E5D] dark:text-[#2DD4BF] border border-[#0E7C7B]/30"
+                    : "border border-transparent hover:border-[#E8E1D5] dark:hover:border-white/15 bg-transparent hover:bg-black/[0.03] dark:hover:bg-white/[0.05] text-[#5C6B62] dark:text-[#A3ACA7]"
                 }`}
               >
                 {isLeftExpanded ? "Split View" : "Widen"}

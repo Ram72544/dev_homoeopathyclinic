@@ -2,7 +2,6 @@
 
 import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
-import Image from "next/image";
 import Link from "next/link";
 import {
   Lock,
@@ -14,6 +13,7 @@ import {
   Clock,
   Info,
 } from "lucide-react";
+import { BrandMedallion } from "@/components/ui/brand-medallion";
 
 export default function AdminLoginPage() {
   const router = useRouter();
@@ -111,7 +111,7 @@ export default function AdminLoginPage() {
   }
 
   return (
-    <div className="relative min-h-screen flex items-center justify-center p-4 sm:p-6 overflow-hidden bg-[#FAF8F5] dark:bg-[#070908]">
+    <div className="relative min-h-screen flex items-center justify-center p-4 sm:p-6 py-8 overflow-x-hidden overflow-y-auto bg-[#FAF8F5] dark:bg-[#070908]">
       {/* Subtle Ambient Glows */}
       <div className="absolute top-1/4 -left-32 w-96 h-96 bg-[#C5A059]/10 dark:bg-[#C5A059]/15 rounded-full blur-[100px] pointer-events-none" />
       <div className="absolute bottom-1/4 -right-32 w-96 h-96 bg-[#0E7C7B]/10 dark:bg-[#0E7C7B]/20 rounded-full blur-[100px] pointer-events-none" />
@@ -119,16 +119,13 @@ export default function AdminLoginPage() {
       <div ref={cardRef} className="relative w-full max-w-md">
         <div className="mx-auto w-24 h-1 bg-gradient-to-r from-transparent via-[#C5A059] to-transparent mb-6 opacity-70" />
 
-        <div className="rounded-[2rem] border border-[#E8E1D5] dark:border-[#C5A059]/30 bg-white/92 dark:bg-[#0D1411]/94 backdrop-blur-md p-6 sm:p-8 shadow-[0_25px_70px_-15px_rgba(20,34,27,0.08)] dark:shadow-[0_25px_70px_-15px_rgba(0,0,0,0.8)]">
+        <div className="glass-ceramic specular-border gloss-sheen rounded-[2rem] p-6 sm:p-8">
           {/* Clinic Emblem & Header */}
           <div className="text-center mb-6">
-            <div className="inline-flex items-center justify-center p-3 rounded-2xl bg-[#0D2820]/5 dark:bg-[#C5A059]/10 border border-[#C5A059]/30 mb-4 shadow-sm">
-              <Image
-                src="/logo-concept-1-transparent.png"
+            <div className="inline-flex items-center justify-center mb-4">
+              <BrandMedallion
+                className="h-16 w-16 sm:h-[68px] sm:w-[68px] p-1"
                 alt="Dr. Sheetal's Homoeopathy Clinic Seal"
-                width={56}
-                height={56}
-                className="w-12 h-12 object-contain"
                 priority
               />
             </div>

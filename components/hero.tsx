@@ -9,7 +9,7 @@ export function Hero() {
   return (
     <section
       id="home"
-      className="relative scroll-mt-24 sm:scroll-mt-[6rem] pt-5 pb-8 md:pt-7 md:pb-10 lg:py-6 lg:min-h-[calc(100svh-5.75rem)] lg:flex lg:items-center bg-transparent overflow-hidden"
+      className="relative scroll-mt-24 sm:scroll-mt-[6.75rem] pt-7 pb-8 md:pt-9 md:pb-10 lg:pt-8 lg:pb-6 lg:min-h-[calc(100svh-6.75rem)] lg:flex lg:items-center bg-transparent overflow-hidden"
     >
       <div className="pointer-events-none absolute inset-0 overflow-hidden dark:hidden" aria-hidden="true">
         <div className="absolute top-1/4 left-1/2 -translate-x-1/2 h-[700px] w-[1100px] rounded-full bg-radial from-[#F4EFE6]/90 via-[#F8F5EE]/45 to-transparent" />
@@ -17,7 +17,7 @@ export function Hero() {
       </div>
 
       <div className="relative z-10 mx-auto w-full max-w-[1536px] px-3 sm:px-6 lg:px-10">
-        <div className="glass-ceramic specular-border gloss-sheen relative overflow-hidden rounded-[2rem] sm:rounded-[2.5rem] p-5 sm:p-10 lg:p-12 xl:p-14 [transform:translate3d(0,0,0)] [backface-visibility:hidden] bg-clip-padding transition-colors duration-300 w-full">
+        <div className="glass-ceramic specular-border gloss-sheen relative overflow-hidden rounded-[2rem] sm:rounded-[2.5rem] p-5 sm:p-10 lg:p-12 xl:p-14 bg-clip-padding transition-colors duration-300 w-full">
 
           <div className="grid items-center gap-10 lg:grid-cols-12 lg:gap-12 xl:gap-16 w-full min-w-0">
 
@@ -58,7 +58,7 @@ export function Hero() {
               >
                 <a
                   href={site.bookingUrl}
-                  className="btn-satin-emerald group inline-flex items-center justify-center gap-2.5 rounded-full px-8 py-4 text-sm font-medium tracking-wide text-[#FAF8F5] transition-[transform,box-shadow,border-color] duration-300 ease-out hover:scale-[1.02] active:scale-95 cursor-pointer will-change-transform"
+                  className="btn-satin-emerald group inline-flex items-center justify-center gap-2.5 rounded-full px-8 py-4 text-sm font-medium tracking-wide text-[#FAF8F5] transition-[transform,box-shadow,border-color] duration-300 ease-out hover:scale-[1.02] active:scale-95 cursor-pointer"
                 >
                   <Calendar className="h-4 w-4 text-[#E5C583] shrink-0" />
                   <span>Book Consultation</span>
@@ -81,17 +81,18 @@ export function Hero() {
               transition={{ duration: 0.65, delay: 0.16, ease: [0.22, 1, 0.36, 1] }}
               className="lg:col-span-5 relative w-full min-w-0"
             >
-              <div className="ceramic-plaque group/remedy relative overflow-hidden rounded-[2rem] sm:rounded-[2.5rem] p-3.5 sm:p-4.5 transition-transform duration-300 ease-out hover:-translate-y-0.5 [transform:translate3d(0,0,0)] [backface-visibility:hidden]">
+              <div className="ceramic-plaque group/remedy relative overflow-hidden rounded-[2rem] sm:rounded-[2.5rem] p-3.5 sm:p-4.5 transition-transform duration-300 ease-out hover:-translate-y-0.5">
 
                 <div className="relative h-[320px] sm:h-[400px] lg:h-[clamp(380px,58vh,510px)] w-full overflow-hidden rounded-[1.5rem] sm:rounded-[2rem] bg-[#0E7C7B]/10">
                   <Image
                     src="/images/homeopathy-remedies-v2.png"
                     alt="Homeopathy Sweet Pills and Medicine Vial"
                     fill
-                    sizes="(max-width: 768px) 100vw, (max-width: 1280px) 45vw, 600px"
+                    quality={95}
+                    sizes="(max-width: 768px) 100vw, (max-width: 1280px) 50vw, 900px"
                     priority
                     loading="eager"
-                    className="object-cover transition-transform duration-700 ease-out group-hover/remedy:scale-105 will-change-transform"
+                    className="object-cover transition-transform duration-700 ease-out group-hover/remedy:scale-105"
                   />
                   <div className="absolute inset-0 bg-gradient-to-t from-[#0D1E16]/92 via-[#14221B]/30 to-transparent" />
 

@@ -35,7 +35,10 @@ export function DiseaseModal({
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="max-h-[90vh] overflow-y-auto no-scrollbar [scrollbar-width:none] [-ms-overflow-style:none] [&::-webkit-scrollbar]:hidden rounded-[2.25rem] border border-[#E0D8CC] dark:border-[#C5A059]/35 bg-[#FAF8F5] dark:bg-[#0E1310] p-6 sm:p-8 lg:p-9 shadow-[0_25px_70px_-15px_rgba(20,34,27,0.22)] dark:shadow-[0_25px_70px_-15px_rgba(0,0,0,0.85)] text-[#14221B] dark:text-[#FAF8F5]">
+      <DialogContent
+        onOpenAutoFocus={(e) => e.preventDefault()}
+        className="max-h-[90vh] overflow-y-auto no-scrollbar [scrollbar-width:none] [-ms-overflow-style:none] [&::-webkit-scrollbar]:hidden rounded-[2.25rem] bg-[#FAF8F5] dark:bg-[#0E1613] border border-[#E0D8CC] dark:border-[rgba(210,235,225,0.18)] p-6 sm:p-8 lg:p-9 shadow-[0_25px_70px_-15px_rgba(20,34,27,0.22)] dark:shadow-[0_25px_70px_-15px_rgba(0,0,0,0.85)] text-[#14221B] dark:text-[#FAF8F5]"
+      >
 
         <AnimatePresence mode="wait">
           <m.div

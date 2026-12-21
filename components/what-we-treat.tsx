@@ -55,7 +55,7 @@ export function WhatWeTreat() {
   }, [activeCategory, showAll]);
 
   return (
-    <section id="services" className="relative scroll-mt-20 sm:scroll-mt-[5.75rem] py-4 sm:py-5 lg:py-6 lg:min-h-[calc(100svh-5.75rem)] lg:flex lg:items-center bg-transparent overflow-hidden">
+    <section id="services" className="relative scroll-mt-24 sm:scroll-mt-[6.75rem] py-4 sm:py-5 lg:py-6 lg:min-h-[calc(100svh-6.75rem)] lg:flex lg:items-center bg-transparent overflow-hidden">
       <div className="pointer-events-none absolute inset-0 overflow-hidden dark:hidden" aria-hidden="true">
         <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 h-[700px] w-[1000px] rounded-full bg-radial from-[#F4EFE6]/70 via-[#F8F5EE]/30 to-transparent" />
       </div>
@@ -121,7 +121,7 @@ export function WhatWeTreat() {
                     onKeyDown={(e) => {
                       if (e.key === "Enter" || e.key === " ") setSelectedService(service);
                     }}
-                    className="group relative flex h-full min-h-[158px] cursor-pointer flex-col justify-between overflow-hidden rounded-[1.5rem] border border-[#14221B]/10 dark:border-[#C5A059]/30 bg-white/90 dark:bg-[#0E1310]/94 p-3.5 sm:p-4 shadow-xs transition-[transform,border-color,box-shadow] duration-300 ease-out active:scale-[0.98] hover:border-[#14221B]/30 dark:hover:border-[#E5C583] hover:shadow-xl hover:shadow-[#14221B]/5 hover:-translate-y-1 [transform:translate3d(0,0,0)]"
+                    className="group relative flex h-full min-h-[158px] cursor-pointer flex-col justify-between overflow-hidden rounded-[1.5rem] border border-[#14221B]/10 dark:border-[#C5A059]/30 bg-white/90 dark:bg-[#0E1310]/94 p-3.5 sm:p-4 shadow-xs transition-[transform,border-color,box-shadow] duration-300 ease-out active:scale-[0.98] hover:border-[#14221B]/30 dark:hover:border-[#E5C583] hover:shadow-xl hover:shadow-[#14221B]/5 hover:-translate-y-1"
                   >
                     <div>
                       {/* Header: Symmetrical Icon & Concise Medical Tag */}

@@ -1074,48 +1074,163 @@ export default function AdminDashboardPage() {
             </div>
           ) : filteredPatients.length === 0 ? (
             <div className="relative py-16 px-6 text-center overflow-hidden">
-              <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(circle_at_center,rgba(197,160,89,0.07),transparent_60%)]" aria-hidden="true" />
-              <div className="relative mx-auto w-16 h-16 rounded-2xl bg-gradient-to-br from-[#C5A059]/20 to-[#0E7C7B]/15 border border-[#C5A059]/35 flex items-center justify-center mb-4 shadow-sm">
-                <Stethoscope className="w-7 h-7 text-[#C5A059]" aria-hidden="true" />
-              </div>
-              <h3 className="font-serif font-bold text-lg text-[#14221B] dark:text-[#FAF8F5]">
-                {searchQuery || genderFilter !== "all" || followUpFilter !== "all"
-                  ? "No Matching Cases Found"
-                  : "Ready for Today\u2019s Consultations"}
-              </h3>
-              <p className="text-xs sm:text-sm text-[#5C6B62] dark:text-[#A3ACA7] max-w-md mx-auto mt-1.5 leading-relaxed">
-                {searchQuery || genderFilter !== "all" || followUpFilter !== "all"
-                  ? "No matching patients found for the active filters. Reset filters to view all records."
-                  : "Great cases begin with listening. Track them your way\u2014structured intake or fluid notes."}
-              </p>
-              <div className="mt-5 flex items-center justify-center gap-2.5">
-                {searchQuery || genderFilter !== "all" || followUpFilter !== "all" ? (
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setSearchQuery("");
-                      setGenderFilter("all");
-                      setFollowUpFilter("all");
-                    }}
-                    className="h-9 px-4 rounded-xl border border-[#E8E1D5] dark:border-white/15 bg-white dark:bg-white/5 text-xs font-semibold text-[#14221B] dark:text-[#FAF8F5] hover:border-[#C5A059]/50 transition-all cursor-pointer"
-                  >
-                    Reset Filters
-                  </button>
-                ) : (
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setSelectedPatient(null);
-                      setFormMode("create");
-                      setIsFormOpen(true);
-                    }}
-                    className="h-10 inline-flex items-center gap-2 px-5 rounded-2xl bg-gradient-to-r from-[#0D2820] to-[#153E30] dark:from-[#C5A059] dark:to-[#E5C583] text-white dark:text-[#08170F] text-xs sm:text-sm font-semibold shadow-md hover:opacity-95 transition-all cursor-pointer"
-                  >
-                    <Plus className="w-4 h-4" aria-hidden="true" />
-                    <span>Register First Patient</span>
-                  </button>
-                )}
-              </div>
+              {searchQuery || genderFilter !== "all" || followUpFilter !== "all" ? (
+                <>
+                  <div className="relative mx-auto w-14 h-14 rounded-2xl bg-[#C5A059]/12 border border-[#C5A059]/30 flex items-center justify-center mb-4">
+                    <Stethoscope className="w-6 h-6 text-[#C5A059]" aria-hidden="true" />
+                  </div>
+                  <h3 className="font-serif font-bold text-lg text-[#14221B] dark:text-[#FAF8F5]">
+                    No Matching Cases Found
+                  </h3>
+                  <p className="text-xs sm:text-sm text-[#5C6B62] dark:text-[#A3ACA7] max-w-md mx-auto mt-1.5 leading-relaxed">
+                    No matching patients found for the active filters. Reset filters to view all records.
+                  </p>
+                  <div className="mt-5 flex items-center justify-center">
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setSearchQuery("");
+                        setGenderFilter("all");
+                        setFollowUpFilter("all");
+                      }}
+                      className="h-9 px-4 rounded-full border border-[#E8E1D5] dark:border-white/15 bg-white dark:bg-white/5 text-xs font-semibold text-[#14221B] dark:text-[#FAF8F5] hover:border-[#C5A059]/50 transition-all cursor-pointer"
+                    >
+                      Reset Filters
+                    </button>
+                  </div>
+                </>
+              ) : (
+                <>
+                  {/* Minimal botanical clipboard illustration */}
+                  <div className="mx-auto mb-5 flex items-center justify-center">
+                    <svg
+                      viewBox="0 0 120 100"
+                      fill="none"
+                      aria-hidden="true"
+                      className="w-28 h-24 text-[#5F6F65] dark:text-[#9EB3A8]"
+                    >
+                      {/* Subtle gold sparkles */}
+                      <path
+                        d="M93 20l1.2 3.2L97.4 24.4l-3.2 1.2L93 28.8l-1.2-3.2-3.2-1.2 3.2-1.2L93 20Z"
+                        fill="#C5A059"
+                        fillOpacity="0.45"
+                      />
+                      <circle cx="29" cy="24" r="1.5" fill="#C5A059" fillOpacity="0.35" />
+
+                      {/* Left botanical sprig */}
+                      <path
+                        d="M36 78C26 67 23 55 24 41"
+                        stroke="currentColor"
+                        strokeWidth="1.5"
+                        strokeLinecap="round"
+                      />
+                      <path d="M24 44c-5-2-8-6-7-10 4 0 8 4 7 10Z" stroke="currentColor" strokeWidth="1.4" strokeLinejoin="round" />
+                      <path d="M24 53c-6-1-10-4-10-8 4-1 9 2 10 8Z" stroke="currentColor" strokeWidth="1.4" strokeLinejoin="round" />
+                      <path d="M25 63c-6 0-10-3-11-7 4-1 9 1 11 7Z" stroke="currentColor" strokeWidth="1.4" strokeLinejoin="round" />
+                      <path d="M28 71c-5 2-9 1-12-2 3-3 8-2 12 2Z" stroke="currentColor" strokeWidth="1.4" strokeLinejoin="round" />
+                      <path d="M25 50c4-4 7-6 10-7" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" />
+                      <path d="M27 60c3-4 6-6 9-7" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" />
+
+                      {/* Right botanical sprig */}
+                      <path
+                        d="M84 78C94 67 97 55 96 41"
+                        stroke="currentColor"
+                        strokeWidth="1.5"
+                        strokeLinecap="round"
+                      />
+                      <path d="M96 44c5-2 8-6 7-10-4 0-8 4-7 10Z" stroke="currentColor" strokeWidth="1.4" strokeLinejoin="round" />
+                      <path d="M96 53c6-1 10-4 10-8-4-1-9 2-10 8Z" stroke="currentColor" strokeWidth="1.4" strokeLinejoin="round" />
+                      <path d="M95 63c6 0 10-3 11-7-4-1-9 1-11 7Z" stroke="currentColor" strokeWidth="1.4" strokeLinejoin="round" />
+                      <path d="M92 71c5 2 9 1 12-2-3-3-8-2-12 2Z" stroke="currentColor" strokeWidth="1.4" strokeLinejoin="round" />
+                      <path d="M95 50c-4-4-7-6-10-7" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" />
+                      <path d="M93 60c-3-4-6-6-9-7" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" />
+
+                      {/* Clipboard outer board */}
+                      <rect
+                        x="39"
+                        y="18"
+                        width="42"
+                        height="64"
+                        rx="5"
+                        className="fill-[#F2EFE8] dark:fill-[#1A2420]"
+                        stroke="currentColor"
+                        strokeWidth="1.8"
+                      />
+                      {/* Paper sheet with folded corner */}
+                      <path
+                        d="M44 25h32v44l-9 9H44V25Z"
+                        className="fill-white dark:fill-[#0F1714]"
+                        stroke="currentColor"
+                        strokeWidth="1.4"
+                        strokeLinejoin="round"
+                      />
+                      <path
+                        d="M67 78v-9h9"
+                        stroke="currentColor"
+                        strokeWidth="1.4"
+                        strokeLinejoin="round"
+                      />
+                      {/* Top clip */}
+                      <path
+                        d="M52 18v-2.5a3.5 3.5 0 0 1 3.5-3.5h9a3.5 3.5 0 0 1 3.5 3.5V18"
+                        className="fill-[#F2EFE8] dark:fill-[#1A2420]"
+                        stroke="currentColor"
+                        strokeWidth="1.8"
+                        strokeLinejoin="round"
+                      />
+                      <rect
+                        x="50"
+                        y="16"
+                        width="20"
+                        height="7"
+                        rx="2"
+                        className="fill-[#F2EFE8] dark:fill-[#1A2420]"
+                        stroke="currentColor"
+                        strokeWidth="1.6"
+                      />
+                      <circle cx="60" cy="14" r="1.4" fill="currentColor" />
+
+                      {/* Medical cross */}
+                      <path
+                        d="M58 31h4v5h5v4h-5v5h-4v-5h-5v-4h5v-5Z"
+                        className="fill-[#E9E4D9] dark:fill-[#2DD4BF]/20"
+                        stroke="currentColor"
+                        strokeWidth="1.4"
+                        strokeLinejoin="round"
+                      />
+
+                      {/* Note lines */}
+                      <path
+                        d="M51 54h18M51 60h14M51 66h10"
+                        stroke="currentColor"
+                        strokeWidth="1.5"
+                        strokeLinecap="round"
+                      />
+                    </svg>
+                  </div>
+
+                  <h3 className="font-sans font-semibold text-lg sm:text-xl text-[#14221B] dark:text-[#FAF8F5] tracking-tight">
+                    Your consultation log is empty
+                  </h3>
+                  <p className="text-xs sm:text-sm text-[#5C6B62] dark:text-[#A3ACA7] max-w-md mx-auto mt-1.5 leading-relaxed">
+                    Add your first patient record or import clinical notes to begin.
+                  </p>
+                  <div className="mt-6 flex items-center justify-center">
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setSelectedPatient(null);
+                        setFormMode("create");
+                        setIsFormOpen(true);
+                      }}
+                      className="h-11 inline-flex items-center gap-2 px-6 rounded-full border border-[#DED7C9] dark:border-white/20 bg-white dark:bg-[#141E1A] text-sm font-medium text-[#14221B] dark:text-[#FAF8F5] shadow-[0_2px_8px_rgba(20,34,27,0.05)] hover:border-[#0E7C7B]/50 dark:hover:border-[#E5C583]/60 hover:bg-[#FAF8F5] dark:hover:bg-[#1B2823] transition-colors cursor-pointer"
+                    >
+                      <Plus className="w-4 h-4" aria-hidden="true" />
+                      <span>Add First Patient</span>
+                    </button>
+                  </div>
+                </>
+              )}
             </div>
           ) : (
             <div className="overflow-x-auto">

@@ -1,8 +1,8 @@
 "use client";
 
-import Image from "next/image";
 import { site, navLinks } from "@/lib/site-config";
 import { Phone, MessageCircle, ArrowUp } from "lucide-react";
+import { BrandMedallion } from "./ui/brand-medallion";
 
 export function Footer() {
   const canonicalUrl =
@@ -14,7 +14,7 @@ export function Footer() {
     name: site.name,
     description: site.intro,
     url: canonicalUrl,
-    image: `${canonicalUrl}/logo-concept-1-transparent.png`,
+    image: `${canonicalUrl}/images/brand/logo-transparent.png`,
     telephone: site.phone,
     address: {
       "@type": "PostalAddress",
@@ -55,17 +55,10 @@ export function Footer() {
 
             {/* Brand Logo & Title */}
             <a href="#home" className="group flex items-center gap-3.5 text-center md:text-left cursor-pointer">
-              <div className="relative h-11 w-11 sm:h-12 sm:w-12 shrink-0 filter drop-shadow-[0_2px_12px_rgba(14,124,123,0.3)] transition-transform duration-300 group-hover:scale-105">
-                <Image
-                  src="/logo-concept-1-transparent.png"
-                  alt="Dr. Sheetal's Homoeopathy Clinic Logo"
-                  width={256}
-                  height={256}
-                  sizes="48px"
-                  unoptimized
-                  className="h-full w-full object-contain dark:drop-shadow-[0_0_14px_rgba(229,197,131,0.28)]"
-                />
-              </div>
+              <BrandMedallion
+                className="h-[52px] w-[52px] sm:h-14 sm:w-14 p-[3px]"
+                alt="Dr. Sheetal's Homoeopathy Clinic Logo"
+              />
               <div className="leading-tight shrink-0 flex flex-col justify-center text-left">
                 <span className="font-serif text-base sm:text-xl lg:text-2xl font-normal leading-tight text-[#14221B] dark:text-[#FAF8F5] whitespace-nowrap group-hover:text-[#0E7C7B] dark:group-hover:text-[#E5C583] transition-colors duration-300">
                   Dr. Sheetal&apos;s

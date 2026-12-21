@@ -1,0 +1,10 @@
+Logo_Assets/
+testing/
+reference-books/
+docs/
+.agents/
+.claude/
+.devin/
+.junie/
+.windsurf/
+skills-lock.json

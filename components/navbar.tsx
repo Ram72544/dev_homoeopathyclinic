@@ -1,11 +1,11 @@
 "use client";
 
 import { useState } from "react";
-import Image from "next/image";
 import { Menu, X, Calendar } from "lucide-react";
 import { navLinks, site } from "@/lib/site-config";
 import { m, AnimatePresence } from "framer-motion";
 import { ThemeToggle } from "./theme-toggle";
+import { BrandMedallion } from "./ui/brand-medallion";
 
 export function Navbar() {
   const [open, setOpen] = useState(false);
@@ -17,31 +17,22 @@ export function Navbar() {
       transition={{ duration: 0.5, ease: [0.22, 1, 0.36, 1] }}
       className="sticky top-2 sm:top-3 z-50 mx-auto w-full max-w-[1536px] px-3 sm:px-6 lg:px-10"
     >
-      <nav className="w-full flex items-center justify-between rounded-full glass-nav-translucent px-3.5 sm:px-7 lg:px-10 py-2 sm:py-2.5 lg:py-3 transition-colors duration-300">
+      <nav className="w-full flex items-center justify-between rounded-full glass-nav-translucent min-h-[64px] md:min-h-[78px] px-4 md:px-6 lg:px-7 py-2 md:py-2.5 transition-colors duration-300">
 
         {/* Brand with Prominent Logo & Typography */}
         <a
           href="#home"
-          className="flex items-center gap-3 sm:gap-3.5 shrink-0 group mr-2 sm:mr-6 lg:mr-8 min-w-0"
+          className="flex items-center gap-3.5 sm:gap-4 shrink-0 group mr-2 sm:mr-6 lg:mr-8 min-w-0"
         >
-          <div className="relative h-11 w-11 sm:h-12 sm:w-12 lg:h-13 lg:w-13 shrink-0 transition-transform duration-300 group-hover:scale-105 filter drop-shadow-[0_3px_14px_rgba(14,124,123,0.30)]">
-            <Image
-              src="/logo-concept-1-transparent.png"
-              alt=""
-              width={256}
-              height={256}
-              sizes="(max-width: 640px) 48px, (max-width: 1024px) 56px, 60px"
-              unoptimized
-              priority
-              loading="eager"
-              className="h-full w-full object-contain dark:drop-shadow-[0_0_14px_rgba(229,197,131,0.28)]"
-            />
-          </div>
-          <span className="leading-tight shrink-0 flex flex-col justify-center">
-            <span className="font-serif text-base sm:text-xl lg:text-2xl font-normal leading-tight text-[#14221B] dark:text-[#FAF8F5] whitespace-nowrap group-hover:text-[#0E7C7B] dark:group-hover:text-[#E5C583] transition-colors duration-300">
+          <BrandMedallion
+            className="h-12 w-12 md:h-[60px] md:w-[60px] p-[2.5px] md:p-[3px]"
+            priority
+          />
+          <span className="leading-tight shrink-0 flex flex-col justify-center bg-transparent">
+            <span className="font-serif text-[18px] md:text-[22px] font-normal leading-[1.1] text-[#14221B] dark:text-[#FAF8F5] whitespace-nowrap group-hover:text-[#0E7C7B] dark:group-hover:text-[#E5C583] transition-colors duration-300 bg-transparent">
               Dr. Sheetal&apos;s
             </span>
-            <span className="font-accent text-[8.5px] sm:text-[10.5px] lg:text-[11.5px] font-bold tracking-[0.22em] sm:tracking-[0.24em] text-[#0A5E5D] dark:text-[#E5C583] uppercase whitespace-nowrap mt-0.5 sm:mt-1">
+            <span className="font-accent text-[10px] md:text-[11.5px] font-bold leading-none tracking-[0.22em] sm:tracking-[0.24em] text-[#0A5E5D] dark:text-[#E5C583] uppercase whitespace-nowrap mt-1 bg-transparent">
               HOMOEOPATHY CLINIC
             </span>
           </span>
@@ -71,7 +62,7 @@ export function Navbar() {
           <div className="hidden xl:flex items-center shrink-0">
             <a
               href={site.bookingUrl}
-              className="btn-satin-emerald group inline-flex items-center gap-2 rounded-full px-6 sm:px-7 py-2.5 sm:py-3 font-sans text-xs font-semibold tracking-wider text-[#FAF8F5] uppercase transition-[transform,box-shadow,border-color] duration-300 whitespace-nowrap shrink-0 hover:-translate-y-0.5 active:scale-95 cursor-pointer will-change-transform"
+              className="btn-satin-emerald group inline-flex h-11 items-center gap-2 rounded-full px-5.5 font-sans text-xs font-semibold tracking-wider text-[#FAF8F5] uppercase transition-[transform,box-shadow,border-color] duration-300 whitespace-nowrap shrink-0 hover:-translate-y-0.5 active:scale-95 cursor-pointer"
             >
               <Calendar className="h-3.5 w-3.5 text-[#E5C583]" />
               <span>BOOK CONSULTATION</span>
@@ -100,8 +91,19 @@ export function Navbar() {
             animate={{ opacity: 1, scale: 1, y: 0 }}
             exit={{ opacity: 0, scale: 0.97, y: -8 }}
             transition={{ duration: 0.22, ease: [0.22, 1, 0.36, 1] }}
-            className="glass-ceramic specular-border gloss-sheen absolute top-full left-3 right-3 sm:left-6 sm:right-6 mt-2.5 max-h-[80vh] overflow-y-auto rounded-3xl p-5 xl:hidden z-50 [transform:translate3d(0,0,0)]"
+            className="glass-ceramic specular-border gloss-sheen absolute top-full left-3 right-3 sm:left-6 sm:right-6 mt-2.5 max-h-[80vh] overflow-y-auto rounded-3xl p-5 xl:hidden z-50"
           >
+            <div className="flex items-center gap-3 pb-3.5 mb-3 border-b border-[#14221B]/10 dark:border-white/10">
+              <BrandMedallion className="h-11 w-11 p-[2.5px]" />
+              <div className="leading-tight flex flex-col justify-center bg-transparent">
+                <span className="font-serif text-[17px] font-normal leading-[1.1] text-[#14221B] dark:text-[#FAF8F5] bg-transparent">
+                  Dr. Sheetal&apos;s
+                </span>
+                <span className="font-accent text-[9.5px] font-bold leading-none tracking-[0.22em] text-[#0A5E5D] dark:text-[#E5C583] uppercase mt-1 bg-transparent">
+                  HOMOEOPATHY CLINIC
+                </span>
+              </div>
+            </div>
             <ul className="flex flex-col gap-2">
               {navLinks.map((link) => (
                 <li key={link.href}>

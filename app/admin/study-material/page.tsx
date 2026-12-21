@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import { StudyReader } from "@vitalis/components/study-reader";
 
 export const metadata: Metadata = {
-  title: "Study Material & Homoeopathic Library",
+  title: "Library",
   robots: {
     index: false,
     follow: false,

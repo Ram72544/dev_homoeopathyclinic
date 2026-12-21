@@ -141,7 +141,7 @@ export function ModernSelect({
   }
 
   return (
-    <div ref={containerRef} className="relative w-full">
+    <div ref={containerRef} className="relative w-full min-w-0">
       <button
         type="button"
         onClick={toggleOpen}
@@ -149,7 +149,7 @@ export function ModernSelect({
         aria-haspopup="listbox"
         aria-expanded={isOpen}
         aria-label={ariaLabel || placeholder}
-        className={`w-full flex items-center justify-between border bg-[#FAF8F5]/85 dark:bg-[#141A16] outline-none transition-all duration-300 text-left ${
+        className={`w-full min-w-0 overflow-hidden flex items-center justify-between border bg-[#FAF8F5]/85 dark:bg-[#141A16] outline-none transition-all duration-300 text-left ${
           disabled ? "opacity-50 cursor-not-allowed" : "cursor-pointer"
         } ${
           compact
@@ -162,7 +162,7 @@ export function ModernSelect({
         } ${error ? "border-red-500/80" : ""}`}
       >
         <span
-          className={`truncate pr-2 ${
+          className={`min-w-0 flex-1 truncate pr-2 ${
             selectedOption
               ? "text-[#14221B] dark:text-[#FAF8F5] font-normal"
               : "text-[#7A8A80] dark:text-[#8E9B93] font-light"

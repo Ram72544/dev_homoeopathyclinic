@@ -48,7 +48,7 @@ export function Testimonials() {
   }, [emblaApi]);
 
   return (
-    <section id="testimonials" className="relative scroll-mt-20 sm:scroll-mt-[5.75rem] py-4 sm:py-5 lg:py-6 lg:min-h-[calc(100svh-5.75rem)] lg:flex lg:items-center bg-transparent overflow-hidden">
+    <section id="testimonials" className="relative scroll-mt-24 sm:scroll-mt-[6.75rem] py-4 sm:py-5 lg:py-6 lg:min-h-[calc(100svh-6.75rem)] lg:flex lg:items-center bg-transparent overflow-hidden">
       <div className="pointer-events-none absolute inset-0 overflow-hidden dark:hidden" aria-hidden="true">
         <div className="absolute bottom-10 left-10 h-[550px] w-[550px] rounded-full bg-radial from-[#F4EFE6]/60 via-[#F8F5EE]/25 to-transparent" />
       </div>
@@ -82,7 +82,7 @@ export function Testimonials() {
                     className="flex-[0_0_88%] px-2 sm:flex-[0_0_68%] lg:flex-[0_0_42%] xl:flex-[0_0_36%]"
                   >
                     <figure
-                      className={`relative flex h-full flex-col justify-between overflow-hidden rounded-[2rem] border p-5 sm:p-6 transition-[transform,opacity,border-color] duration-400 ease-out [transform:translate3d(0,0,0)] ${
+                      className={`relative flex h-full flex-col justify-between overflow-hidden rounded-[2rem] border p-5 sm:p-6 transition-[transform,opacity,border-color] duration-400 ease-out ${
                         isActive
                           ? "border-[#C5A059] dark:border-[#E5C583] bg-[#FAF8F5] dark:bg-[#121815] shadow-xl shadow-[#14221B]/8 dark:shadow-[0_12px_40px_rgba(0,0,0,0.6)] opacity-100 scale-[1.01]"
                           : "border-white/80 dark:border-[#C5A059]/30 bg-[#FAF8F5]/95 dark:bg-[#0E1310]/95 shadow-sm shadow-[#14221B]/4 dark:shadow-black/20 opacity-95 scale-95 hover:dark:border-[#E5C583]/60"

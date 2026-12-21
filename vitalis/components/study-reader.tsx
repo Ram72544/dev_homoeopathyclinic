@@ -2,6 +2,7 @@
 
 import { useState, useEffect, useLayoutEffect, useRef, useCallback } from "react";
 import Link from "next/link";
+import { VitalisIcon } from "@/components/ui/vitalis-icon";
 import {
   ArrowLeft,
   BookOpen,
@@ -32,7 +33,6 @@ import {
   Maximize2,
   Minimize2,
   SlidersHorizontal,
-  Compass,
 } from "lucide-react";
 import type { PDFDocumentProxy } from "pdfjs-dist";
 import {
@@ -1813,13 +1813,13 @@ export function StudyReader({ initialBookId }: { initialBookId?: string }) {
       {showChrome && (
         <header
           {...chromeHandlers}
-          className="shrink-0 min-h-[64px] px-3 sm:px-5 py-2 border-b border-[#E8E1D5] dark:border-[#C5A059]/25 bg-white/95 dark:bg-[#0B100D]/95 backdrop-blur-xl flex flex-wrap items-center justify-between gap-2.5 z-30"
+          className="shrink-0 min-h-[60px] px-3 sm:px-5 py-2 border-b border-[#E8E1D5]/90 dark:border-[rgba(210,235,225,0.12)] bg-[#FFFEFB]/90 dark:bg-[#0E1613]/92 backdrop-blur-xl flex flex-wrap items-center justify-between gap-2 z-30"
         >
-        <div className="flex items-center gap-2.5 min-w-0">
+        <div className="flex items-center gap-2 min-w-0">
           <Link
             href="/admin"
             prefetch={true}
-            className="h-9 px-3 rounded-xl border border-[#E8E1D5] dark:border-white/15 bg-[#FAF8F5] dark:bg-white/5 hover:border-[#C5A059] text-xs font-semibold inline-flex items-center gap-1.5 transition-all transform-gpu active:scale-[0.98] shrink-0"
+            className="h-9 px-3 rounded-xl border border-[#E8E1D5] dark:border-white/15 bg-[#FAF8F5] dark:bg-white/5 hover:border-[#C5A059] text-xs font-semibold inline-flex items-center gap-1.5 transition-colors active:scale-[0.98] shrink-0"
           >
             <ArrowLeft className="w-3.5 h-3.5 text-[#C5A059]" />
             <span>Back to Patients</span>
@@ -1829,9 +1829,9 @@ export function StudyReader({ initialBookId }: { initialBookId?: string }) {
             href="/admin/repertory"
             prefetch={true}
             title="Open Vitalis — Homoeopathic Repertory"
-            className="h-9 px-3 rounded-xl border border-[#0E7C7B]/35 bg-[#0E7C7B]/10 hover:bg-[#0E7C7B]/20 text-[#0E7C7B] dark:text-[#2DD4BF] text-xs font-semibold inline-flex items-center gap-1.5 transition-all transform-gpu active:scale-[0.98] shrink-0"
+            className="h-9 px-3 rounded-xl border border-[#0E7C7B]/25 bg-[#0E7C7B]/8 hover:bg-[#0E7C7B]/15 text-[#0A5E5D] dark:text-[#2DD4BF] text-xs font-semibold inline-flex items-center gap-1.5 transition-colors active:scale-[0.98] shrink-0"
           >
-            <Compass className="w-3.5 h-3.5" />
+            <VitalisIcon className="w-4 h-4 shrink-0" />
             <span className="hidden sm:inline">Vitalis</span>
           </Link>
 
@@ -2104,7 +2104,7 @@ export function StudyReader({ initialBookId }: { initialBookId?: string }) {
                     onClick={() => setSelectedBook(book)}
                   >
                     <div className="flex items-start justify-between gap-2">
-                      <span className="inline-block px-2.5 py-0.5 rounded-full text-[10px] font-semibold uppercase tracking-wider bg-[#0E7C7B]/12 text-[#0E7C7B] dark:text-[#2DD4BF]">
+                      <span className="inline-block text-[10px] font-medium text-[#5C6B62] dark:text-[#98A39D] border border-[#E8E1D5] dark:border-white/10 rounded-full px-2 py-0.5">
                         {book.category}
                       </span>
                       {book.isCustom && (
