@@ -1,6 +1,6 @@
 "use client";
 
-import { site, navLinks } from "@/lib/site-config";
+import { site } from "@/lib/site-config";
 import { Phone, MessageCircle, ArrowUp } from "lucide-react";
 import { BrandMedallion } from "./ui/brand-medallion";
 
@@ -19,7 +19,7 @@ export function Footer() {
         <div className="glass-ceramic specular-border gloss-sheen overflow-hidden rounded-[2.5rem] p-6 sm:p-8 lg:p-10">
 
           {/* Top Brand & Action Row */}
-          <div className="flex flex-col md:flex-row items-center justify-between gap-6 pb-8 border-b border-[#14221B]/10 dark:border-white/10">
+          <div className="flex flex-col md:flex-row items-center justify-between gap-6 pb-6">
 
             {/* Brand Logo & Title */}
             <a href="#home" className="group flex items-center gap-3.5 text-center md:text-left cursor-pointer">
@@ -72,30 +72,6 @@ export function Footer() {
             </div>
 
           </div>
-
-          {/* Navigation Links Bar (Exact same typography as Navbar) */}
-          <ul className="py-5 flex flex-wrap items-center justify-center gap-x-6 sm:gap-x-8 gap-y-2.5 font-sans text-xs tracking-wider uppercase">
-            {navLinks.map((link) => (
-              <li key={link.href}>
-                <a
-                  href={link.href}
-                  className="group relative py-1 text-[#3D4E44] dark:text-[#A3ACA7] font-medium transition-colors duration-200 hover:text-[#0E7C7B] dark:hover:text-[#FAF8F5]"
-                >
-                  <span>{link.label}</span>
-                  <span className="absolute bottom-0 left-1/2 w-0 h-0.5 bg-[#0E7C7B] dark:bg-[#E5C583] transition-all duration-300 group-hover:w-full group-hover:left-0 rounded-full" />
-                </a>
-              </li>
-            ))}
-            <li>
-              <a
-                href="#contact"
-                className="group relative py-1 font-semibold text-[#0E7C7B] dark:text-[#E5C583] transition-colors duration-200"
-              >
-                <span>CONSULTATION FORM</span>
-                <span className="absolute bottom-0 left-1/2 w-0 h-0.5 bg-[#0E7C7B] dark:bg-[#E5C583] transition-all duration-300 group-hover:w-full group-hover:left-0 rounded-full" />
-              </a>
-            </li>
-          </ul>
 
           {/* Bottom Copyright */}
           <div className="pt-4 border-t border-[#14221B]/10 dark:border-white/10 flex flex-col items-center justify-center gap-1 text-[11px] font-light text-[#4A5D52] dark:text-[#A3ACA7] text-center">
