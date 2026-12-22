@@ -32,6 +32,19 @@ export function PublicTelemetry({ nonce }: { nonce?: string }) {
           gtag('config', 'AW-18514533653');
         `}
       </Script>
+      <Script
+        id="microsoft-clarity-zx9cxyew91"
+        strategy="afterInteractive"
+        nonce={nonce}
+      >
+        {`
+          (function(c,l,a,r,i,t,y){
+            c[a]=c[a]||function(){(c[a].q=c[a].q||[]).push(arguments)};
+            t=l.createElement(r);t.async=1;t.src="https://www.clarity.ms/tag/"+i;
+            y=l.getElementsByTagName(r)[0];y.parentNode.insertBefore(t,y);
+          })(window, document, "clarity", "script", "zx9cxyew91");
+        `}
+      </Script>
     </>
   );
 }

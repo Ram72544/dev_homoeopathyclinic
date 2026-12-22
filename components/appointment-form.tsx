@@ -292,6 +292,7 @@ export function AppointmentForm() {
     <>
       <form
         id="contact-form"
+        data-clarity-mask="true"
         onSubmit={handleSubmit(onSubmit)}
         className="glass-ceramic specular-border gloss-sheen scroll-mt-24 sm:scroll-mt-[7rem] w-full min-w-0 max-w-full overflow-visible rounded-[2rem] sm:rounded-[2.25rem] p-5 sm:p-6 lg:p-7 bg-clip-padding"
       >
