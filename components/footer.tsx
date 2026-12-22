@@ -5,33 +5,6 @@ import { Phone, MessageCircle, ArrowUp } from "lucide-react";
 import { BrandMedallion } from "./ui/brand-medallion";
 
 export function Footer() {
-  const canonicalUrl =
-    process.env.NEXT_PUBLIC_SITE_URL || "https://www.drsheetalclinic.com";
-
-  const structuredData = {
-    "@context": "https://schema.org",
-    "@type": "MedicalBusiness",
-    name: site.name,
-    description: site.intro,
-    url: canonicalUrl,
-    image: `${canonicalUrl}/images/brand/logo-512.png`,
-    telephone: site.phone,
-    address: {
-      "@type": "PostalAddress",
-      streetAddress: "D-160/1, Saurabh Vihar, Hari Nagar Extn., Jaitpur",
-      addressLocality: "New Delhi",
-      addressRegion: "Delhi",
-      postalCode: "110044",
-      addressCountry: "IN",
-    },
-    geo: {
-      "@type": "GeoCoordinates",
-      latitude: "28.506497",
-      longitude: "77.3216683",
-    },
-    medicalSpecialty: ["Homeopathy", "HolisticHealth"],
-  };
-
   const year = new Date().getFullYear();
 
   function scrollToTop() {
@@ -40,11 +13,6 @@ export function Footer() {
 
   return (
     <footer className="relative bg-transparent text-[#14221B] dark:text-[#FAF8F5] pt-0 sm:pt-2 pb-28 md:pb-8 overflow-hidden transition-colors duration-300">
-      <script
-        type="application/ld+json"
-        dangerouslySetInnerHTML={{ __html: JSON.stringify(structuredData) }}
-      />
-
       <div className="relative z-10 mx-auto max-w-[1536px] px-3 sm:px-6 lg:px-10">
 
         {/* Floating Minimalist Luxury Glass Footer Card */}
