@@ -33,7 +33,7 @@ export function PublicTelemetry({ nonce }: { nonce?: string }) {
         `}
       </Script>
       <Script
-        id="microsoft-clarity-zx9cxyew91"
+        id="microsoft-clarity-zx9fb1fmb4"
         strategy="afterInteractive"
         nonce={nonce}
       >
@@ -42,7 +42,7 @@ export function PublicTelemetry({ nonce }: { nonce?: string }) {
             c[a]=c[a]||function(){(c[a].q=c[a].q||[]).push(arguments)};
             t=l.createElement(r);t.async=1;t.src="https://www.clarity.ms/tag/"+i;
             y=l.getElementsByTagName(r)[0];y.parentNode.insertBefore(t,y);
-          })(window, document, "clarity", "script", "zx9cxyew91");
+          })(window, document, "clarity", "script", "zx9fb1fmb4");
         `}
       </Script>
     </>
