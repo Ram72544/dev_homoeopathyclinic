@@ -172,6 +172,16 @@ export function StudyReader({ initialBookId }: { initialBookId?: string }) {
   const [isUploading, setIsUploading] = useState<boolean>(false);
   const fileInputRef = useRef<HTMLInputElement>(null);
 
+  // Full-screen pinch-to-zoom state (applies strictly to pageContainerRef)
+  const pinchKey = `${isFullscreen ? 1 : 0}:${selectedBook?.id ?? ""}:${currentPage}`;
+  const [pinchState, setPinchState] = useState<{ key: string; scale: number }>({
+    key: pinchKey,
+    scale: 1,
+  });
+  const pinchScale = pinchState.key === pinchKey ? pinchState.scale : 1;
+  const pinchScaleRef = useRef<number>(1);
+  const pinchRef = useRef<{ startDist: number; startScale: number } | null>(null);
+
   // Canvas & Layer Refs
   const readerRootRef = useRef<HTMLDivElement>(null);
   const viewportRef = useRef<HTMLDivElement>(null);
@@ -1779,6 +1789,70 @@ export function StudyReader({ initialBookId }: { initialBookId?: string }) {
     },
   };
 
+  // Pinch-to-zoom (touch 2-finger pinch + trackpad Ctrl+wheel) strictly inside fullscreen mode
+  useEffect(() => {
+    pinchScaleRef.current = 1;
+    pinchRef.current = null;
+    if (!isFullscreen) return;
+    const el = viewportRef.current;
+    if (!el) return;
+
+    const clamp = (v: number) => Math.min(3, Math.max(0.6, Number(v.toFixed(3))));
+    const touchDist = (t: TouchList) =>
+      Math.hypot(t[1].clientX - t[0].clientX, t[1].clientY - t[0].clientY);
+
+    function applyScale(next: number) {
+      const clamped = clamp(next);
+      pinchScaleRef.current = clamped;
+      setPinchState({ key: pinchKey, scale: clamped });
+    }
+
+    function onWheel(e: WheelEvent) {
+      if (!e.ctrlKey) return;
+      e.preventDefault();
+      e.stopPropagation();
+      const factor = Math.exp(-e.deltaY * 0.008);
+      applyScale(pinchScaleRef.current * factor);
+    }
+
+    function onTouchStart(e: TouchEvent) {
+      if (e.touches.length === 2) {
+        pinchRef.current = {
+          startDist: touchDist(e.touches),
+          startScale: pinchScaleRef.current,
+        };
+      }
+    }
+
+    function onTouchMove(e: TouchEvent) {
+      if (e.touches.length === 2 && pinchRef.current && pinchRef.current.startDist > 0) {
+        e.preventDefault();
+        const ratio = touchDist(e.touches) / pinchRef.current.startDist;
+        applyScale(pinchRef.current.startScale * ratio);
+      }
+    }
+
+    function onTouchEnd(e: TouchEvent) {
+      if (e.touches.length < 2) {
+        pinchRef.current = null;
+      }
+    }
+
+    el.addEventListener("wheel", onWheel, { passive: false });
+    el.addEventListener("touchstart", onTouchStart, { passive: true });
+    el.addEventListener("touchmove", onTouchMove, { passive: false });
+    el.addEventListener("touchend", onTouchEnd, { passive: true });
+    el.addEventListener("touchcancel", onTouchEnd, { passive: true });
+
+    return () => {
+      el.removeEventListener("wheel", onWheel);
+      el.removeEventListener("touchstart", onTouchStart);
+      el.removeEventListener("touchmove", onTouchMove);
+      el.removeEventListener("touchend", onTouchEnd);
+      el.removeEventListener("touchcancel", onTouchEnd);
+    };
+  }, [isFullscreen, pinchKey]);
+
   return (
     <div
       ref={readerRootRef}
@@ -1806,6 +1880,22 @@ export function StudyReader({ initialBookId }: { initialBookId?: string }) {
         >
           <SlidersHorizontal className="w-[14px] h-[14px] shrink-0 text-[#0E7C7B] dark:text-[#2DD4BF]" />
           <span>Options</span>
+        </button>
+      )}
+
+      {/* Fixed solid zoom readout / reset pill when pinched in full screen */}
+      {isFullscreen && pinchScale !== 1 && (
+        <button
+          type="button"
+          onClick={() => {
+            pinchScaleRef.current = 1;
+            setPinchState({ key: pinchKey, scale: 1 });
+          }}
+          title="Reset zoom to 100%"
+          aria-label={`Reset zoom from ${Math.round(pinchScale * 100)}% to 100%`}
+          className="fixed bottom-[12px] right-[12px] z-50 h-[34px] px-[12px] rounded-full bg-white dark:bg-[#111A16] hover:bg-[#FAF8F5] dark:hover:bg-[#192620] text-[#14221B] dark:text-[#FAF8F5] text-[12px] leading-none font-semibold tabular-nums cursor-pointer shadow-[0_8px_24px_-6px_rgba(20,34,27,0.22)] dark:shadow-[0_10px_28px_-6px_rgba(0,0,0,0.85)] border border-[#E2DDD3] dark:border-white/15 whitespace-nowrap shrink-0 transition-colors"
+        >
+          {Math.round(pinchScale * 100)}% · Reset
         </button>
       )}
 
@@ -2510,6 +2600,14 @@ export function StudyReader({ initialBookId }: { initialBookId?: string }) {
                   ref={pageContainerRef}
                   onMouseUp={handleTextMouseUp}
                   onTouchEnd={handleTextMouseUp}
+                  style={
+                    isFullscreen && pinchScale !== 1
+                      ? {
+                          transform: `scale(${pinchScale})`,
+                          transformOrigin: "top center",
+                        }
+                      : undefined
+                  }
                   className={`relative my-auto bg-white select-none shrink-0 ${
                     isFullscreen ? "shadow-none" : "shadow-[0_12px_40px_rgba(0,0,0,0.22)] rounded-sm"
                   }`}
