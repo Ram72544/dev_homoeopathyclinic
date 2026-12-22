@@ -197,6 +197,27 @@ const medicalClinicSchema = {
         },
       },
     },
+    {
+      "@type": "WebSite",
+      "@id": `${SITE_URL}/#website`,
+      url: SITE_URL,
+      name: site.name,
+      description: site.intro,
+      inLanguage: "en-IN",
+      publisher: { "@id": `${SITE_URL}/#clinic` },
+    },
+    {
+      "@type": "MedicalWebPage",
+      "@id": `${SITE_URL}/#webpage`,
+      url: SITE_URL,
+      name: `${site.name} — Homoeopathy Doctor in Badarpur, Delhi NCR`,
+      description: site.intro,
+      inLanguage: "en-IN",
+      isPartOf: { "@id": `${SITE_URL}/#website` },
+      about: { "@id": `${SITE_URL}/#clinic` },
+      mainEntity: { "@id": `${SITE_URL}/#clinic` },
+      lastReviewed: "2026-12-23",
+    },
   ],
 };
 

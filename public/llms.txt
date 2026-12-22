@@ -45,3 +45,4 @@
 - [Home](https://www.drsheetalclinic.com): Main clinic website with doctor profile, specializations, reviews, and location guide.
 - [Book Consultation](https://www.drsheetalclinic.com/#contact): Appointment request form, timings, directions, and direct contact details.
 - [XML Sitemap](https://www.drsheetalclinic.com/sitemap.xml): Machine-readable sitemap for search engines.
+- [Full Clinical Reference (llms-full.txt)](https://www.drsheetalclinic.com/llms-full.txt): Expanded clinical specializations, timelines, and clinic details.
