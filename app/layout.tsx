@@ -51,10 +51,11 @@ const OG_IMAGE_ALT = `${site.name} — ${site.about.doctorName} (${site.about.cr
 export const metadata: Metadata = {
   metadataBase: new URL(SITE_URL),
   title: {
-    default: `${site.name} — Homoeopathy Doctor in Badarpur, Delhi NCR`,
+    default: `${site.name} | Badarpur, New Delhi`,
     template: `%s | ${site.name}`,
   },
-  description: site.intro,
+  description:
+    "Classical homoeopathy in Badarpur, New Delhi by Dr. Sheetal Tiwari (BHMS, MD). In-clinic & online consultations for chronic and family health.",
   keywords: [
     "Dr. Sheetal's Homoeopathy Clinic",
     "Dr. Sheetal Homoeopathy Clinic",

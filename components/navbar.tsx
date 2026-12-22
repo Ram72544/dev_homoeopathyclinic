@@ -26,6 +26,7 @@ export function Navbar() {
         >
           <BrandMedallion
             className="h-12 w-12 md:h-[60px] md:w-[60px] p-[2.5px] md:p-[3px]"
+            alt="Clinic emblem"
             priority
           />
           <span className="leading-tight shrink-0 flex flex-col justify-center bg-transparent">
