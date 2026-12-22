@@ -274,7 +274,10 @@ export function PatientDetailModal({
                 <PlusCircle className="w-3.5 h-3.5" />
                 <span>Record Revisit</span>
               </button>
-              <Dialog.Close className="p-2 rounded-xl text-[#5C6B62] hover:text-[#14221B] dark:hover:text-[#FAF8F5] hover:bg-black/5 dark:hover:bg-white/5 transition-colors">
+              <Dialog.Close
+                aria-label="Close modal"
+                className="p-2 rounded-xl text-[#5C6B62] hover:text-[#14221B] dark:hover:text-[#FAF8F5] hover:bg-black/5 dark:hover:bg-white/5 transition-colors cursor-pointer"
+              >
                 <X className="w-5 h-5" />
               </Dialog.Close>
             </div>

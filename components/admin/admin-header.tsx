@@ -109,7 +109,7 @@ export function AdminHeader({
               href="/admin/repertory"
               prefetch={true}
               title="Open Vitalis — Homoeopathic Repertory, Case Clipboards & Matrix Analysis"
-              className="min-h-[38px] px-3.5 rounded-full bg-white/95 dark:bg-white/[0.08] hover:bg-white dark:hover:bg-white/[0.14] text-[#14221B] dark:text-[#FAF8F5] hover:text-[#0A5E5D] dark:hover:text-[#2DD4BF] text-xs font-semibold transition-colors inline-flex items-center gap-1.5 shadow-[0_1px_2px_rgba(20,34,27,0.06)] whitespace-nowrap"
+              className="min-h-[44px] px-4 rounded-full bg-white/95 dark:bg-white/[0.08] hover:bg-white dark:hover:bg-white/[0.14] text-[#14221B] dark:text-[#FAF8F5] hover:text-[#0A5E5D] dark:hover:text-[#2DD4BF] text-xs font-semibold transition-colors inline-flex items-center gap-1.5 shadow-[0_1px_2px_rgba(20,34,27,0.06)] whitespace-nowrap"
             >
               <VitalisIcon className="w-4 h-4 shrink-0" />
               <span>Vitalis</span>
@@ -119,7 +119,7 @@ export function AdminHeader({
               href="/admin/study-material"
               prefetch={true}
               title="Open Library & PDF Reader"
-              className="min-h-[38px] px-3.5 rounded-full hover:bg-white/95 dark:hover:bg-white/[0.1] text-[#3D4E44] dark:text-[#C8D0CB] hover:text-[#82611F] dark:hover:text-[#E5C583] text-xs font-semibold transition-colors inline-flex items-center gap-1.5 whitespace-nowrap"
+              className="min-h-[44px] px-4 rounded-full hover:bg-white/95 dark:hover:bg-white/[0.1] text-[#3D4E44] dark:text-[#C8D0CB] hover:text-[#82611F] dark:hover:text-[#E5C583] text-xs font-semibold transition-colors inline-flex items-center gap-1.5 whitespace-nowrap"
             >
               <Library className="w-3.5 h-3.5 text-[#C5A059]" aria-hidden="true" />
               <span>Library</span>
