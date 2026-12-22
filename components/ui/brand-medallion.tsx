@@ -32,8 +32,6 @@ export function BrandMedallion({
         alt={alt}
         width={512}
         height={512}
-        quality={100}
-        sizes="256px"
         unoptimized
         priority={priority}
         loading={priority ? "eager" : undefined}

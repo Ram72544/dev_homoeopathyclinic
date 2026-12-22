@@ -441,6 +441,7 @@ body {
     position: relative;
   }
 
+  /* Note: creates a stacking context on direct children — keep overlays portaled. */
   .gloss-sheen > * {
     position: relative;
     z-index: 1;

@@ -99,7 +99,7 @@ export function AdminHeader({
           </span>
         </Link>
 
-        {/* Right: Vitalis, Study Material, Theme Toggle & Hamburger Menu */}
+        {/* Right: Vitalis, Library, Theme Toggle & Hamburger Menu */}
         <div className="flex items-center gap-2 sm:gap-2.5 shrink-0">
           <nav
             aria-label="Clinical workspaces"
@@ -126,7 +126,7 @@ export function AdminHeader({
             </Link>
           </nav>
 
-          <ThemeToggle className="!h-10 !w-10" />
+          <ThemeToggle className="!h-11 !w-11" />
 
           <div ref={menuContainerRef} className="relative">
             <button
@@ -151,7 +151,7 @@ export function AdminHeader({
                 aria-label="Admin portal menu"
                 className="absolute right-0 top-[calc(100%+12px)] z-50 w-[min(272px,calc(100vw-2rem))] rounded-2xl border border-[#E2DDD3] dark:border-white/15 bg-white dark:bg-[#111A16] p-2.5 shadow-[0_20px_48px_-10px_rgba(20,34,27,0.22)] dark:shadow-[0_24px_60px_-10px_rgba(0,0,0,0.85)]"
               >
-                {/* Narrow mobile only: expose Vitalis & Study Material inside menu */}
+                {/* Narrow mobile only: expose Vitalis & Library inside menu */}
                 <div className="md:hidden space-y-0.5 pb-1.5 mb-1.5 border-b border-[#E8E1D5] dark:border-white/10">
                   <Link
                     href="/admin/repertory"

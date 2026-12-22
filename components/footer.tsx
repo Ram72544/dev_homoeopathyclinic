@@ -14,7 +14,7 @@ export function Footer() {
     name: site.name,
     description: site.intro,
     url: canonicalUrl,
-    image: `${canonicalUrl}/images/brand/logo-transparent.png`,
+    image: `${canonicalUrl}/images/brand/logo-512.png`,
     telephone: site.phone,
     address: {
       "@type": "PostalAddress",

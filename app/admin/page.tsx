@@ -1074,7 +1074,7 @@ export default function AdminDashboardPage() {
             </div>
           ) : filteredPatients.length === 0 ? (
             <div className="relative py-16 px-6 text-center overflow-hidden">
-              {searchQuery || genderFilter !== "all" || followUpFilter !== "all" ? (
+              {searchQuery.trim() || genderFilter !== "all" || followUpFilter !== "all" ? (
                 <>
                   <div className="relative mx-auto w-14 h-14 rounded-2xl bg-[#C5A059]/12 border border-[#C5A059]/30 flex items-center justify-center mb-4">
                     <Stethoscope className="w-6 h-6 text-[#C5A059]" aria-hidden="true" />

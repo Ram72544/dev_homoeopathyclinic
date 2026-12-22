@@ -93,17 +93,6 @@ export function Navbar() {
             transition={{ duration: 0.22, ease: [0.22, 1, 0.36, 1] }}
             className="glass-ceramic specular-border gloss-sheen absolute top-full left-3 right-3 sm:left-6 sm:right-6 mt-2.5 max-h-[80vh] overflow-y-auto rounded-3xl p-5 xl:hidden z-50"
           >
-            <div className="flex items-center gap-3 pb-3.5 mb-3 border-b border-[#14221B]/10 dark:border-white/10">
-              <BrandMedallion className="h-11 w-11 p-[2.5px]" />
-              <div className="leading-tight flex flex-col justify-center bg-transparent">
-                <span className="font-serif text-[17px] font-normal leading-[1.1] text-[#14221B] dark:text-[#FAF8F5] bg-transparent">
-                  Dr. Sheetal&apos;s
-                </span>
-                <span className="font-accent text-[9.5px] font-bold leading-none tracking-[0.22em] text-[#0A5E5D] dark:text-[#E5C583] uppercase mt-1 bg-transparent">
-                  HOMOEOPATHY CLINIC
-                </span>
-              </div>
-            </div>
             <ul className="flex flex-col gap-2">
               {navLinks.map((link) => (
                 <li key={link.href}>
