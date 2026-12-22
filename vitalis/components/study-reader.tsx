@@ -1792,7 +1792,7 @@ export function StudyReader({ initialBookId }: { initialBookId?: string }) {
         isFullscreen ? "fixed inset-0 z-50" : "min-h-screen h-screen 2xl:max-w-[3200px] 2xl:mx-auto"
       } flex flex-col bg-[#FAF8F5] dark:bg-[#070908] text-[#14221B] dark:text-[#FAF8F5] overflow-hidden relative antialiased`}
     >
-      {/* Subtle floating Show Options pill when Reading Focus hides other panels */}
+      {/* Fixed solid Options pill when Reading Focus / Full Screen hides chrome */}
       {!showChrome && (
         <button
           type="button"
@@ -1802,9 +1802,9 @@ export function StudyReader({ initialBookId }: { initialBookId?: string }) {
           }}
           title="Show reading controls, library & notes (or press Esc / move mouse to top)"
           aria-label="Show reading controls"
-          className="fixed top-3 right-3 z-50 h-9 px-3 rounded-full bg-[#0D2820]/70 hover:bg-[#0D2820] backdrop-blur-md text-[#FAF8F5] text-xs font-semibold inline-flex items-center gap-1.5 opacity-30 hover:opacity-100 transition-opacity cursor-pointer shadow-lg border border-white/20"
+          className="fixed top-[12px] right-[12px] z-50 h-[38px] px-[14px] rounded-full bg-white dark:bg-[#111A16] hover:bg-[#FAF8F5] dark:hover:bg-[#192620] text-[#14221B] dark:text-[#FAF8F5] text-[12px] leading-none font-semibold inline-flex items-center gap-[6px] cursor-pointer shadow-[0_8px_24px_-6px_rgba(20,34,27,0.22)] dark:shadow-[0_10px_28px_-6px_rgba(0,0,0,0.85)] border border-[#E2DDD3] dark:border-white/15 whitespace-nowrap shrink-0 transition-colors"
         >
-          <SlidersHorizontal className="w-3.5 h-3.5" />
+          <SlidersHorizontal className="w-[14px] h-[14px] shrink-0 text-[#0E7C7B] dark:text-[#2DD4BF]" />
           <span>Options</span>
         </button>
       )}
