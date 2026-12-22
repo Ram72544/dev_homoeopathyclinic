@@ -74,7 +74,7 @@ export function WhatWeTreat() {
           </h2>
 
           <p className="mt-2 text-sm sm:text-base font-light leading-relaxed text-[#2C3B32] dark:text-[#CBD5E1]">
-            Gentle homoeopathic remedies chosen specifically for your body and symptoms to heal health problems naturally without side effects.
+            Individualized remedies selected around your symptoms and health history for steady, lasting relief.
           </p>
         </m.div>
 

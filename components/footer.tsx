@@ -100,7 +100,7 @@ export function Footer() {
           {/* Bottom Copyright */}
           <div className="pt-4 border-t border-[#14221B]/10 dark:border-white/10 flex flex-col items-center justify-center gap-1 text-[11px] font-light text-[#4A5D52] dark:text-[#A3ACA7] text-center">
             <p>&copy; {year} {site.name}. All rights reserved.</p>
-            <p className="text-[10.5px]">Registered Homoeopathic Medical Practice • 100% Patient Confidentiality</p>
+            <p className="text-[10.5px]">Registered Homoeopathic Medical Practice · Confidential Patient Care</p>
           </div>
 
         </div>

@@ -134,7 +134,7 @@ export function DiseaseModal({
                 <div className="rounded-2xl border border-[#0E7C7B]/25 dark:border-[#14B8A6]/30 bg-[#0E7C7B]/6 dark:bg-[#14B8A6]/10 p-5 shadow-xs">
                   <h5 className="font-sans text-xs sm:text-[12px] font-bold text-[#0E7C7B] dark:text-[#14B8A6] uppercase tracking-wider flex items-center gap-1.5">
                     <ShieldCheck className="h-4 w-4 text-[#0E7C7B] dark:text-[#14B8A6]" />
-                    <span>Why Homeopathy Cures Permanently</span>
+                    <span>How Homoeopathy Helps</span>
                   </h5>
                   <p className="mt-2 text-xs sm:text-[13px] font-light leading-relaxed text-[#14221B] dark:text-[#FAF8F5]">
                     {service.homeopathyAdvantage}

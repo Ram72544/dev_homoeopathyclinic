@@ -525,7 +525,7 @@ export function AppointmentForm() {
 
           <p className="flex items-center justify-center gap-1.5 text-center text-[11px] font-light text-[#7A8A80] dark:text-[#A3ACA7] pt-1">
             <ShieldCheck className="h-4 w-4 text-[#C5A059] shrink-0" />
-            100% Confidential • Dr. Sheetal&apos;s clinic will call/message to confirm.
+            Confidential. Dr. Sheetal&apos;s clinic will call or message to confirm.
           </p>
         </div>
       </form>

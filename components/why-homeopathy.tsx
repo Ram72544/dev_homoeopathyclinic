@@ -18,7 +18,7 @@ const HEALING_STEPS = [
   },
   {
     title: "Root Cause Recovery",
-    desc: "Natural sweet pills work gently inside your body to rebuild immunity and permanently heal the illness.",
+    desc: "Sweet pills matched to your symptoms support steady, long-term recovery.",
     icon: HeartPulse,
   },
 ];
@@ -53,7 +53,7 @@ export function WhyHomeopathy() {
               Why Patients Choose Classical Homoeopathy
             </h2>
             <p className="mt-1.5 text-xs sm:text-sm font-light leading-relaxed tracking-wide text-white/85 dark:text-[#CBD5E1]">
-              Gentle, scientifically proven &amp; 100% natural medicine designed for lasting vitality.
+              Gentle, natural remedies matched to your full health history for steady, lasting relief.
             </p>
           </m.div>
 
@@ -88,7 +88,7 @@ export function WhyHomeopathy() {
 
           <div className="relative z-10 mt-4 sm:mt-5 overflow-hidden rounded-[1.5rem] border border-white/20 dark:border-[#C5A059]/32 bg-[#142A1E]/70 dark:bg-[#121714]/85 backdrop-blur-md shadow-[inset_0_1px_0_rgba(255,255,255,0.14)] p-3.5 sm:p-4.5 lg:p-5">
             <div className="text-center max-w-2xl mx-auto mb-3">
-              <h3 className="font-serif text-lg sm:text-xl text-white font-normal tracking-tight">3 Steps to Your Permanent Recovery</h3>
+              <h3 className="font-serif text-lg sm:text-xl text-white font-normal tracking-tight">3 Steps in Your Care</h3>
             </div>
 
             <div className="grid gap-3 sm:gap-3.5 md:grid-cols-3">

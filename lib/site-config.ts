@@ -88,7 +88,7 @@ export const site = {
     photo: "",
     bio: [
       "Dr. Sheetal Tiwari is a qualified, registered Homoeopathic Doctor holding BHMS and MD in Homoeopathy. She practices classical homoeopathy, which means finding the exact single medicine that matches your unique body type, personality, and full health history.",
-      "With over 8 years of clinical experience, Dr. Sheetal Tiwari has successfully treated hundreds of patients across Delhi NCR and India for long-standing chronic health issues, skin allergies, digestive problems, and childhood illnesses — without heavy chemicals or side effects.",
+      "Over more than 8 years in practice, Dr. Sheetal Tiwari has cared for families across Delhi NCR and India for long-standing chronic health issues, skin allergies, digestive problems, and childhood illnesses with gentle, individualized remedies.",
     ],
   },
 
@@ -128,7 +128,7 @@ export const site = {
       id: "diabetes-blood-sugar",
       title: "Diabetes & Metabolic Care",
       shortDesc:
-        "Type 2 diabetes, insulin resistance, HbA1c control & diabetic neuropathy prevented naturally with safe botanical potencies.",
+        "Support for Type 2 diabetes, insulin resistance, HbA1c control, and diabetic neuropathy alongside your doctor's monitoring.",
       icon: Activity,
       subConditions: [
         "High Fasting & Post-Meal Blood Sugar",
@@ -158,7 +158,7 @@ export const site = {
       id: "skin-hair",
       title: "Skin & Hair Allergies",
       shortDesc:
-        "Eczema, urticaria, psoriasis, alopecia & stubborn hair fall — cured permanently from within without steroids.",
+        "Eczema, urticaria, psoriasis, alopecia, and stubborn hair fall treated from within without steroid creams.",
       icon: Sparkles,
       subConditions: [
         "Itchy Skin Rashes & Eczema",
@@ -172,7 +172,7 @@ export const site = {
       rootCause:
         "Over-sensitive immune response, daily stress, blood toxicity, or digestion issues.",
       homeopathyAdvantage:
-        "Homoeopathy cleanses your system from within and calms your immune response naturally. It restores your skin's healthy cell renewal without steroid side effects or skin thinning.",
+        "Aims to calm the overactive immune response behind recurring rashes and hair fall without steroid creams.",
       symptoms: [
         "Intense itching, burning sensation, or red inflamed skin patches",
         "Dry, scaling, or oozing skin eruptions triggered by weather changes",
@@ -180,7 +180,7 @@ export const site = {
         "Recurrent hives or rash outbreaks following specific foods or stress",
       ],
       keyRemedies: ["Sulphur", "Arsenicum Album", "Graphites", "Rhus Tox", "Thuja Occidentalis"],
-      recoveryDuration: "3 to 6 months for permanent long-term resolution.",
+      recoveryDuration: "3 to 6 months for steady, long-term relief.",
       caseQuestions:
         "Please share what skin or hair issue you are facing. Where do you get rashes or hair fall, and when does itching get worse (like in cold air, night, or after stress)? Have you used steroid creams or allopathy before?",
     },
@@ -202,7 +202,7 @@ export const site = {
       rootCause:
         "Hormonal axis imbalance, insulin resistance, thyroid fluctuations, or emotional stress.",
       homeopathyAdvantage:
-        "Homoeopathy gently restores your natural monthly period cycle and helps dissolve ovarian cysts naturally without synthetic hormone pills or birth control.",
+        "Supports regular monthly cycles and addresses hormonal imbalance without synthetic hormones.",
       symptoms: [
         "Delayed menstrual cycles (35 to 90+ days interval)",
         "Stubborn jawline acne, thinning hair, or unwanted facial hair growth",
@@ -218,7 +218,7 @@ export const site = {
       id: "child-health-immunity",
       title: "Child Health & Immunity",
       shortDesc:
-        "Recurrent colds, enlarged tonsils, poor appetite & low immunity in children — 100% safe, tasty sweet pills.",
+        "Recurrent colds, enlarged tonsils, poor appetite, and low immunity in children, using gentle sweet pills.",
       icon: HeartPulse,
       subConditions: [
         "Frequent Cold, Cough & Fever",
@@ -232,7 +232,7 @@ export const site = {
       rootCause:
         "Underdeveloped childhood immunity or gut imbalance from frequent antibiotic use.",
       homeopathyAdvantage:
-        "Homoeopathy offers 100% safe, sweet pills that kids love taking. It builds strong natural immunity and naturally shrinks enlarged tonsils so children avoid painful throat surgery.",
+        "Gentle sweet pills are easy for children to take and help build natural immunity against recurring colds and enlarged tonsils.",
       symptoms: [
         "Catching cold and throat infection every 2-3 weeks",
         "Difficulty swallowing, snoring, or mouth breathing due to enlarged adenoids",
@@ -248,7 +248,7 @@ export const site = {
       id: "gas-acidity-stomach",
       title: "Gas, Acidity & Stomach",
       shortDesc:
-        "Chronic GERD, bloating, IBS, constipation & gastritis healed gently without lifetime antacid dependence.",
+        "Support for chronic GERD, bloating, IBS, constipation, and gastritis to reduce reliance on daily antacids.",
       icon: Soup,
       subConditions: [
         "Stomach Pain, Loose Stools & IBS",
@@ -262,7 +262,7 @@ export const site = {
       rootCause:
         "Irregular meal times, daily stress, weak digestive enzymes, or frequent antacid pills.",
       homeopathyAdvantage:
-        "Homoeopathy balances your stomach acid levels naturally and heals your gut lining, ending painful bloating and digestive discomfort without lifetime antacid dependency.",
+        "Helps settle acid balance and soothe the stomach lining to ease bloating, heartburn, and irregular bowels.",
       symptoms: [
         "Burning sensation in chest or throat after meals (Heartburn)",
         "Excessive abdominal gas, fullness, and severe bloating",
@@ -278,7 +278,7 @@ export const site = {
       id: "cough-sinus-asthma",
       title: "Cough, Sinus & Asthma",
       shortDesc:
-        "Allergic rhinitis, chronic sinusitis, bronchial asthma & chest congestion — strengthening natural respiratory immunity.",
+        "Allergic rhinitis, chronic sinusitis, bronchial asthma, and chest congestion with gentle respiratory support.",
       icon: Wind,
       subConditions: [
         "Continuous Sneezing & Runny Nose",
@@ -292,7 +292,7 @@ export const site = {
       rootCause:
         "Weak lung immunity, sensitive nasal lining, or inherited allergy tendencies.",
       homeopathyAdvantage:
-        "Homoeopathy strengthens your lung immunity and naturally thins stubborn nasal mucus, helping you breathe freely without depending on lifelong inhalers or anti-allergic pills.",
+        "Supports airway resilience and helps clear stubborn mucus so allergy flare-ups become less frequent.",
       symptoms: [
         "10-20 continuous morning sneezing fits upon waking",
         "Nasal blockage, post-nasal drip, and heavy sinus headache",
@@ -330,7 +330,7 @@ export const site = {
         "Throbbing pain in big toe or small finger joints due to uric acid",
       ],
       keyRemedies: ["Rhus Toxicodendron", "Bryonia Alba", "Colocynthis", "Ruta Graveolens", "Lithium Carb"],
-      recoveryDuration: "3 to 6 months for permanent mobility improvement.",
+      recoveryDuration: "3 to 6 months for sustained mobility improvement.",
       caseQuestions:
         "Please share your joint or back pain details. Which joints hurt (knees, lower back, neck, or fingers)? Is stiffness worse in the morning? Does warm water or cold weather affect the pain? Mention any X-ray or uric acid reports.",
     },
@@ -368,7 +368,7 @@ export const site = {
       id: "thyroid-metabolic",
       title: "Thyroid & Endocrine Care",
       shortDesc:
-        "Hypothyroidism, elevated TSH, weight gain, sluggish metabolism & fatigue treated naturally by restoring gland health.",
+        "Support for hypothyroidism, elevated TSH, sluggish metabolism, and fatigue alongside regular lab monitoring.",
       icon: Flame,
       subConditions: [
         "High TSH (Underactive Thyroid)",
@@ -398,7 +398,7 @@ export const site = {
       id: "kidney-stones-urinary",
       title: "Kidney Stones & Urinary Care",
       shortDesc:
-        "Renal calculi (stones), recurrent UTIs, burning urination & urinary frequency treated gently to flush stones naturally.",
+        "Support for renal calculi (kidney stones), recurrent UTIs, burning urination, and urinary frequency.",
       icon: Droplets,
       subConditions: [
         "Kidney Stones (Any Size)",
@@ -412,7 +412,7 @@ export const site = {
       rootCause:
         "Dehydration, mineral salt crystallization, or low urinary tract immunity.",
       homeopathyAdvantage:
-        "Homoeopathy eases severe kidney pain spasms, smooths stone sharp edges, and helps flush out small to medium kidney stones naturally through urine without surgery.",
+        "Eases urinary spasms and burning while supporting the body in passing small kidney stones under medical guidance.",
       symptoms: [
         "Sharp agonizing flank pain radiating from lower back to groin",
         "Burning, stinging pain during or after urination",
@@ -442,7 +442,7 @@ export const site = {
       rootCause:
         "Metabolic syndrome, refined carbohydrates, high triglycerides, or sluggish hepatic circulation.",
       homeopathyAdvantage:
-        "Homoeopathy naturally stimulates healthy bile flow, reverses liver cell fat accumulation, and normalizes cholesterol levels safely without causing muscle cramps or enzyme spikes.",
+        "Supports healthy bile flow and lipid metabolism alongside diet and lifestyle changes.",
       symptoms: [
         "Ultrasound finding of Grade 1 or Grade 2 Fatty Liver",
         "High serum triglycerides or LDL cholesterol on lipid profile",
@@ -465,7 +465,7 @@ export const site = {
       icon: Leaf,
     },
     {
-      title: "100% Safe & Natural",
+      title: "Gentle & Natural",
       description:
         "Sweet pills prepared from natural substances. Extremely safe for infants, pregnant women, and senior citizens.",
       icon: ShieldCheck,
