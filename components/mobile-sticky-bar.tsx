@@ -2,6 +2,7 @@
 
 import { Phone, Stethoscope } from "lucide-react";
 import { site } from "@/lib/site-config";
+import { trackConversionEvent } from "./conversion-tracker";
 
 export function MobileStickyBar() {
   const handleBookSlot = (e: React.MouseEvent<HTMLAnchorElement>) => {
@@ -41,6 +42,7 @@ export function MobileStickyBar() {
           href={site.whatsappUrl}
           target="_blank"
           rel="noopener noreferrer"
+          onClick={() => trackConversionEvent("click_whatsapp")}
           aria-label="Chat with Dr. Sheetal on WhatsApp"
           title="WhatsApp Dr. Sheetal"
           className={orbClasses}
@@ -57,6 +59,7 @@ export function MobileStickyBar() {
         {/* 2. Direct Phone Call Orb */}
         <a
           href={`tel:${site.phone}`}
+          onClick={() => trackConversionEvent("click_phone")}
           aria-label="Call Dr. Sheetal directly"
           title="Call Doctor"
           className={orbClasses}

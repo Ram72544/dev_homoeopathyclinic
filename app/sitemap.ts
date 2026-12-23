@@ -12,5 +12,11 @@ export default function sitemap(): MetadataRoute.Sitemap {
       changeFrequency: "weekly",
       priority: 1.0,
     },
+    {
+      url: `${baseUrl}/online-consultation`,
+      lastModified: new Date("2026-12-23"),
+      changeFrequency: "monthly",
+      priority: 0.9,
+    },
   ];
 }

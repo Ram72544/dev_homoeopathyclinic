@@ -35,7 +35,7 @@ export function Hero() {
               >
                 Gentle, Natural &amp; <br />
                 <span className="italic font-normal text-[#0E7C7B] dark:text-[#E5C583] underline decoration-[#C5A059]/40 underline-offset-8">
-                  Permanent Healing
+                  Individualized Care
                 </span>{" "}
                 <br />
                 <span className="sm:whitespace-nowrap">For Your Whole Family</span>

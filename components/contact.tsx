@@ -1,8 +1,10 @@
 "use client";
 
 import { Phone, Mail, MapPin, Clock, Navigation, Train, Car, Compass } from "lucide-react";
+import Link from "next/link";
 import { site } from "@/lib/site-config";
 import { AppointmentForm } from "@/components/appointment-form";
+import { trackConversionEvent } from "@/components/conversion-tracker";
 import { m } from "framer-motion";
 
 const NEARBY_HUBS = [
@@ -79,7 +81,11 @@ export function Contact() {
                   </div>
                   <div className="min-w-0">
                     <p className="text-[9.5px] font-medium tracking-[0.16em] text-[#4A5D52] dark:text-[#E5C583] uppercase">Call Directly</p>
-                    <a href={`tel:${site.phone}`} className="text-xs font-light text-[#14221B] dark:text-[#FAF8F5] hover:text-[#0E7C7B] dark:hover:text-[#E5C583] transition-colors truncate block">
+                    <a
+                      href={`tel:${site.phone}`}
+                      onClick={() => trackConversionEvent("click_phone")}
+                      className="text-xs font-light text-[#14221B] dark:text-[#FAF8F5] hover:text-[#0E7C7B] dark:hover:text-[#E5C583] transition-colors truncate block"
+                    >
                       {site.phoneDisplay}
                     </a>
                   </div>
@@ -132,7 +138,12 @@ export function Contact() {
                     </div>
                   </div>
                   <p className="mt-1 text-[11px] font-medium text-[#0E7C7B] dark:text-[#E5C583]">
-                    Online Consultation also available
+                    <Link
+                      href="/online-consultation"
+                      className="underline decoration-[#0E7C7B]/40 dark:decoration-[#E5C583]/40 underline-offset-2 hover:text-[#14221B] dark:hover:text-[#FAF8F5] transition-colors"
+                    >
+                      Online Consultation also available →
+                    </Link>
                   </p>
                 </div>
               </div>
@@ -157,6 +168,7 @@ export function Contact() {
                     href={site.googleUrl}
                     target="_blank"
                     rel="noopener noreferrer"
+                    onClick={() => trackConversionEvent("click_directions")}
                     className="inline-flex items-center gap-1.5 rounded-full bg-[#14221B]/90 dark:bg-[#18201C] border border-transparent dark:border-[#C5A059]/40 px-4 py-2 text-[10px] font-medium uppercase tracking-wider text-[#FAF8F5] shadow-lg backdrop-blur-md transition-all hover:bg-[#0E7C7B] shrink-0"
                   >
                     <span>Get Directions</span>
@@ -184,6 +196,7 @@ export function Contact() {
                         href={hub.url}
                         target="_blank"
                         rel="noopener noreferrer"
+                        onClick={() => trackConversionEvent("click_directions")}
                         className="group/hub flex items-start gap-2 rounded-xl border border-[#EAE3DA]/70 dark:border-[#C5A059]/30 bg-white/70 dark:bg-[#141A16]/80 px-2 py-1.5 transition-all hover:bg-white dark:hover:bg-[#1C2420] hover:border-[#0E7C7B]/40 dark:hover:border-[#E5C583]/60 hover:shadow-xs"
                       >
                         <div className="flex h-5 w-5 shrink-0 items-center justify-center rounded-lg bg-[#0E7C7B]/10 dark:bg-[#C5A059]/15 text-[#0E7C7B] dark:text-[#E5C583] group-hover/hub:bg-[#0E7C7B] dark:group-hover/hub:bg-[#C5A059] group-hover/hub:text-white dark:group-hover/hub:text-[#14221B] transition-colors duration-200 mt-0.5">

@@ -47,9 +47,9 @@ export const site = {
   // --- Identity -------------------------------------------------
   name: "Dr. Sheetal's Homoeopathy Clinic",
   shortName: "Dr. Sheetal's Clinic",
-  tagline: "Gentle, Natural & Permanent Healing for Your Whole Family",
+  tagline: "Gentle, Natural & Individualized Care for Your Whole Family",
   intro:
-    "Get personalized homoeopathic treatment that cures the root cause of your illness, not just temporary symptoms. 100% safe, natural sweet pills with zero side effects for your whole family.",
+    "Get individualized classical homoeopathic care focused on the root cause of your symptoms. Gentle, personalized remedies for your whole family.",
 
   // --- Contact -------------------------------------------------
   phoneDisplay: "+91 78279 91551",
@@ -461,7 +461,7 @@ export const site = {
     {
       title: "Treats Root Cause",
       description:
-        "Instead of suppressing symptoms temporarily, homoeopathy works deep inside your body to cure the real root cause.",
+        "Rather than only easing symptoms temporarily, classical homoeopathy takes a root-cause focused consultation approach tailored to your health history.",
       icon: Leaf,
     },
     {

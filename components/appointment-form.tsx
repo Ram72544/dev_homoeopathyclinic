@@ -16,6 +16,7 @@ import {
 import { ModernDatePicker } from "@/components/ui/modern-date-picker";
 import { ModernSelect } from "@/components/ui/modern-select";
 import { INVALID_MOBILE_MESSAGE, isValidIndianMobile } from "@/lib/phone-validation";
+import { trackConversionEvent } from "@/components/conversion-tracker";
 
 const appointmentSchema = z.object({
   name: z
@@ -268,6 +269,10 @@ export function AppointmentForm() {
 
       if (!response.ok || !data.ok) {
         throw new Error(data.error || "Unable to submit your request right now. Please try again or contact the clinic directly.");
+      }
+
+      if (response.status === 200) {
+        trackConversionEvent("booking_request_submitted");
       }
 
       setConfirmedDetails({

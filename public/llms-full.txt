@@ -84,7 +84,7 @@ Metabolic hepatic care for Grade 1 and 2 fatty liver, elevated triglycerides, hi
 - Monday – Friday: 6:30 PM – 9:30 PM
 - Saturday & Sunday (Morning): 10:00 AM – 1:00 PM
 - Saturday & Sunday (Evening): 6:30 PM – 9:30 PM
-- Online Consultation: Also available
+- Online Consultation: English-first video and WhatsApp consultations available alongside in-person OPD visits. Follow-ups typically run every 2–4 weeks (acute) or 4–8 weeks (chronic), with supportive care alongside medical monitoring.
 
 ## Location & Contact
 
@@ -97,6 +97,7 @@ Metabolic hepatic care for Grade 1 and 2 fatty liver, elevated triglycerides, hi
 ## Canonical Links
 
 - [Home](https://www.drsheetalclinic.com)
+- [Online Consultation](https://www.drsheetalclinic.com/online-consultation)
 - [Book Consultation](https://www.drsheetalclinic.com/#contact)
 - [XML Sitemap](https://www.drsheetalclinic.com/sitemap.xml)
 - [Concise AI Summary (llms.txt)](https://www.drsheetalclinic.com/llms.txt)

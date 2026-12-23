@@ -3,6 +3,7 @@
 import { site } from "@/lib/site-config";
 import { Phone, MessageCircle, ArrowUp } from "lucide-react";
 import { BrandMedallion } from "./ui/brand-medallion";
+import { trackConversionEvent } from "./conversion-tracker";
 
 export function Footer() {
   const year = new Date().getFullYear();
@@ -46,6 +47,7 @@ export function Footer() {
                 href={site.whatsappUrl}
                 target="_blank"
                 rel="noopener noreferrer"
+                onClick={() => trackConversionEvent("click_whatsapp")}
                 className="glass-ceramic-pill inline-flex items-center gap-2 rounded-full px-4 py-2 text-xs font-medium text-[#14221B] dark:text-[#FAF8F5] transition-all hover:-translate-y-0.5 hover:border-[#0E7C7B]/40 dark:hover:border-[#E5C583] hover:text-[#0E7C7B] dark:hover:text-[#E5C583] cursor-pointer"
               >
                 <MessageCircle className="h-3.5 w-3.5 text-[#25D366]" />
@@ -54,6 +56,7 @@ export function Footer() {
 
               <a
                 href={`tel:${site.phone}`}
+                onClick={() => trackConversionEvent("click_phone")}
                 className="glass-ceramic-pill inline-flex items-center gap-2 rounded-full px-4 py-2 text-xs font-medium text-[#14221B] dark:text-[#FAF8F5] transition-all hover:-translate-y-0.5 hover:border-[#0E7C7B]/40 dark:hover:border-[#E5C583] hover:text-[#0E7C7B] dark:hover:text-[#E5C583] cursor-pointer"
               >
                 <Phone className="h-3.5 w-3.5 text-[#C5A059] dark:text-[#E5C583]" />

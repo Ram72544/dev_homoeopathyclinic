@@ -8,7 +8,7 @@
 - Qualifications: BHMS, MD (Homoeopathy)
 - Experience: 8+ Years Clinical Practice
 - Approach: Classical homoeopathy focused on individualized single-remedy treatment matched to each patient's constitution and full health history.
-- Practice: Registered homoeopathic medical practice serving patients across Delhi NCR and India.
+- Practice: Registered homoeopathic medical practice recognized by the National Commission for Homoeopathy (NCH), Ministry of Ayush, serving patients across Delhi NCR, India, and worldwide via online consultation.
 
 ## 12 Clinical Specializations
 
@@ -30,7 +30,7 @@
 - Monday to Friday: 6:30 PM to 9:30 PM (IST)
 - Saturday and Sunday (Morning): 10:00 AM to 1:00 PM (IST)
 - Saturday and Sunday (Evening): 6:30 PM to 9:30 PM (IST)
-- Online Consultation: Available alongside in-person OPD visits.
+- Online Consultation: English-first video and WhatsApp consultations available alongside in-person OPD visits (IST scheduling with global time-zone guidance).
 
 ## Location & Contact
 
@@ -43,6 +43,7 @@
 ## Canonical Links
 
 - [Home](https://www.drsheetalclinic.com): Main clinic website with doctor profile, specializations, reviews, and location guide.
+- [Online Consultation](https://www.drsheetalclinic.com/online-consultation): Video and WhatsApp tele-consultation workflow, IST and global time-zone guide, report sharing, and follow-up cadence.
 - [Book Consultation](https://www.drsheetalclinic.com/#contact): Appointment request form, timings, directions, and direct contact details.
 - [XML Sitemap](https://www.drsheetalclinic.com/sitemap.xml): Machine-readable sitemap for search engines.
 - [Full Clinical Reference (llms-full.txt)](https://www.drsheetalclinic.com/llms-full.txt): Expanded clinical specializations, timelines, and clinic details.
