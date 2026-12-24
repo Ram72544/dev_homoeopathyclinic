@@ -195,26 +195,16 @@ export function mergePatientUpdateWithHistory(
       : [newVisit];
 
     const safeUpdates = pickSafeUpdateFields(updateData);
-    const hasAnyNote = Boolean(
-      nextActiveNoteId ||
-        history.some((n) => Boolean(n.noteRefId || n.handwrittenNote || n.handwrittenStrokes)) ||
-        updatedHistory.some((v) => Boolean(v.noteRefId || v.handwrittenNote || v.handwrittenStrokes))
+    return buildMergedPatientRecord(
+      existing,
+      safeUpdates,
+      nextActiveNoteId,
+      nextNotePageCount,
+      updatedHistory,
+      history,
+      nowIso,
+      (existing.totalVisits || 1) + 1
     );
-
-    return {
-      ...existing,
-      ...safeUpdates,
-      handwrittenNote: undefined,
-      handwrittenStrokes: undefined,
-      handwrittenPages: undefined,
-      activeNoteId: nextActiveNoteId,
-      notePageCount: nextNotePageCount,
-      hasHandwrittenNote: hasAnyNote,
-      totalVisits: (existing.totalVisits || 1) + 1,
-      visitHistory: updatedHistory,
-      noteHistory: history.map(cleanNoteRevision),
-      updatedAt: nowIso,
-    };
   }
 
   // General Edit Details: preserve previous note revision whenever notes/prescription changed
@@ -243,14 +233,34 @@ export function mergePatientUpdateWithHistory(
   }
 
   const safeUpdates = pickSafeUpdateFields(updateData);
+  return buildMergedPatientRecord(
+    existing,
+    safeUpdates,
+    nextActiveNoteId,
+    nextNotePageCount,
+    existing.visitHistory || [],
+    history,
+    nowIso
+  );
+}
+
+function buildMergedPatientRecord(
+  existing: PatientRecord,
+  safeUpdates: Partial<PatientRecord>,
+  nextActiveNoteId: string | undefined,
+  nextNotePageCount: number | undefined,
+  visitHistory: ClinicalVisit[],
+  history: NonNullable<PatientRecord["noteHistory"]>,
+  nowIso: string,
+  totalVisits?: number
+): PatientRecord {
   const hasAnyNote = Boolean(
     nextActiveNoteId ||
       history.some((n) => Boolean(n.noteRefId || n.handwrittenNote || n.handwrittenStrokes)) ||
-      (existing.visitHistory || []).some((v) =>
+      visitHistory.some((v) =>
         Boolean(v.noteRefId || v.handwrittenNote || v.handwrittenStrokes)
       )
   );
-
   return {
     ...existing,
     ...safeUpdates,
@@ -260,6 +270,8 @@ export function mergePatientUpdateWithHistory(
     activeNoteId: nextActiveNoteId,
     notePageCount: nextNotePageCount,
     hasHandwrittenNote: hasAnyNote,
+    ...(totalVisits !== undefined ? { totalVisits } : {}),
+    visitHistory,
     noteHistory: history.map(cleanNoteRevision),
     updatedAt: nowIso,
   };

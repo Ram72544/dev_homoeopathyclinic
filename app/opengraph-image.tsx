@@ -191,9 +191,9 @@ export default async function OpenGraphImage() {
                   display: "flex",
                   flexDirection: "column",
                   fontFamily: "Playfair Display",
-                  fontSize: 66,
+                  fontSize: 54,
                   fontWeight: 500,
-                  lineHeight: 1.06,
+                  lineHeight: 1.1,
                   letterSpacing: "-0.02em",
                 }}
               >
@@ -212,7 +212,7 @@ export default async function OpenGraphImage() {
                       fontStyle: "italic",
                     }}
                   >
-                    Permanent Healing.
+                    Individualized Classical Care.
                   </span>
                   <div
                     style={{

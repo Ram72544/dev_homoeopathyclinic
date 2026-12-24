@@ -72,6 +72,7 @@ export const site = {
 
   googleUrl:
     "https://www.google.com/maps/place/Dr.+Sheetal's+Homoeopathy+Clinic/@28.506497,77.321668,16z/data=!4m6!3m5!1s0x390ce7724f1e3f15:0x8431485b70a4a30e!8m2!3d28.506497!4d77.3216683!16s%2Fg%2F11zgz3w3hv?hl=en-US",
+  googleReviewUrl: "https://g.page/r/CQ6jpHBbSDGEEBM/review",
 
   // --- Timings --------------------------------------------------
   timings: [
@@ -490,25 +491,25 @@ export const site = {
       name: "Priya Sharma",
       location: "New Delhi",
       quote:
-        "I suffered from severe skin allergy and itching for 3 years. After taking Dr. Sheetal's medicine for 4 months, my skin is completely clear. Best homoeopathy doctor in Badarpur!",
+        "I had skin allergy and itching for almost 3 years. After taking Dr. Sheetal's medicine for 4 months, I feel much better now. Really happy with the treatment.",
     },
     {
       name: "Rahul Verma",
       location: "Faridabad",
       quote:
-        "My 5-year-old son used to get cough and fever every single month. Homoeopathic sweet pills improved his immunity tremendously. He rarely gets sick now.",
+        "My 5-year-old son used to catch cough and fever every month. He loves the sweet pills, and now he falls sick much less often.",
     },
     {
       name: "Anita Gupta",
       location: "New Delhi",
       quote:
-        "My chronic migraine and acidity are finally cured without heavy painkiller tablets. Dr. Sheetal gives ample time to listen to all details.",
+        "Dr. Sheetal listens patiently to every problem before giving medicine. My migraine and acidity have reduced a lot, and I barely need painkillers now.",
     },
     {
       name: "Vikram Teotia",
       location: "Noida",
       quote:
-        "Very honest and knowledgeable doctor. She explained the root cause of my digestive issues clearly. Highly recommended for family care.",
+        "Very kind and honest doctor. She explained my stomach problem in simple words, and now my whole family goes to her clinic.",
     },
   ] as Testimonial[],
 };

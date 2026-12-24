@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { usePathname } from "next/navigation";
 import { Menu, X, Calendar } from "lucide-react";
 import { navLinks, site } from "@/lib/site-config";
 import { m, AnimatePresence } from "framer-motion";
@@ -9,6 +10,9 @@ import { BrandMedallion } from "./ui/brand-medallion";
 
 export function Navbar() {
   const [open, setOpen] = useState(false);
+  const pathname = usePathname();
+  const resolveHref = (href: string) =>
+    href.startsWith("#") && pathname !== "/" ? `/${href}` : href;
 
   return (
     <m.header
@@ -21,7 +25,7 @@ export function Navbar() {
 
         {/* Brand with Prominent Logo & Typography */}
         <a
-          href="#home"
+          href={resolveHref("#home")}
           className="flex items-center gap-3.5 sm:gap-4 shrink-0 group mr-2 sm:mr-6 lg:mr-8 min-w-0"
         >
           <BrandMedallion
@@ -44,7 +48,7 @@ export function Navbar() {
           {navLinks.map((link) => (
             <li key={link.href}>
               <a
-                href={link.href}
+                href={resolveHref(link.href)}
                 className="group relative py-1 text-[#3D4E44] dark:text-[#A3ACA7] font-medium whitespace-nowrap transition-colors duration-200 hover:text-[#0E7C7B] dark:hover:text-[#FAF8F5]"
               >
                 <span>{link.label}</span>
@@ -62,7 +66,7 @@ export function Navbar() {
           {/* Desktop Book Consultation Button */}
           <div className="hidden xl:flex items-center shrink-0">
             <a
-              href={site.bookingUrl}
+              href={resolveHref(site.bookingUrl)}
               className="btn-satin-emerald group inline-flex h-11 items-center gap-2 rounded-full px-5.5 font-sans text-xs font-semibold tracking-wider text-[#FAF8F5] uppercase transition-[transform,box-shadow,border-color] duration-300 whitespace-nowrap shrink-0 hover:-translate-y-0.5 active:scale-95 cursor-pointer"
             >
               <Calendar className="h-3.5 w-3.5 text-[#E5C583]" />
@@ -98,7 +102,7 @@ export function Navbar() {
               {navLinks.map((link) => (
                 <li key={link.href}>
                   <a
-                    href={link.href}
+                    href={resolveHref(link.href)}
                     onClick={() => setOpen(false)}
                     className="block rounded-2xl px-4 py-3 text-xs font-medium tracking-wider text-[#14221B] dark:text-[#FAF8F5] uppercase transition-colors hover:bg-white/75 dark:hover:bg-white/10 hover:text-[#0E7C7B] dark:hover:text-[#E5C583]"
                   >
@@ -108,7 +112,7 @@ export function Navbar() {
               ))}
               <li className="pt-2">
                 <a
-                  href={site.bookingUrl}
+                  href={resolveHref(site.bookingUrl)}
                   onClick={() => setOpen(false)}
                   className="btn-satin-emerald flex items-center justify-center gap-2 rounded-full px-6 py-3.5 text-xs font-medium tracking-wider text-[#FAF8F5] uppercase transition-[transform,box-shadow] duration-300 active:scale-95"
                 >

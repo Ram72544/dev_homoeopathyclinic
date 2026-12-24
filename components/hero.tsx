@@ -102,7 +102,7 @@ export function Hero() {
                       <span className="text-xs font-medium tracking-widest uppercase text-[#E5C583]">Natural Science</span>
                     </div>
                     <p className="font-serif text-2xl font-normal mt-1 text-white drop-shadow-sm">Single Remedy Selection</p>
-                    <p className="text-sm font-light text-white/90 mt-1 leading-relaxed drop-shadow-xs">Gentle, safe sweet pills kids &amp; adults love.</p>
+                    <p className="text-sm font-light text-white/90 mt-1 leading-relaxed drop-shadow-xs">Gentle, personalized remedies for kids &amp; adults.</p>
                   </div>
                 </div>
 

@@ -1,12 +1,16 @@
 "use client";
 
+import { usePathname } from "next/navigation";
 import { site } from "@/lib/site-config";
 import { Phone, MessageCircle, ArrowUp } from "lucide-react";
 import { BrandMedallion } from "./ui/brand-medallion";
 import { trackConversionEvent } from "./conversion-tracker";
+import { GoogleReviewButton } from "./google-review-button";
 
 export function Footer() {
   const year = new Date().getFullYear();
+  const pathname = usePathname();
+  const homeHref = pathname === "/" ? "#home" : "/#home";
 
   function scrollToTop() {
     window.scrollTo({ top: 0, behavior: "smooth" });
@@ -23,7 +27,7 @@ export function Footer() {
           <div className="flex flex-col md:flex-row items-center justify-between gap-6 pb-6">
 
             {/* Brand Logo & Title */}
-            <a href="#home" className="group flex items-center gap-3.5 text-center md:text-left cursor-pointer">
+            <a href={homeHref} className="group flex items-center gap-3.5 text-center md:text-left cursor-pointer">
               <BrandMedallion
                 className="h-[52px] w-[52px] sm:h-14 sm:w-14 p-[3px]"
                 alt="Dr. Sheetal's Homoeopathy Clinic Logo"
@@ -48,7 +52,7 @@ export function Footer() {
                 target="_blank"
                 rel="noopener noreferrer"
                 onClick={() => trackConversionEvent("click_whatsapp")}
-                className="glass-ceramic-pill inline-flex items-center gap-2 rounded-full px-4 py-2 text-xs font-medium text-[#14221B] dark:text-[#FAF8F5] transition-all hover:-translate-y-0.5 hover:border-[#0E7C7B]/40 dark:hover:border-[#E5C583] hover:text-[#0E7C7B] dark:hover:text-[#E5C583] cursor-pointer"
+                className="glass-ceramic-pill inline-flex min-h-[44px] items-center gap-2 rounded-full px-4 py-2 text-xs font-medium text-[#14221B] dark:text-[#FAF8F5] transition-all hover:-translate-y-0.5 hover:border-[#0E7C7B]/40 dark:hover:border-[#E5C583] hover:text-[#0E7C7B] dark:hover:text-[#E5C583] cursor-pointer"
               >
                 <MessageCircle className="h-3.5 w-3.5 text-[#25D366]" />
                 <span>WhatsApp Doctor</span>
@@ -57,17 +61,19 @@ export function Footer() {
               <a
                 href={`tel:${site.phone}`}
                 onClick={() => trackConversionEvent("click_phone")}
-                className="glass-ceramic-pill inline-flex items-center gap-2 rounded-full px-4 py-2 text-xs font-medium text-[#14221B] dark:text-[#FAF8F5] transition-all hover:-translate-y-0.5 hover:border-[#0E7C7B]/40 dark:hover:border-[#E5C583] hover:text-[#0E7C7B] dark:hover:text-[#E5C583] cursor-pointer"
+                className="glass-ceramic-pill inline-flex min-h-[44px] items-center gap-2 rounded-full px-4 py-2 text-xs font-medium text-[#14221B] dark:text-[#FAF8F5] transition-all hover:-translate-y-0.5 hover:border-[#0E7C7B]/40 dark:hover:border-[#E5C583] hover:text-[#0E7C7B] dark:hover:text-[#E5C583] cursor-pointer"
               >
                 <Phone className="h-3.5 w-3.5 text-[#C5A059] dark:text-[#E5C583]" />
                 <span>{site.phoneDisplay}</span>
               </a>
 
+              <GoogleReviewButton placement="footer" variant="subtle" />
+
               <button
                 type="button"
                 onClick={scrollToTop}
                 aria-label="Scroll to top of page"
-                className="glass-ceramic-pill inline-flex items-center justify-center h-9 w-9 rounded-full text-[#14221B] dark:text-[#FAF8F5] hover:-translate-y-0.5 hover:border-[#0E7C7B]/40 dark:hover:border-[#E5C583] hover:text-[#0E7C7B] dark:hover:text-[#E5C583] transition-all cursor-pointer"
+                className="glass-ceramic-pill inline-flex items-center justify-center h-11 w-11 rounded-full text-[#14221B] dark:text-[#FAF8F5] hover:-translate-y-0.5 hover:border-[#0E7C7B]/40 dark:hover:border-[#E5C583] hover:text-[#0E7C7B] dark:hover:text-[#E5C583] transition-all cursor-pointer"
                 title="Back to top"
               >
                 <ArrowUp className="h-3.5 w-3.5" />

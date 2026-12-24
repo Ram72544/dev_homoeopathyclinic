@@ -1,8 +1,9 @@
 "use client";
 
-import { useState, useRef, useEffect, useMemo, useCallback } from "react";
+import { useState, useRef, useMemo, useCallback } from "react";
 import { createPortal } from "react-dom";
 import { ChevronLeft, ChevronRight, Calendar as CalendarIcon, Sparkles, X } from "lucide-react";
+import { isInsideDialog, usePopoverListeners } from "./use-popover";
 
 type ModernDatePickerProps = {
   value: string; // YYYY-MM-DD
@@ -89,12 +90,8 @@ export function ModernDatePicker({
     }
   }
 
-  const isInsideDialog = useCallback((): boolean => {
-    return Boolean(containerRef.current?.closest('[role="dialog"]'));
-  }, []);
-
   const updatePortalPosition = useCallback(() => {
-    if (!containerRef.current || isInsideDialog()) {
+    if (!containerRef.current || isInsideDialog(containerRef.current)) {
       setPortalStyle(null);
       return;
     }
@@ -128,45 +125,17 @@ export function ModernDatePicker({
             placeAbove: false,
           }
     );
-  }, [compact, isInsideDialog, popoverPlacement]);
+  }, [compact, popoverPlacement]);
 
-  useEffect(() => {
-    if (!isOpen) return;
-    window.addEventListener("scroll", updatePortalPosition, true);
-    window.addEventListener("resize", updatePortalPosition);
-    return () => {
-      window.removeEventListener("scroll", updatePortalPosition, true);
-      window.removeEventListener("resize", updatePortalPosition);
-    };
-  }, [isOpen, updatePortalPosition]);
+  const closePopover = useCallback(() => setIsOpen(false), []);
 
-  // Click outside to close
-  useEffect(() => {
-    function handleClickOutside(e: MouseEvent) {
-      const target = e.target as Node;
-      if (
-        containerRef.current &&
-        !containerRef.current.contains(target) &&
-        (!popoverRef.current || !popoverRef.current.contains(target))
-      ) {
-        setIsOpen(false);
-      }
-    }
-    function handleKeyDown(e: KeyboardEvent) {
-      if (e.key === "Escape") {
-        setIsOpen(false);
-      }
-    }
-
-    if (isOpen) {
-      document.addEventListener("mousedown", handleClickOutside);
-      document.addEventListener("keydown", handleKeyDown);
-    }
-    return () => {
-      document.removeEventListener("mousedown", handleClickOutside);
-      document.removeEventListener("keydown", handleKeyDown);
-    };
-  }, [isOpen]);
+  usePopoverListeners(
+    isOpen,
+    containerRef,
+    popoverRef,
+    updatePortalPosition,
+    closePopover
+  );
 
   const today = useMemo(() => {
     const now = new Date();

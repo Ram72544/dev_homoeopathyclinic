@@ -1,4 +1,5 @@
 import { Navbar } from "@/components/navbar";
+import { LandingBackdrop } from "@/components/landing-backdrop";
 import { Hero } from "@/components/hero";
 import { About } from "@/components/about";
 import { WhatWeTreat } from "@/components/what-we-treat";
@@ -12,6 +13,7 @@ import { SmoothScrollProvider } from "@/components/smooth-scroll-provider";
 export default function Home() {
   return (
     <SmoothScrollProvider>
+      <LandingBackdrop />
       <Navbar />
       <main className="relative z-10 flex-1 w-full overflow-hidden">
         {/* 1. Hero Section */}

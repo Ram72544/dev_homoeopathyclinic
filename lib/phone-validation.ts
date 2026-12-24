@@ -1,5 +1,5 @@
 /** Normalize and validate an Indian 10-digit mobile number (starts with 6-9, not all identical digits). */
-export function normalizeIndianMobile(raw: string): string {
+function normalizeIndianMobile(raw: string): string {
   let digits = raw.trim().replace(/[\s().-]/g, "");
   if (digits.startsWith("+")) digits = digits.slice(1);
   if (digits.length === 12 && digits.startsWith("91")) {

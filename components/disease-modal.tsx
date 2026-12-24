@@ -73,7 +73,7 @@ export function DiseaseModal({
               <div>
                 <h4 className="font-sans text-xs sm:text-[12.5px] font-bold tracking-wider text-[#14221B] dark:text-[#FAF8F5] uppercase mb-3 flex items-center gap-2">
                   <Activity className="h-4 w-4 text-[#0E7C7B] dark:text-[#E5C583]" />
-                  <span>Key Conditions Cured</span>
+                  <span>Common Areas of Care</span>
                 </h4>
                 <div className="flex flex-wrap gap-2">
                   {service.subConditions.map((condition) => (

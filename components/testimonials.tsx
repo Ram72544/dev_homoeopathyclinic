@@ -66,7 +66,7 @@ export function Testimonials() {
             Real Healing Experiences
           </h2>
           <p className="mt-2.5 text-sm sm:text-base font-light leading-relaxed tracking-wide text-[#2C3B32] dark:text-[#CBD5E1]">
-            Read how patients across Delhi NCR recovered their health permanently with gentle homoeopathic remedies.
+            Read how patients across Delhi NCR supported their long-term well-being with gentle homoeopathic remedies.
           </p>
         </m.div>
 

@@ -1,6 +1,6 @@
 "use client";
 
-import { Phone, Mail, MapPin, Clock, Navigation, Train, Car, Compass } from "lucide-react";
+import { Phone, Mail, MapPin, Clock, Navigation, Train, Car, Compass, Globe2 } from "lucide-react";
 import Link from "next/link";
 import { site } from "@/lib/site-config";
 import { AppointmentForm } from "@/components/appointment-form";
@@ -137,16 +137,32 @@ export function Contact() {
                       <p className="font-light">• 6:30 PM – 9:30 PM</p>
                     </div>
                   </div>
-                  <p className="mt-1 text-[11px] font-medium text-[#0E7C7B] dark:text-[#E5C583]">
-                    <Link
-                      href="/online-consultation"
-                      className="underline decoration-[#0E7C7B]/40 dark:decoration-[#E5C583]/40 underline-offset-2 hover:text-[#14221B] dark:hover:text-[#FAF8F5] transition-colors"
-                    >
-                      Online Consultation also available →
-                    </Link>
-                  </p>
                 </div>
               </div>
+
+              {/* Online Consultation Row */}
+              <Link
+                href="/online-consultation"
+                className="flex items-center justify-between gap-3 px-4 py-2.5 hover:bg-white/95 dark:hover:bg-[#141A16] transition-colors duration-200 group focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[#C5A059]"
+              >
+                <div className="flex items-center gap-3 min-w-0">
+                  <div className="flex h-8 w-8 flex-shrink-0 items-center justify-center rounded-xl bg-[#14221B] dark:bg-[#18201C] border border-transparent dark:border-[#C5A059]/30 text-[#E5C583] shadow-xs">
+                    <Globe2 className="h-3.5 w-3.5" />
+                  </div>
+                  <div className="min-w-0">
+                    <p className="text-[9.5px] font-medium tracking-[0.16em] text-[#4A5D52] dark:text-[#E5C583] uppercase">
+                      Online Consultation
+                    </p>
+                    <p className="text-[11.5px] font-light text-[#4A5D52] dark:text-[#A3ACA7] truncate">
+                      Video &amp; WhatsApp · India &amp; Worldwide
+                    </p>
+                  </div>
+                </div>
+
+                <span className="inline-flex min-h-[34px] shrink-0 items-center gap-1 rounded-full border border-[#0E7C7B]/30 dark:border-[#C5A059]/40 bg-[#0E7C7B]/10 dark:bg-[#C5A059]/12 px-3 text-[11px] font-semibold text-[#0A5E5D] dark:text-[#E5C583] transition-colors group-hover:bg-[#0E7C7B] group-hover:text-white dark:group-hover:bg-[#C5A059] dark:group-hover:text-[#14221B]">
+                  Info →
+                </span>
+              </Link>
             </div>
 
             {/* Spatial Glass Map Card with Commute Landmarks */}

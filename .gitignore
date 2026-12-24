@@ -62,6 +62,17 @@ web_modules/
 # Output of 'npm pack'
 *.tgz
 
+# Archives, backups, SQL dumps, and editor swap files
+*.zip
+*.tar
+*.tar.gz
+*.bak
+*.sql
+!vitalis/sql/*.sql
+*.dump
+*.old
+*.swp
+
 # Yarn Integrity file
 .yarn-integrity
 
@@ -150,6 +161,7 @@ data/*
 !data/repertory/
 reference-books/
 Logo_Assets/
+SocialAds/
 .agents/
 .claude/
 .devin/

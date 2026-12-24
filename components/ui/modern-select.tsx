@@ -1,10 +1,11 @@
 "use client";
 
-import { useState, useRef, useEffect, useCallback } from "react";
+import { useState, useRef, useCallback } from "react";
 import { createPortal } from "react-dom";
 import { Check, ChevronDown } from "lucide-react";
+import { isInsideDialog, usePopoverListeners } from "./use-popover";
 
-export interface ModernSelectOption {
+interface ModernSelectOption {
   value: string;
   label: string;
 }
@@ -45,12 +46,8 @@ export function ModernSelect({
 
   const selectedOption = options.find((opt) => opt.value === value);
 
-  const isInsideDialog = useCallback((): boolean => {
-    return Boolean(containerRef.current?.closest('[role="dialog"]'));
-  }, []);
-
   const updatePortalPosition = useCallback(() => {
-    if (!containerRef.current || isInsideDialog()) {
+    if (!containerRef.current || isInsideDialog(containerRef.current)) {
       setPortalStyle(null);
       return;
     }
@@ -79,34 +76,13 @@ export function ModernSelect({
             placeAbove: false,
           }
     );
-  }, [isInsideDialog, options.length]);
+  }, [options.length]);
 
-  useEffect(() => {
-    if (!isOpen) return;
-    window.addEventListener("scroll", updatePortalPosition, true);
-    window.addEventListener("resize", updatePortalPosition);
-    return () => {
-      window.removeEventListener("scroll", updatePortalPosition, true);
-      window.removeEventListener("resize", updatePortalPosition);
-    };
-  }, [isOpen, updatePortalPosition]);
+  const closePopover = useCallback(() => setIsOpen(false), []);
 
-  useEffect(() => {
-    if (!isOpen) return;
-    function handleClickOutside(e: MouseEvent) {
-      const target = e.target as Node;
-      if (
-        containerRef.current &&
-        !containerRef.current.contains(target) &&
-        (!popoverRef.current || !popoverRef.current.contains(target))
-      ) {
-        setIsOpen(false);
-      }
-    }
-    function handleKeyDown(e: KeyboardEvent) {
-      if (e.key === "Escape") {
-        setIsOpen(false);
-      } else if (e.key === "ArrowDown") {
+  const handleListKeyDown = useCallback(
+    (e: KeyboardEvent) => {
+      if (e.key === "ArrowDown") {
         e.preventDefault();
         setHighlightedIdx((prev) =>
           options.length === 0 ? -1 : (prev + 1) % options.length
@@ -121,14 +97,18 @@ export function ModernSelect({
         onChange(options[highlightedIdx].value);
         setIsOpen(false);
       }
-    }
-    document.addEventListener("mousedown", handleClickOutside);
-    document.addEventListener("keydown", handleKeyDown);
-    return () => {
-      document.removeEventListener("mousedown", handleClickOutside);
-      document.removeEventListener("keydown", handleKeyDown);
-    };
-  }, [isOpen, highlightedIdx, options, onChange]);
+    },
+    [highlightedIdx, options, onChange]
+  );
+
+  usePopoverListeners(
+    isOpen,
+    containerRef,
+    popoverRef,
+    updatePortalPosition,
+    closePopover,
+    handleListKeyDown
+  );
 
   function toggleOpen() {
     if (disabled) return;

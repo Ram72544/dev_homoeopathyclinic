@@ -49,49 +49,55 @@ interface ServiceAccountCreds {
 let cachedCreds: ServiceAccountCreds | null | undefined;
 let cachedAccessToken: { token: string; expiresAt: number } | null = null;
 
+function parseServiceAccountCreds(
+  raw: string,
+  fallbackProjectId: string
+): ServiceAccountCreds | null {
+  try {
+    const parsed = JSON.parse(raw) as {
+      project_id?: string;
+      client_email?: string;
+      private_key?: string;
+    };
+    if (parsed.client_email && parsed.private_key) {
+      return {
+        projectId: parsed.project_id || fallbackProjectId,
+        clientEmail: parsed.client_email,
+        privateKey: parsed.private_key.replace(/\\n/g, "\n"),
+      };
+    }
+  } catch {
+    // Invalid service account JSON
+  }
+  return null;
+}
+
 function getServiceAccountCreds(): ServiceAccountCreds | null {
   if (cachedCreds !== undefined) return cachedCreds;
 
   const projectId = process.env.NEXT_PUBLIC_FIREBASE_PROJECT_ID?.trim() || "";
   const rawJson = process.env.FIREBASE_SERVICE_ACCOUNT_JSON?.trim();
   if (rawJson) {
-    try {
-      const parsed = JSON.parse(rawJson) as {
-        project_id?: string;
-        client_email?: string;
-        private_key?: string;
-      };
-      if (parsed.client_email && parsed.private_key) {
-        cachedCreds = {
-          projectId: parsed.project_id || projectId,
-          clientEmail: parsed.client_email,
-          privateKey: parsed.private_key.replace(/\\n/g, "\n"),
-        };
-        return cachedCreds;
-      }
-    } catch {
-      // Invalid service account JSON
+    const creds = parseServiceAccountCreds(rawJson, projectId);
+    if (creds) {
+      cachedCreds = creds;
+      return cachedCreds;
     }
   }
 
   const gacPath = process.env.GOOGLE_APPLICATION_CREDENTIALS?.trim();
   if (gacPath && fs.existsSync(gacPath)) {
     try {
-      const parsed = JSON.parse(fs.readFileSync(gacPath, "utf8")) as {
-        project_id?: string;
-        client_email?: string;
-        private_key?: string;
-      };
-      if (parsed.client_email && parsed.private_key) {
-        cachedCreds = {
-          projectId: parsed.project_id || projectId,
-          clientEmail: parsed.client_email,
-          privateKey: parsed.private_key.replace(/\\n/g, "\n"),
-        };
+      const creds = parseServiceAccountCreds(
+        fs.readFileSync(gacPath, "utf8"),
+        projectId
+      );
+      if (creds) {
+        cachedCreds = creds;
         return cachedCreds;
       }
     } catch {
-      // Invalid credentials file
+      // Unreadable credentials file
     }
   }
 
@@ -477,7 +483,7 @@ export async function fsSaveHandwrittenNote(
   }
 }
 
-export async function fsDeletePatientHandwrittenNotes(patientId: string): Promise<void> {
+async function fsDeletePatientHandwrittenNotes(patientId: string): Promise<void> {
   const baseNotesPath = `/patients/${encodeURIComponent(patientId)}/handwritten_notes`;
   const noteIds = await listSubcollectionDocIds(baseNotesPath);
   for (const noteId of noteIds) {
@@ -559,24 +565,40 @@ export interface StoredBookingDoc {
   createdAt: string;
 }
 
-export async function fsListBookings(): Promise<StoredBookingDoc[]> {
-  const out: StoredBookingDoc[] = [];
+async function listCollectionDocs<T>(
+  collectionPath: string,
+  errorLabel: string,
+  useFirestoreError = false
+): Promise<T[]> {
+  const out: T[] = [];
   let pageToken = "";
   do {
     const qs = new URLSearchParams({ pageSize: "200" });
     if (pageToken) qs.set("pageToken", pageToken);
-    const resp = await fsRequest(`/consultationRequests?${qs.toString()}`);
-    if (!resp.ok) throw new Error(`Firestore list bookings failed (${resp.status})`);
+    const resp = await fsRequest(`${collectionPath}?${qs.toString()}`);
+    if (!resp.ok) {
+      if (useFirestoreError) {
+        await throwFirestoreError(resp, errorLabel);
+      }
+      throw new Error(`${errorLabel} (${resp.status})`);
+    }
     const json = (await resp.json()) as {
       documents?: Array<{ name: string; fields?: Record<string, FsValue> }>;
       nextPageToken?: string;
     };
     for (const doc of json.documents || []) {
-      out.push(docToObject<StoredBookingDoc>(doc));
+      out.push(docToObject<T>(doc));
     }
     pageToken = json.nextPageToken || "";
   } while (pageToken);
   return out;
+}
+
+export async function fsListBookings(): Promise<StoredBookingDoc[]> {
+  return listCollectionDocs<StoredBookingDoc>(
+    "/consultationRequests",
+    "Firestore list bookings failed"
+  );
 }
 
 export async function fsSaveBooking(doc: StoredBookingDoc): Promise<void> {
@@ -634,23 +656,11 @@ export interface StoredEnquiryDoc {
 }
 
 export async function fsListEnquiries(): Promise<StoredEnquiryDoc[]> {
-  const out: StoredEnquiryDoc[] = [];
-  let pageToken = "";
-  do {
-    const qs = new URLSearchParams({ pageSize: "200" });
-    if (pageToken) qs.set("pageToken", pageToken);
-    const resp = await fsRequest(`/enquiries?${qs.toString()}`);
-    if (!resp.ok) await throwFirestoreError(resp, "Firestore list enquiries failed");
-    const json = (await resp.json()) as {
-      documents?: Array<{ name: string; fields?: Record<string, FsValue> }>;
-      nextPageToken?: string;
-    };
-    for (const doc of json.documents || []) {
-      out.push(docToObject<StoredEnquiryDoc>(doc));
-    }
-    pageToken = json.nextPageToken || "";
-  } while (pageToken);
-  return out;
+  return listCollectionDocs<StoredEnquiryDoc>(
+    "/enquiries",
+    "Firestore list enquiries failed",
+    true
+  );
 }
 
 export async function fsSaveEnquiry(doc: StoredEnquiryDoc): Promise<void> {

@@ -129,19 +129,23 @@ export async function fetchFullPatientsForExport(): Promise<
   return json.patients || [];
 }
 
-export async function createPatient(formData: PatientFormData): Promise<{
+async function mutatePatientRequest(
+  method: "POST" | "PUT",
+  payload: unknown,
+  fallbackError: string
+): Promise<{
   patient: PatientRecord;
   source: "firestore" | "local-api";
 }> {
   const res = await fetch("/api/admin/patients", {
-    method: "POST",
+    method,
     headers: { "Content-Type": "application/json" },
-    body: JSON.stringify(formData),
+    body: JSON.stringify(payload),
   });
 
   if (!res.ok) {
     const err = await res.json().catch(() => ({}));
-    throw new Error(err.error || "Failed to create patient");
+    throw new Error(err.error || fallbackError);
   }
 
   const json = (await res.json()) as {
@@ -154,29 +158,18 @@ export async function createPatient(formData: PatientFormData): Promise<{
   };
 }
 
+export async function createPatient(formData: PatientFormData): Promise<{
+  patient: PatientRecord;
+  source: "firestore" | "local-api";
+}> {
+  return mutatePatientRequest("POST", formData, "Failed to create patient");
+}
+
 export async function updatePatient(
   id: string,
   data: Partial<PatientRecord> & { isRevisit?: boolean; visitNotes?: string }
 ): Promise<{ patient: PatientRecord; source: "firestore" | "local-api" }> {
-  const res = await fetch("/api/admin/patients", {
-    method: "PUT",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ id, ...data }),
-  });
-
-  if (!res.ok) {
-    const err = await res.json().catch(() => ({}));
-    throw new Error(err.error || "Failed to update patient");
-  }
-
-  const json = (await res.json()) as {
-    patient: PatientRecord;
-    source?: "firestore" | "local-api";
-  };
-  return {
-    patient: json.patient,
-    source: json.source === "firestore" ? "firestore" : "local-api",
-  };
+  return mutatePatientRequest("PUT", { id, ...data }, "Failed to update patient");
 }
 
 export async function deletePatient(id: string): Promise<void> {

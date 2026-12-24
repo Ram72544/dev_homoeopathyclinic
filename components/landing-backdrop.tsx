@@ -27,7 +27,7 @@ export function LandingBackdrop() {
         height="100%"
         xmlns="http://www.w3.org/2000/svg"
       >
-        <filter id="vitalis-mineral-grain">
+        <filter id="clinic-mineral-grain">
           <feTurbulence
             type="fractalNoise"
             baseFrequency="0.82"
@@ -39,7 +39,7 @@ export function LandingBackdrop() {
         <rect
           width="100%"
           height="100%"
-          filter="url(#vitalis-mineral-grain)"
+          filter="url(#clinic-mineral-grain)"
         />
       </svg>
     </>

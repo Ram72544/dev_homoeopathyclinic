@@ -16,8 +16,8 @@ const TRUST_PILLARS = [
   },
   {
     icon: ShieldCheck,
-    metric: "100%",
-    label: "Safe Sweet Pills",
+    metric: "Gentle",
+    label: "Personalized Remedies",
   },
   {
     icon: BadgeCheck,

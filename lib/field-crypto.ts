@@ -67,27 +67,15 @@ export function decryptField(value: string): string {
   }
 }
 
-function encryptExtraNotes(
-  extra?: ExtraFreeformNotes
+function mapExtraNotes(
+  extra: ExtraFreeformNotes | undefined,
+  fn: (v: string) => string
 ): ExtraFreeformNotes | undefined {
   if (!extra) return undefined;
   const out: ExtraFreeformNotes = {};
   for (const [k, v] of Object.entries(extra)) {
     if (typeof v === "string" && v) {
-      out[k as keyof ExtraFreeformNotes] = encryptField(v);
-    }
-  }
-  return out;
-}
-
-function decryptExtraNotes(
-  extra?: ExtraFreeformNotes
-): ExtraFreeformNotes | undefined {
-  if (!extra) return undefined;
-  const out: ExtraFreeformNotes = {};
-  for (const [k, v] of Object.entries(extra)) {
-    if (typeof v === "string" && v) {
-      out[k as keyof ExtraFreeformNotes] = decryptField(v);
+      out[k as keyof ExtraFreeformNotes] = fn(v);
     }
   }
   return out;
@@ -107,10 +95,7 @@ function mapVisitCrypto(
     handwrittenStrokes: visit.handwrittenStrokes
       ? fn(visit.handwrittenStrokes)
       : undefined,
-    extraFreeformNotes:
-      fn === encryptField
-        ? encryptExtraNotes(visit.extraFreeformNotes)
-        : decryptExtraNotes(visit.extraFreeformNotes),
+    extraFreeformNotes: mapExtraNotes(visit.extraFreeformNotes, fn),
   };
 }
 
@@ -130,62 +115,44 @@ function mapNoteRevCrypto(
   };
 }
 
-/** Encrypt sensitive clinical PHI fields on a PatientRecord prior to storage. */
-export function encryptPatientRecord(record: PatientRecord): PatientRecord {
+function mapPatientCrypto(
+  record: PatientRecord,
+  fn: (v: string) => string
+): PatientRecord {
   return {
     ...record,
-    phone: encryptField(record.phone || ""),
-    email: record.email ? encryptField(record.email) : undefined,
-    address: record.address ? encryptField(record.address) : "",
-    chiefComplaints: encryptField(record.chiefComplaints || ""),
+    phone: fn(record.phone || ""),
+    email: record.email ? fn(record.email) : undefined,
+    address: record.address ? fn(record.address) : "",
+    chiefComplaints: fn(record.chiefComplaints || ""),
     pastMedicalHistory: record.pastMedicalHistory
-      ? encryptField(record.pastMedicalHistory)
+      ? fn(record.pastMedicalHistory)
       : "",
-    allergies: record.allergies ? encryptField(record.allergies) : "",
-    diagnosis: encryptField(record.diagnosis || ""),
-    prescription: encryptField(record.prescription || ""),
+    allergies: record.allergies ? fn(record.allergies) : "",
+    diagnosis: fn(record.diagnosis || ""),
+    prescription: fn(record.prescription || ""),
     handwrittenNote: record.handwrittenNote
-      ? encryptField(record.handwrittenNote)
+      ? fn(record.handwrittenNote)
       : undefined,
     handwrittenStrokes: record.handwrittenStrokes
-      ? encryptField(record.handwrittenStrokes)
+      ? fn(record.handwrittenStrokes)
       : undefined,
-    extraFreeformNotes: encryptExtraNotes(record.extraFreeformNotes),
+    extraFreeformNotes: mapExtraNotes(record.extraFreeformNotes, fn),
     visitHistory: Array.isArray(record.visitHistory)
-      ? record.visitHistory.map((v) => mapVisitCrypto(v, encryptField))
+      ? record.visitHistory.map((v) => mapVisitCrypto(v, fn))
       : [],
     noteHistory: Array.isArray(record.noteHistory)
-      ? record.noteHistory.map((n) => mapNoteRevCrypto(n, encryptField))
+      ? record.noteHistory.map((n) => mapNoteRevCrypto(n, fn))
       : undefined,
   };
 }
 
+/** Encrypt sensitive clinical PHI fields on a PatientRecord prior to storage. */
+export function encryptPatientRecord(record: PatientRecord): PatientRecord {
+  return mapPatientCrypto(record, encryptField);
+}
+
 /** Decrypt a stored PatientRecord for authorized clinical viewing. */
 export function decryptPatientRecord(record: PatientRecord): PatientRecord {
-  return {
-    ...record,
-    phone: decryptField(record.phone || ""),
-    email: record.email ? decryptField(record.email) : undefined,
-    address: record.address ? decryptField(record.address) : "",
-    chiefComplaints: decryptField(record.chiefComplaints || ""),
-    pastMedicalHistory: record.pastMedicalHistory
-      ? decryptField(record.pastMedicalHistory)
-      : "",
-    allergies: record.allergies ? decryptField(record.allergies) : "",
-    diagnosis: decryptField(record.diagnosis || ""),
-    prescription: decryptField(record.prescription || ""),
-    handwrittenNote: record.handwrittenNote
-      ? decryptField(record.handwrittenNote)
-      : undefined,
-    handwrittenStrokes: record.handwrittenStrokes
-      ? decryptField(record.handwrittenStrokes)
-      : undefined,
-    extraFreeformNotes: decryptExtraNotes(record.extraFreeformNotes),
-    visitHistory: Array.isArray(record.visitHistory)
-      ? record.visitHistory.map((v) => mapVisitCrypto(v, decryptField))
-      : [],
-    noteHistory: Array.isArray(record.noteHistory)
-      ? record.noteHistory.map((n) => mapNoteRevCrypto(n, decryptField))
-      : undefined,
-  };
+  return mapPatientCrypto(record, decryptField);
 }
